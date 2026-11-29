@@ -17,10 +17,15 @@ STORY_SCENES['library_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#libBg)"/>
+<!-- The back wall is dressed stone, like the arch cut into it. Faint: the
+     courses only read where the lanterns hang. -->
+` + libWallCourses() + `
 <!-- A recessed arch gives the centre aisle a destination. -->
 <path d="M214 231 V112 Q214 70 250 70 Q286 70 286 112 V231Z" fill="#2a1a30"/>
 <path d="M224 231 V113 Q224 82 250 82 Q276 82 276 113 V231Z" fill="#1a1030"/>
 <path d="M229 231 V117 Q229 91 250 91 Q271 91 271 117" fill="none" stroke="#4a3a50" stroke-width="2"/>
+<!-- the ring is built of stones: joints up each jamb, round the head, and a keystone -->
+<path d="M214,112 L224,113 M218,88.7 L226.9,95.7 M230,74.7 L235.6,85.4 M243.2,70.4 L245.1,82.3 M256.8,70.4 L254.9,82.3 M270,74.7 L264.4,85.4 M282,88.7 L273.1,95.7 M286,112 L276,113 M214,136 H224 M214,160 H224 M214,184 H224 M214,208 H224 M276,136 H286 M276,160 H286 M276,184 H286 M276,208 H286" fill="none" stroke="#4a3a50" stroke-width="0.8" opacity="0.6"/>
 <!-- Floor -->
 <rect x="0" y="230" width="500" height="30" fill="#2a1a30" opacity="0.6"/>
 <rect x="0" y="228" width="500" height="4" fill="#4a3a50" opacity="0.4"/>
@@ -79,6 +84,8 @@ STORY_SCENES['library_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <rect x="110" y="220" width="18" height="2" fill="#dab030" opacity="0.8"/>
 <!-- A woven runner and floor joints establish the aisle perspective. -->
 <path d="M100 260 L170 232 M172 260 L207 232 M250 260 V232 M328 260 L293 232 M400 260 L330 232 M0 247 H500" stroke="#4a3a50" stroke-width="1" fill="none" opacity=".55"/>
+<!-- the outer flags, and the cross joints staggered row to row -->
+<path d="M20 260 L131 232 M0 248.8 L90 232 M480 260 L369 232 M500 248.8 L410 232 M52.2 239 H103.3 M154.3 239 H200.2 M299.8 239 H345.7 M396.7 239 H447.8 M0 253.5 H45.8 M116.8 253.5 H180.7 M319.3 253.5 H383.2 M454.2 253.5 H500" stroke="#4a3a50" stroke-width="1" fill="none" opacity=".4"/>
 <path d="M207 231 H291 L333 260 H166Z" fill="#5a3a50"/>
 <path d="M214 233 H284 L317 258 H183Z" fill="none" stroke="#8a6238" stroke-width="1" opacity=".6"/>
 <!-- A book trolley sits beside the shelves, clear of the librarian's desk. -->
@@ -90,40 +97,44 @@ STORY_SCENES['library_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
  <path d="M365 187 H391 V192 H365Z" fill="#6a4860"/><path d="M366 181 H387 V186 H366Z" fill="#426050"/>
  <path d="M367 188 H390 M368 182 H386" stroke="#e8d5f0" stroke-width="1" opacity=".6"/>
 </g>
+<!-- Books somebody carried down the ladder and has not shelved yet. -->
+` + libFloorStack(144, 237) + `
 <!-- Floating lanterns -->
 <g filter="url(#candleFlicker)">
   <rect x="168" y="55" width="14" height="18" rx="3" fill="#ffeaa7" opacity="0.15"/>
   <rect x="170" y="57" width="10" height="14" rx="2" fill="none" stroke="#c8a020" stroke-width="0.8" opacity="0.5"/>
-  <circle cx="175" cy="64" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.6;1;0.5;0.9;0.6" dur="2s" repeatCount="indefinite"/></circle>
-  <circle cx="175" cy="64" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.6;0.3" dur="2s" repeatCount="indefinite"/></circle>
+  <circle cx="175" cy="64" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.6;1;0.5;0.9;0.6" dur="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="175" cy="64" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.6;0.3" dur="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
   <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;2,3;-1,5;1,2;0,0" dur="8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>
 </g>
 <g filter="url(#candleFlicker)">
   <rect x="288" y="80" width="14" height="18" rx="3" fill="#ffeaa7" opacity="0.15"/>
   <rect x="290" y="82" width="10" height="14" rx="2" fill="none" stroke="#c8a020" stroke-width="0.8" opacity="0.5"/>
-  <circle cx="295" cy="89" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.5;0.9;0.6;1;0.5" dur="2.5s" repeatCount="indefinite" begin="0.5s"/></circle>
-  <circle cx="295" cy="89" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.5;0.3" dur="2.5s" repeatCount="indefinite" begin="0.5s"/></circle>
+  <circle cx="295" cy="89" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.5;0.9;0.6;1;0.5" dur="2.5s" repeatCount="indefinite" begin="-2s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="295" cy="89" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.5;0.3" dur="2.5s" repeatCount="indefinite" begin="-2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
   <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;-2,4;1,6;-1,3;0,0" dur="9s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>
 </g>
 <g filter="url(#candleFlicker)">
   <rect x="378" y="40" width="14" height="18" rx="3" fill="#ffeaa7" opacity="0.15"/>
   <rect x="380" y="42" width="10" height="14" rx="2" fill="none" stroke="#c8a020" stroke-width="0.8" opacity="0.5"/>
-  <circle cx="385" cy="49" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.7;1;0.6;0.8;0.7" dur="1.8s" repeatCount="indefinite" begin="0.3s"/></circle>
-  <circle cx="385" cy="49" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.4;0.6;0.4" dur="1.8s" repeatCount="indefinite" begin="0.3s"/></circle>
+  <circle cx="385" cy="49" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.7;1;0.6;0.8;0.7" dur="1.8s" repeatCount="indefinite" begin="-1.5s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="385" cy="49" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.4;0.6;0.4" dur="1.8s" repeatCount="indefinite" begin="-1.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
   <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;1,5;-2,3;2,6;0,0" dur="10s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>
 </g>
 <g filter="url(#candleFlicker)">
   <rect x="218" y="25" width="14" height="18" rx="3" fill="#ffeaa7" opacity="0.15"/>
   <rect x="220" y="27" width="10" height="14" rx="2" fill="none" stroke="#c8a020" stroke-width="0.8" opacity="0.5"/>
-  <circle cx="225" cy="34" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.6;0.9;0.5;1;0.6" dur="2.2s" repeatCount="indefinite" begin="1.2s"/></circle>
-  <circle cx="225" cy="34" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.55;0.3" dur="2.2s" repeatCount="indefinite" begin="1.2s"/></circle>
+  <circle cx="225" cy="34" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="0.6;0.9;0.5;1;0.6" dur="2.2s" repeatCount="indefinite" begin="-1s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="225" cy="34" r="8" fill="url(#libLanternGlow)" opacity="0.5"><animate attributeName="opacity" values="0.3;0.55;0.3" dur="2.2s" repeatCount="indefinite" begin="-1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
   <animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;-1,4;2,2;-2,5;0,0" dur="7s" repeatCount="indefinite" begin="0.8s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>
 </g>
+<!-- The living thing in the room: two moths at the lantern. -->
+` + libMoths(385, 49) + `
 <!-- Ambient dust motes -->
 <!-- Open drift loops: opacity is 0 at both ends on the same dur/begin, so the reset to the start position is invisible. -->
-<circle cx="200" cy="150" r="1" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="150;130;110" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.25;0" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
-<circle cx="320" cy="180" r="0.8" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="180;155;130" dur="15s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
-<circle cx="260" cy="200" r="1" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="200;170;140" dur="14s" repeatCount="indefinite" begin="5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.22;0" dur="14s" repeatCount="indefinite" begin="5s" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="200" cy="150" r="1" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="150;130;110" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.25;0" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="320" cy="180" r="0.8" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="180;155;130" dur="15s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="260" cy="200" r="1" fill="#e8d5f0" opacity="0"><animate attributeName="cy" values="200;170;140" dur="14s" repeatCount="indefinite" begin="5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.22;0" dur="14s" repeatCount="indefinite" begin="5s" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- Ambient warm light from above (parchment warmth) -->
 <ellipse cx="250" cy="100" rx="120" ry="60" fill="#e8d5f0" opacity="0.03"/>
 <!-- Approved cast background appearance; story and clues are unchanged. -->
@@ -197,10 +208,52 @@ function libLantern(x, y, glowId, filterId, bright, dur, begin) {
   return '<g transform="translate(' + x + ',' + y + ')"><g filter="url(#' + filterId + ')">' +
     '<rect x="-7" y="-9" width="14" height="18" rx="3" fill="#ffeaa7" opacity="' + (0.15 * b).toFixed(2) + '"/>' +
     '<rect x="-5" y="-7" width="10" height="14" rx="2" fill="none" stroke="#c8a020" stroke-width="0.8" opacity="0.5"/>' +
-    '<circle cx="0" cy="0" r="3" fill="#ffeaa7" opacity="0.8"><animate attributeName="opacity" values="' + (0.6 * b).toFixed(2) + ';' + Math.min(1, b).toFixed(2) + ';' + (0.6 * b).toFixed(2) + '" dur="' + (d / 4).toFixed(1) + 's" begin="' + bg + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>' +
+    '<circle cx="0" cy="0" r="3" fill="#ffeaa7" opacity="' + (0.6 * b).toFixed(2) + '"><animate attributeName="opacity" values="' + (0.6 * b).toFixed(2) + ';' + Math.min(1, b).toFixed(2) + ';' + (0.6 * b).toFixed(2) + '" dur="' + (d / 4).toFixed(1) + 's" begin="' + bg + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>' +
     '<circle cx="0" cy="0" r="8" fill="url(#' + glowId + ')" opacity="' + (0.45 * b).toFixed(2) + '"/>' +
     '<animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;2,3;-1,5;1,2;0,0" dur="' + d + 's" begin="' + bg + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>' +
     '</g></g>';
+}
+
+// Two moths at a lantern centred on (x, y): the one living thing that moves in
+// these rooms. Placement on the outer group, flight on the inner one (additive,
+// eased, closed loop), wingbeat as an eased flutter of opacity.
+function libMoths(x, y) {
+  var io = '0.42 0 0.58 1';
+  return [[-9, -3, '0,0;6,-6;15,-2;8,5;0,0', 5.3, 0, 1.3], [7, 9, '0,0;-7,3;-13,-3;-5,-7;0,0', 6.7, 1.4, 1.7]].map(function (m) {
+    return '<g transform="translate(' + (x + m[0]) + ',' + (y + m[1]) + ')"><g>' +
+      '<animateTransform attributeName="transform" type="translate" additive="sum" values="' + m[2] + '" dur="' + m[3] + 's" begin="' + m[4] + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="' + [io, io, io, io].join(';') + '"/>' +
+      '<path d="M0,0 Q-2.2,-2.6 -3,-0.2 Q-1.6,1.2 0,0 Q1.6,1.2 3,-0.2 Q2.2,-2.6 0,0 Z" fill="#e8d5f0" opacity="0.35">' +
+      '<animate attributeName="opacity" values="0.35;0.9;0.35" dur="' + m[5] + 's" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="' + io + ';' + io + '"/></path>' +
+      '</g></g>';
+  }).join('');
+}
+
+// The stone courses of library_0's back wall: a light joint with a dark one a
+// unit under it, so the bevel shows against the dark top of the wall and
+// against the paler foot of it. Stops at the floor line (y=230).
+function libWallCourses() {
+  var d = ['', ''], y, x, row = 0;
+  for (y = 10; y <= 210; y += 20, row++) {
+    for (var k = 0; k < 2; k++) {
+      d[k] += 'M0,' + (y + k) + ' H500 ';
+      for (x = (row % 2 ? 34 : 11); x < 500; x += 46) d[k] += 'M' + (x + k) + ',' + (y + k) + ' v19 ';
+    }
+  }
+  return '<path d="' + d[0].trim() + '" fill="none" stroke="#4a4070" stroke-width="0.8" opacity="0.2"/>' +
+    '<path d="' + d[1].trim() + '" fill="none" stroke="#1a1030" stroke-width="0.8" opacity="0.2"/>';
+}
+
+// Three books lying flat on the floor, in the trolley's colours. (x, y) is the
+// middle of the stack where it meets the floor; the contact shadow is its own.
+function libFloorStack(x, y) {
+  return '<g>' +
+    '<ellipse cx="' + x + '" cy="' + (y + 0.6) + '" rx="16" ry="2.2" fill="#1a1030" opacity="0.35"/>' +
+    '<path d="M' + (x - 13) + ' ' + (y - 5) + ' H' + (x + 13) + ' V' + y + ' H' + (x - 13) + 'Z" fill="#6a4860"/>' +
+    '<path d="M' + (x - 10) + ' ' + (y - 10) + ' H' + (x + 11) + ' V' + (y - 5) + ' H' + (x - 10) + 'Z" fill="#8a6238"/>' +
+    '<path d="M' + (x - 11) + ' ' + (y - 14.5) + ' H' + (x + 8) + ' V' + (y - 10) + ' H' + (x - 11) + 'Z" fill="#426050"/>' +
+    '<path d="M' + (x - 11) + ' ' + (y - 4) + ' H' + (x + 12) + ' M' + (x - 8) + ' ' + (y - 9) + ' H' + (x + 10) + ' M' + (x - 9) + ' ' + (y - 13.5) + ' H' + (x + 7) + '" stroke="#e8d5f0" stroke-width="1" opacity=".6"/>' +
+    '<path d="M' + (x - 9.5) + ' ' + (y - 5) + ' V' + y + ' M' + (x - 7) + ' ' + (y - 14.5) + ' V' + (y - 10) + '" stroke="#c8a020" stroke-width="0.9" opacity="0.7"/>' +
+    '</g>';
 }
 
 // Scene 2/3: Forbidden Shelf, the locked shelf with its golden lock and ornate frame
@@ -339,14 +392,14 @@ STORY_SCENES['library_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
      animation lives on an inner group so it cannot wipe a base transform,
      and it eases rather than sliding at a constant rate.
      ==================== -->
-` + libLantern(84,70,'libLanternGlow2','candleFlicker2',0.8,8.8,0) + libLantern(416,64,'libLanternGlow2','candleFlicker2',0.8,7.6,1) + `
+` + libLantern(84,70,'libLanternGlow2','candleFlicker2',0.8,8.8,0) + libLantern(416,64,'libLanternGlow2','candleFlicker2',0.8,7.6,1) + libMoths(84,70) + `
 <!-- the light each lantern throws down the case beside it -->
 <path d="M104,64 Q126,84 132,124 Q126,164 104,190 Q100,128 104,64 Z" fill="#ffeaa7" opacity="0.035"/>
 <path d="M394,54 Q372,76 366,116 Q372,156 394,182 Q398,120 394,54 Z" fill="#ffeaa7" opacity="0.03"/>
 <!-- Dust motes -->
-<circle cx="200" cy="100" r="0.8" fill="#e8d5f0" opacity="0.15"><animate attributeName="cy" values="100;80;60" dur="14s" repeatCount="indefinite"/><animate attributeName="opacity" values="0.15;0.24;0" dur="14s" repeatCount="indefinite"/></circle>
-<circle cx="310" cy="160" r="1" fill="#e8d5f0" opacity="0.1"><animate attributeName="cy" values="160;135;110" dur="12s" repeatCount="indefinite" begin="4s"/><animate attributeName="opacity" values="0.1;0.2;0" dur="12s" repeatCount="indefinite" begin="4s"/></circle>
-<circle cx="112" cy="180" r="0.9" fill="#e8d5f0" opacity="0.12"><animate attributeName="cy" values="180;150;120" dur="16s" repeatCount="indefinite" begin="2s"/><animate attributeName="opacity" values="0.12;0.2;0" dur="16s" repeatCount="indefinite" begin="2s"/></circle>
+<circle cx="200" cy="100" r="0.8" fill="#e8d5f0" opacity="0.15"><animate attributeName="cy" values="100;80;60" dur="14s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.24;0" dur="14s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="310" cy="160" r="1" fill="#e8d5f0" opacity="0.1"><animate attributeName="cy" values="160;135;110" dur="12s" repeatCount="indefinite" begin="-8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="12s" repeatCount="indefinite" begin="-8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="112" cy="180" r="0.9" fill="#e8d5f0" opacity="0.12"><animate attributeName="cy" values="180;150;120" dur="16s" repeatCount="indefinite" begin="-14s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="16s" repeatCount="indefinite" begin="-14s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- THE HEAD LIBRARIAN, beside the shelf she keeps locked (she speaks in 2-5) -->
 ` + bcMissionPlace('librarian','explain',LIB_LIBRARIAN_X,LIB_LIBRARIAN_FLOOR,LIB_LIBRARIAN_H) + `
 </svg>`;
@@ -524,25 +577,25 @@ var LIB_OPEN_BASE = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w
      The golden motes coming off the books. Each fades out at the top of its
      run rather than snapping back to its start, so the loop has no seam.
      ==================== -->
-<circle cx="180" cy="50" r="1.5" fill="#ffd700" opacity="0.6"><animate attributeName="cy" values="50;30;10" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.7;0" dur="4s" repeatCount="indefinite"/></circle>
-<circle cx="220" cy="60" r="1" fill="#ffeaa7" opacity="0.5"><animate attributeName="cy" values="60;35;10" dur="5.2s" repeatCount="indefinite" begin="0.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.65;0" dur="5.2s" repeatCount="indefinite" begin="0.8s"/></circle>
-<circle cx="300" cy="55" r="1.5" fill="#ffd700" opacity="0.5"><animate attributeName="cy" values="55;30;5" dur="4.6s" repeatCount="indefinite" begin="1.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.7;0" dur="4.6s" repeatCount="indefinite" begin="1.5s"/></circle>
-<circle cx="260" cy="45" r="1" fill="#ffeaa7" opacity="0.4"><animate attributeName="cy" values="45;22;2" dur="3.7s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.55;0" dur="3.7s" repeatCount="indefinite" begin="2s"/></circle>
-<circle cx="330" cy="65" r="1.2" fill="#ffd700" opacity="0.45"><animate attributeName="cy" values="65;40;15" dur="4.3s" repeatCount="indefinite" begin="0.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.6;0" dur="4.3s" repeatCount="indefinite" begin="0.5s"/></circle>
-<circle cx="160" cy="70" r="1" fill="#ffeaa7" opacity="0.35"><animate attributeName="cy" values="70;45;20" dur="5.8s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0;0.5;0" dur="5.8s" repeatCount="indefinite" begin="3s"/></circle>
+<circle cx="180" cy="50" r="1.5" fill="#ffd700" opacity="0.6"><animate attributeName="cy" values="50;30;10" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.7;0" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="220" cy="60" r="1" fill="#ffeaa7" opacity="0.5"><animate attributeName="cy" values="60;35;10" dur="5.2s" repeatCount="indefinite" begin="-4.4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.65;0" dur="5.2s" repeatCount="indefinite" begin="-4.4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="300" cy="55" r="1.5" fill="#ffd700" opacity="0.5"><animate attributeName="cy" values="55;30;5" dur="4.6s" repeatCount="indefinite" begin="-3.1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.7;0" dur="4.6s" repeatCount="indefinite" begin="-3.1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="260" cy="45" r="1" fill="#ffeaa7" opacity="0.4"><animate attributeName="cy" values="45;22;2" dur="3.7s" repeatCount="indefinite" begin="-1.7s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.55;0" dur="3.7s" repeatCount="indefinite" begin="-1.7s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="330" cy="65" r="1.2" fill="#ffd700" opacity="0.45"><animate attributeName="cy" values="65;40;15" dur="4.3s" repeatCount="indefinite" begin="-3.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.6;0" dur="4.3s" repeatCount="indefinite" begin="-3.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="160" cy="70" r="1" fill="#ffeaa7" opacity="0.35"><animate attributeName="cy" values="70;45;20" dur="5.8s" repeatCount="indefinite" begin="-2.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.5;0" dur="5.8s" repeatCount="indefinite" begin="-2.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- ====================
      Floating lanterns, brighter than in the locked scene because the room is
      no longer the dark one. Drift lives on an inner group so it cannot wipe
      the placement transform.
      ==================== -->
-` + libLantern(84,70,'tomeAura','candleFlicker4',1.2,8.4,0) + libLantern(416,64,'tomeAura','candleFlicker4',1.2,9.3,1) + `
+` + libLantern(84,70,'tomeAura','candleFlicker4',1.2,8.4,0) + libLantern(416,64,'tomeAura','candleFlicker4',1.2,9.3,1) + libMoths(84,70) + `
 <!-- the two shafts the doorway throws up the wall on either side -->
 <path d="M146,44 L100,6 L96,0 L152,0 Z" fill="url(#lib4Shaft)" opacity="0.85"/>
 <path d="M354,44 L400,6 L404,0 L348,0 Z" fill="url(#lib4Shaft)" opacity="0.7"/>
 <!-- Dust, lit by the opening -->
-<circle cx="204" cy="196" r="0.9" fill="#ffeaa7" opacity="0.2"><animate attributeName="cy" values="196;168;140" dur="13s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.24;0" dur="13s" repeatCount="indefinite"/></circle>
-<circle cx="298" cy="204" r="1" fill="#ffeaa7" opacity="0.16"><animate attributeName="cy" values="204;176;148" dur="15s" repeatCount="indefinite" begin="3.5s"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" begin="3.5s"/></circle>
-<circle cx="248" cy="210" r="0.8" fill="#ffeaa7" opacity="0.18"><animate attributeName="cy" values="210;182;154" dur="11.5s" repeatCount="indefinite" begin="6s"/><animate attributeName="opacity" values="0;0.22;0" dur="11.5s" repeatCount="indefinite" begin="6s"/></circle>
+<circle cx="204" cy="196" r="0.9" fill="#ffeaa7" opacity="0.2"><animate attributeName="cy" values="196;168;140" dur="13s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.24;0" dur="13s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="298" cy="204" r="1" fill="#ffeaa7" opacity="0.16"><animate attributeName="cy" values="204;176;148" dur="15s" repeatCount="indefinite" begin="-11.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" begin="-11.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="248" cy="210" r="0.8" fill="#ffeaa7" opacity="0.18"><animate attributeName="cy" values="210;182;154" dur="11.5s" repeatCount="indefinite" begin="-5.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.22;0" dur="11.5s" repeatCount="indefinite" begin="-5.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 </svg>`;
 
 // The hollow book (step 4: "She pulls a lever hidden inside a hollow book").

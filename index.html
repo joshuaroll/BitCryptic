@@ -13,6 +13,9 @@
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
   <link rel="stylesheet" href="js/enhancements.css" />
+  <!-- Proposed look, inert unless the page is opened with ?look=next -->
+  <link rel="stylesheet" href="js/look-next.css" />
+  <link rel="stylesheet" href="js/home-designer.css" />
   <title>Bit Cryptic World</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@700&display=swap');
@@ -448,12 +451,12 @@
     }
 
     /* Toggle pills read amber when on, dim when off */
-    #hud-anatomy, #hud-lessons {
+    #hud-anatomy {
       color: #F2C14E;
       border-color: rgba(242, 193, 78, 0.35);
     }
 
-    #hud-anatomy.hud-btn--off, #hud-lessons.hud-btn--off {
+    #hud-anatomy.hud-btn--off {
       color: #64748B;
       border-color: rgba(255, 255, 255, 0.15);
     }
@@ -580,107 +583,6 @@
     body.vertical-mode .terminal-panel,
     body.vertical-mode .game-modal {
       max-width: min(94vw, calc((100dvh - 2px) * 9 / 8 - 24px));
-    }
-
-    /* ─── Orientation picker (asked once, changeable in Settings) ─── */
-    .orientation-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 9000;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      background: rgba(11, 16, 33, 0.94);
-      backdrop-filter: blur(4px);
-    }
-
-    .orientation-card {
-      width: 100%;
-      max-width: 420px;
-      padding: 22px 20px;
-      background: #161B2E;
-      border: 1px solid #2A3553;
-      border-radius: 8px;
-      text-align: center;
-    }
-
-    .orientation-title {
-      font-family: 'Space Grotesk', sans-serif;
-      font-size: 1.3rem;
-      color: #E2E8F0;
-      margin: 0 0 6px;
-    }
-
-    .orientation-sub {
-      color: #94A3B8;
-      font-size: 0.85rem;
-      margin: 0 0 18px;
-      line-height: 1.5;
-    }
-
-    .orientation-options {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-    }
-
-    .orientation-option {
-      flex: 1;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid #2A3553;
-      border-radius: 8px;
-      padding: 16px 10px;
-      cursor: pointer;
-      color: #E2E8F0;
-      font-family: 'Inter', sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.2s ease;
-    }
-
-    .orientation-option:hover {
-      border-color: rgba(242, 193, 78, 0.5);
-      background: rgba(242, 193, 78, 0.08);
-    }
-
-    .orientation-option--recommended {
-      border-color: rgba(242, 193, 78, 0.45);
-    }
-
-    .orientation-shape {
-      display: block;
-      border: 2px solid #F2C14E;
-      border-radius: 3px;
-    }
-
-    .orientation-shape--portrait {
-      width: 27px;
-      height: 36px;
-    }
-
-    .orientation-shape--landscape {
-      width: 44px;
-      height: 28px;
-    }
-
-    .orientation-name {
-      font-weight: 600;
-      font-size: 0.9rem;
-    }
-
-    .orientation-hint {
-      font-size: 0.72rem;
-      color: #94A3B8;
-      line-height: 1.35;
-    }
-
-    .orientation-note {
-      margin: 16px 0 0;
-      font-size: 0.72rem;
-      color: #64748B;
     }
 
     /* ─── Legend Scroll ─── */
@@ -3660,6 +3562,8 @@
        inside it, so the selector has to match the group, not the path. */
     body.boston-roads .island-svg g[data-road-stone] { stroke: #b8492f !important; }
     body.boston-roads .island-svg g[data-road-border] { stroke: #6d2617 !important; }
+    body.boston-roads .island-svg g[data-road-stone] ellipse { fill: #b8492f !important; }
+    body.boston-roads .island-svg g[data-road-border] ellipse { fill: #6d2617 !important; }
 
     /* ═══════════════════════════════════
        POG — the house goes gamer
@@ -3839,6 +3743,22 @@
     }
 
     /* ─── Wrong Answer Reaction ─── */
+    /* A lesson's teaching, unfolded under the clue after a miss or a hint. */
+    .story-teach {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-left: 3px solid rgba(100, 217, 160, 0.55);
+      border-radius: 0 8px 8px 0;
+      background: rgba(100, 217, 160, 0.06);
+      color: #CBD5E1;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      animation: fade-in-up 0.3s ease;
+    }
+
+    .story-teach p { margin: 0; }
+    .story-teach p + p { margin-top: 8px; }
+
     .story-wrong-reaction {
       padding: 12px 16px;
       border-radius: 8px;
@@ -4061,7 +3981,6 @@
     <div class="hud-controls">
       <button class="hud-btn" onclick="resetView()" aria-label="Reset map view">Reset View</button>
       <button class="hud-btn" id="hud-anatomy" onclick="toggleAnatomy()" aria-label="Toggle clue anatomy highlighting">Anatomy: on</button>
-      <button class="hud-btn" id="hud-lessons" onclick="toggleAutoLessons()" aria-label="Toggle lessons before stories">Lessons: on</button>
       <button class="hud-btn" onclick="BCWSharing.shareProgress()" aria-label="Share progress">Share</button>
       <button class="hud-btn" onclick="showHelpOverlay()" aria-label="Help and clue guide">?</button>
       <button class="hud-btn" onclick="BCWSettings.open()" aria-label="Open settings">&#x2699; Settings</button>
@@ -4438,7 +4357,7 @@
           </g>
           <!-- The wreck's name, hidden until the player has actually been down
                there. Outside the rotated group so the text stays level. -->
-          <g id="map-wreck-label" hidden>
+          <g id="map-wreck-label" style="display:none">
             <text x="320" y="1300" text-anchor="middle" font-family="Inter, sans-serif"
                   font-size="19" font-weight="600" fill="#bfe4f2" opacity="0.62">The Fishington Wreck</text>
             <text x="320" y="1322" text-anchor="middle" font-family="JetBrains Mono, monospace"
@@ -4545,117 +4464,10 @@
           <path d="M1780,530 Q1830,460 1880,530" fill="#5a8a4a" stroke="#4a7a3a" stroke-width="1.5"></path>
           <path d="M650,360 Q690,310 740,370" fill="#5a8a4a" stroke="#4a7a3a" stroke-width="1.5"></path>
 
-          <!-- ═══════════════════════════════════════════════ -->
-          <!--  PATH NETWORK                                  -->
-          <!--  Each path type has unique material             -->
-          <!-- ═══════════════════════════════════════════════ -->
-
-          <!-- ── COBBLESTONE: Town Square → Adventure Tower + Cafe→Tower + Tower→Peak ── -->
-          <!-- Border -->
-          <g fill="none" stroke="#5a5050" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.35" data-road-border>
-            <path d="M1200,685 Q1175,600 1140,510 Q1115,440 1100,385"></path>
-            <path d="M835,505 Q925,448 1005,405 Q1055,382 1095,375"></path>
-            <path d="M1108,362 Q1128,332 1158,302 Q1188,282 1200,272"></path>
-          </g>
-          <!-- Stone base -->
-          <g fill="none" stroke="#8a8078" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" data-road-stone>
-            <path d="M1200,685 Q1175,600 1140,510 Q1115,440 1100,385"></path>
-            <path d="M835,505 Q925,448 1005,405 Q1055,382 1095,375"></path>
-            <path d="M1108,362 Q1128,332 1158,302 Q1188,282 1200,272"></path>
-          </g>
-          <!-- Cobble highlight -->
-          <g fill="none" stroke="#a8a098" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3" stroke-dasharray="4,6">
-            <path d="M1200,685 Q1175,600 1140,510 Q1115,440 1100,385"></path>
-            <path d="M835,505 Q925,448 1005,405 Q1055,382 1095,375"></path>
-            <path d="M1108,362 Q1128,332 1158,302 Q1188,282 1200,272"></path>
-          </g>
-          <!-- Cobble texture (second dashed layer offset) -->
-          <g fill="none" stroke="#9a9088" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.15" stroke-dasharray="6,8">
-            <path d="M1200,685 Q1175,600 1140,510 Q1115,440 1100,385"></path>
-            <path d="M835,505 Q925,448 1005,405 Q1055,382 1095,375"></path>
-            <path d="M1108,362 Q1128,332 1158,302 Q1188,282 1200,272"></path>
-          </g>
-
-          <!-- ── PAVED: Town Square → Library + Tower→Library ── -->
-          <!-- Border -->
-          <g fill="none" stroke="#4a4448" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.35" data-road-border>
-            <path d="M1235,680 Q1340,610 1440,510 Q1510,450 1560,425"></path>
-            <path d="M1138,375 Q1260,355 1390,385 Q1485,415 1545,435"></path>
-          </g>
-          <!-- Pavement base (blue-grey) -->
-          <g fill="none" stroke="#707888" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" data-road-stone>
-            <path d="M1235,680 Q1340,610 1440,510 Q1510,450 1560,425"></path>
-            <path d="M1138,375 Q1260,355 1390,385 Q1485,415 1545,435"></path>
-          </g>
-          <!-- Paved center line -->
-          <g fill="none" stroke="#8890a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
-            <path d="M1235,680 Q1340,610 1440,510 Q1510,450 1560,425"></path>
-            <path d="M1138,375 Q1260,355 1390,385 Q1485,415 1545,435"></path>
-          </g>
-          <!-- Subtle paving pattern -->
-          <g fill="none" stroke="#6a7280" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" opacity="0.1" stroke-dasharray="12,4">
-            <path d="M1235,680 Q1340,610 1440,510 Q1510,450 1560,425"></path>
-            <path d="M1138,375 Q1260,355 1390,385 Q1485,415 1545,435"></path>
-          </g>
-
-          <!-- ── DARK DIRT: Town→Cove + Workshop→Cove + Workshop→Beach + Beach→Cove + Town→Forest + Forest→Cafe + Docks→Forest ── -->
-          <!-- Border -->
-          <g fill="none" stroke="#3a2a18" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.35" data-road-border>
-            <path d="M1260,720 Q1400,732 1530,748 Q1640,760 1730,770"></path>
-            <path d="M1400,960 Q1500,910 1580,870 Q1650,830 1720,780"></path>
-            <path d="M1420,979 Q1540,1019 1660,1059 Q1780,1099 1880,1139"></path>
-            <path d="M1770,780 Q1790,850 1820,930 Q1850,1010 1875,1080 Q1890,1120 1905,1148"></path>
-            <path d="M1145,712 Q1000,705 850,695 Q720,685 600,665"></path>
-            <path d="M640,645 Q700,598 748,555 Q775,535 795,522"></path>
-            <path d="M542,952 Q535,858 545,768 Q555,708 572,672"></path>
-          </g>
-          <!-- Dark earth fill -->
-          <g fill="none" stroke="#6a5030" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" data-road-stone>
-            <path d="M1260,720 Q1400,732 1530,748 Q1640,760 1730,770"></path>
-            <path d="M1400,960 Q1500,910 1580,870 Q1650,830 1720,780"></path>
-            <path d="M1420,979 Q1540,1019 1660,1059 Q1780,1099 1880,1139"></path>
-            <path d="M1770,780 Q1790,850 1820,930 Q1850,1010 1875,1080 Q1890,1120 1905,1148"></path>
-            <path d="M1145,712 Q1000,705 850,695 Q720,685 600,665"></path>
-            <path d="M640,645 Q700,598 748,555 Q775,535 795,522"></path>
-            <path d="M542,952 Q535,858 545,768 Q555,708 572,672"></path>
-          </g>
-          <!-- Worn center track -->
-          <g fill="none" stroke="#7a6040" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
-            <path d="M1260,720 Q1400,732 1530,748 Q1640,760 1730,770"></path>
-            <path d="M1400,960 Q1500,910 1580,870 Q1650,830 1720,780"></path>
-            <path d="M1420,979 Q1540,1019 1660,1059 Q1780,1099 1880,1139"></path>
-            <path d="M1770,780 Q1790,850 1820,930 Q1850,1010 1875,1080 Q1890,1120 1905,1148"></path>
-            <path d="M1145,712 Q1000,705 850,695 Q720,685 600,665"></path>
-            <path d="M640,645 Q700,598 748,555 Q775,535 795,522"></path>
-            <path d="M542,952 Q535,858 545,768 Q555,708 572,672"></path>
-          </g>
-
-          <!-- ── STANDARD DIRT: Cafe, Docks, Workshop paths ── -->
-          <!-- Border -->
-          <g fill="none" stroke="#6b5a3a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.35" data-road-border>
-            <path d="M1165,690 Q1040,630 900,565 Q830,535 780,515"></path>
-            <path d="M1250,730 Q1300,800 1340,870 Q1360,920 1370,950"></path>
-            <path d="M1152,742 Q1010,835 820,925 Q670,975 535,985"></path>
-          </g>
-          <!-- Dirt fill -->
-          <g fill="none" stroke="#b8a070" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.55" data-road-stone>
-            <path d="M1165,690 Q1040,630 900,565 Q830,535 780,515"></path>
-            <path d="M1250,730 Q1300,800 1340,870 Q1360,920 1370,950"></path>
-            <path d="M1152,742 Q1010,835 820,925 Q670,975 535,985"></path>
-          </g>
-          <!-- Highlight -->
-          <g fill="none" stroke="#c8b888" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3">
-            <path d="M1165,690 Q1040,630 900,565 Q830,535 780,515"></path>
-            <path d="M1250,730 Q1300,800 1340,870 Q1360,920 1370,950"></path>
-            <path d="M1152,742 Q1010,835 820,925 Q670,975 535,985"></path>
-          </g>
-
-          <!-- ── Workshop → House path (hidden until both workshop AND house unlocked) ── -->
-          <g id="workshop-house-path" style="">
-            <path d="M1385,965 Q1250,955 1100,970 Q1050,980 1000,990" fill="none" stroke="#6b5a3a" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"></path>
-            <path d="M1385,965 Q1250,955 1100,970 Q1050,980 1000,990" fill="none" stroke="#b8a070" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"></path>
-            <path d="M1385,965 Q1250,955 1100,970 Q1050,980 1000,990" fill="none" stroke="#c8b888" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.3"></path>
-          </g>
+          <!-- Roads. Drawn by buildRoadNetwork() from the ROADS table in the main
+               script, so every road ends on a shared doorstep point. Do not hand-place
+               road paths here. -->
+          <g id="road-network" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="0.66"></g>
 
           <!-- Town Square clearing -->
           <ellipse cx="1200" cy="710" rx="55" ry="35" fill="#a08050" opacity="0.3"></ellipse>
@@ -5601,6 +5413,12 @@
     <div class="intro-flash"></div>
   </div>
 
+  <!-- The start scene: a new player's first screen. It waits for Begin. -->
+  <div id="start-card" role="region" aria-label="Bit Cryptic World" hidden>
+    <p class="start-wordmark">bit cryptic world</p>
+    <button type="button" id="start-begin" class="start-begin">Begin</button>
+  </div>
+
   <div class="story-overlay" id="story-overlay"></div>
   <div class="story-panel" id="story-panel">
     <button class="detail-close" id="story-close-btn" onclick="requestCloseStory()" aria-label="Close story">&times;</button>
@@ -5644,6 +5462,9 @@
   <script src="scenes/moon.js"></script>
   <script src="scenes/wreck.js"></script>
   <script src="scenes/hidden.js"></script>
+  <script src="scenes/home.js"></script>
+  <script src="scenes/pond.js"></script>
+  <script src="scenes/yacht.js"></script>
 
   <script>
     // ═══════════════════════════════════
@@ -5654,7 +5475,7 @@
     function getDefaultProgress() {
       // v2: storyProgress maps storyId -> { visited: [stepIndex, ...] } so
       // leaving mid-story is silent and re-entering resumes at the frontier.
-      return { version: 2, introComplete: false, unlockedLocations: [], completedStories: [], storyProgress: {} };
+      return { version: 2, introComplete: false, unlockedLocations: [], completedStories: [], completedLessons: [], storyProgress: {} };
     }
 
     function getProgress() {
@@ -5665,6 +5486,7 @@
           if (p && p.version) {
             if (!Array.isArray(p.unlockedLocations)) p.unlockedLocations = [];
             if (!Array.isArray(p.completedStories)) p.completedStories = [];
+            if (!Array.isArray(p.completedLessons)) p.completedLessons = [];
             // v1 -> v2 migration: lossless, just adds the beat map
             if (p.version === 1) p.version = 2;
             if (!p.storyProgress || typeof p.storyProgress !== 'object') p.storyProgress = {};
@@ -5692,6 +5514,7 @@
     }
 
     function isStoryComplete(id) {
+      if (typeof id === 'string' && id.startsWith('_tutorial_')) return isLessonDone(id.slice(10));
       return getProgress().completedStories.includes(id);
     }
 
@@ -6124,26 +5947,117 @@
       pond: { unlockedBy: null, reveals: [], secret: true }
     };
 
-    // Road visibility: maps SVG path starting coords to the location that must
-    // be unlocked for that road segment to appear.  A road shows once the
-    // later-in-chain endpoint is accessible.
-    const ROAD_MAP = {
-      'M1200,685': 'adventure',   // Town Square -> Adventure Tower
-      'M835,505': 'adventure',   // Cryptic Cafe -> Adventure Tower
-      'M1108,362': 'observatory', // Adventure Tower -> Mystic Peak
-      'M1235,680': 'library',     // Town Square -> Lexicon Library
-      'M1138,375': 'library',     // Adventure Tower -> Lexicon Library
-      'M1260,720': 'cove',        // Town Square -> Cluey Cove
-      'M1400,960': 'cove',        // Puzzle Workshop -> Cluey Cove
-      'M1420,979': 'beach',      // Puzzle Workshop -> Scramble Shores
-      'M1770,780': 'cove',        // Cluey Cove -> Scramble Shores
-      'M1145,712': 'town',        // Town Square -> Enigma Forest
-      'M640,645': 'cafe',        // Enigma Forest -> Cryptic Cafe
-      'M542,952': 'forest',      // Decoder Docks -> Enigma Forest
-      'M1165,690': 'town',        // Town Square -> Cryptic Cafe
-      'M1250,730': 'workshop',    // Town Square -> Puzzle Workshop
-      'M1152,742': 'town'         // Town Square -> Decoder Docks
+    // ═══════════════════════════════════
+    //  ROADS
+    // ═══════════════════════════════════
+    // One network, built from this table. A road runs from one node to another
+    // through optional bends, so two roads that share a node meet at exactly the
+    // same point, and a building's doorstep is one coordinate, not four near
+    // misses. Coordinates are island coordinates (the map group sits 500 down
+    // in the world, see roadWorldPoint).
+    //
+    // Before 2026-11-17 these were 40 hand-placed curves in the markup, matched
+    // to their location by the first point of their d attribute. They stopped
+    // near buildings instead of at them, and two of them crossed open sea.
+    const ROAD_NODES = {
+      docks: [552, 983], forest: [592, 668], cafe: [792, 566], town: [1200, 710],
+      adventure: [1100, 452], library: [1560, 484], workshop: [1400, 1016],
+      cove: [1758, 776], shore: [1838, 1086], beach: [1908, 1166],
+      observatory: [1203, 108], house: [1000, 1026], pond: [1238, 918], pondJoin: [1338, 902]
     };
+    // border / fill / mark are the three strokes of a road, widest first.
+    const ROAD_KINDS = {
+      stone: { border: '#5d5656', fill: '#8f867e', mark: '#b3aba2', w: 16, dash: '4,7' },
+      dirt: { border: '#6f5c3a', fill: '#b39a6a', mark: '#cdbb8c', w: 16 },
+      foot: { border: '#6f5c3a', fill: '#b39a6a', mark: '#cdbb8c', w: 9 },
+      trail: { border: '#565c70', fill: '#a3a8b8', mark: '#d0d3de', w: 7, dash: '2,6' },
+      sand: { border: '#b99c66', fill: '#e2cf9c', mark: '#f2e6c2', w: 15 }
+    };
+    // from is the end a player already has; to is the place the road opens up.
+    // needs: every location listed must be unlocked for the road to show.
+    const ROADS = [
+      { id: 'forest-docks', from: 'docks', to: 'forest', via: [[538, 820]], kind: 'dirt', needs: ['forest'] },
+      { id: 'forest-cafe', from: 'forest', to: 'cafe', via: [[688, 606]], kind: 'dirt', needs: ['cafe'] },
+      { id: 'cafe-town', from: 'cafe', to: 'town', via: [[1000, 622]], kind: 'dirt', needs: ['town'] },
+      { id: 'forest-town', from: 'forest', to: 'town', via: [[900, 702]], kind: 'dirt', needs: ['town'] },
+      { id: 'docks-town', from: 'docks', to: 'town', via: [[700, 962], [930, 872]], kind: 'dirt', needs: ['town'] },
+      { id: 'town-adventure', from: 'town', to: 'adventure', via: [[1150, 570]], kind: 'stone', needs: ['adventure'] },
+      { id: 'cafe-adventure', from: 'cafe', to: 'adventure', via: [[930, 494]], kind: 'stone', needs: ['adventure'] },
+      { id: 'town-library', from: 'town', to: 'library', via: [[1400, 572]], kind: 'stone', needs: ['library'] },
+      { id: 'adventure-library', from: 'adventure', to: 'library', via: [[1250, 408], [1430, 424]], kind: 'stone', needs: ['library'] },
+      { id: 'town-workshop', from: 'town', to: 'workshop', via: [[1312, 852]], kind: 'dirt', needs: ['workshop'] },
+      { id: 'workshop-shore', from: 'workshop', to: 'shore', via: [[1620, 1066]], kind: 'dirt', needs: ['beach'] },
+      { id: 'shore-beach', from: 'shore', to: 'beach', via: [[1872, 1124]], kind: 'sand', needs: ['beach'] },
+      { id: 'town-cove', from: 'town', to: 'cove', via: [[1480, 746]], kind: 'dirt', needs: ['cove'] },
+      { id: 'workshop-cove', from: 'workshop', to: 'cove', via: [[1586, 884]], kind: 'dirt', needs: ['cove'] },
+      { id: 'shore-cove', from: 'shore', to: 'cove', via: [[1806, 930]], kind: 'dirt', needs: ['cove'] },
+      // The mountain trail: out past the tower, then switchbacks to the dome.
+      { id: 'adventure-observatory', from: 'adventure', to: 'observatory', via: [[1132, 372], [1168, 296], [1216, 252], [1168, 216], [1222, 184], [1186, 154], [1208, 128]], kind: 'trail', needs: ['observatory'] },
+      { id: 'workshop-house', from: 'workshop', to: 'house', via: [[1200, 992]], kind: 'foot', needs: ['workshop', 'house'] },
+      { id: 'pond-spur', from: 'pondJoin', to: 'pond', via: [[1294, 906]], kind: 'foot', needs: ['workshop', 'pond'] }
+    ];
+    // A doorstep: the pad of road in front of a building that its roads run to.
+    const ROAD_PADS = [
+      { at: 'docks', kind: 'dirt', needs: ['forest'] }, { at: 'forest', kind: 'dirt', needs: ['forest'] },
+      { at: 'cafe', kind: 'dirt', needs: ['cafe'] }, { at: 'adventure', kind: 'stone', needs: ['adventure'] },
+      { at: 'library', kind: 'stone', needs: ['library'] }, { at: 'workshop', kind: 'dirt', needs: ['workshop'] },
+      { at: 'cove', kind: 'dirt', needs: ['cove'] }, { at: 'shore', kind: 'sand', needs: ['beach'] },
+      { at: 'house', kind: 'foot', needs: ['workshop', 'house'] }
+    ];
+
+    // A smooth curve THROUGH every point (Catmull-Rom, written as cubic Beziers).
+    // The end points are doubled, so the curve starts and stops on its nodes.
+    function roadPathD(pts) {
+      const P = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+      const n = (v) => Math.round(v * 10) / 10;
+      let d = 'M' + pts[0][0] + ',' + pts[0][1];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
+        d += ' C' + n(p1[0] + (p2[0] - p0[0]) / 6) + ',' + n(p1[1] + (p2[1] - p0[1]) / 6)
+          + ' ' + n(p2[0] - (p3[0] - p1[0]) / 6) + ',' + n(p2[1] - (p3[1] - p1[1]) / 6)
+          + ' ' + p2[0] + ',' + p2[1];
+      }
+      return d;
+    }
+
+    function roadPoints(road) {
+      return [ROAD_NODES[road.from]].concat(road.via || [], [ROAD_NODES[road.to]]);
+    }
+
+    // Island coordinates to world coordinates (the ones the camera uses).
+    function roadWorldPoint(node) {
+      const p = ROAD_NODES[node];
+      return p ? { x: p[0], y: p[1] + 500 } : null;
+    }
+
+    // Three layers for the whole island: every border, then every fill, then
+    // every centre mark. Drawn road by road instead, each junction would show
+    // one road's border lying across its neighbour. The group carries the
+    // opacity once, so overlapping roads never stack into a dark patch.
+    function buildRoadNetwork() {
+      const net = document.getElementById('road-network');
+      if (!net) return;
+      const kinds = Object.keys(ROAD_KINDS);
+      const layer = (attr, pick) => kinds.map((kind) => {
+        const k = ROAD_KINDS[kind], spec = pick(k);
+        const roads = ROADS.filter((r) => r.kind === kind).map((r) =>
+          '<path data-road="' + r.id + '" d="' + roadPathD(roadPoints(r)) + '"' + (spec.dash ? ' stroke-dasharray="' + spec.dash + '"' : '') + '></path>').join('');
+        const pads = spec.pad ? ROAD_PADS.filter((p) => p.kind === kind).map((p) => {
+          const at = ROAD_NODES[p.at], grow = spec.pad === 'border' ? 4 : 0, wide = k.w * 1.5 + grow;
+          return '<ellipse data-pad="' + p.needs.join(' ') + '" cx="' + at[0] + '" cy="' + at[1] + '" rx="' + wide + '" ry="' + (wide * 0.55) + '" fill="' + spec.stroke + '" stroke="none"></ellipse>';
+        }).join('') : '';
+        return '<g ' + attr + ' data-kind="' + kind + '" stroke="' + spec.stroke + '" stroke-width="' + spec.width + '"' + (spec.opacity ? ' opacity="' + spec.opacity + '"' : '') + '>' + roads + pads + '</g>';
+      }).join('');
+      net.innerHTML =
+        layer('data-road-border', (k) => ({ stroke: k.border, width: k.w + 6, pad: 'border' })) +
+        layer('data-road-stone', (k) => ({ stroke: k.fill, width: k.w, pad: 'fill' })) +
+        layer('data-road-mark', (k) => ({ stroke: k.mark, width: Math.max(2, Math.round(k.w * 0.34)), dash: k.dash, opacity: 0.55 }));
+    }
+    buildRoadNetwork();
+
+    function roadIsOpen(needs, state) {
+      return needs.every((id) => state.unlockedLocations.includes(id));
+    }
 
     function isUnlocked(id) {
       return getProgress().unlockedLocations.includes(id);
@@ -6154,6 +6068,9 @@
       if (!state.unlockedLocations.includes(id)) {
         state.unlockedLocations.push(id);
         saveProgress(state);
+        // Explorer, Cartographer and the two secret badges were only ever
+        // evaluated at page load, so a player earned them one visit late.
+        if (typeof BCWAchievements !== 'undefined') BCWAchievements.checkExploration(state.unlockedLocations);
       }
     }
 
@@ -6263,21 +6180,15 @@
 
     function applyRoadState(state) {
       if (!state) state = getProgress();
-      document.querySelectorAll('.island-svg path').forEach(pathEl => {
-        const d = pathEl.getAttribute('d');
-        if (!d) return;
-        const prefix = d.substring(0, d.indexOf(' '));
-        const requiredLoc = ROAD_MAP[prefix];
-        if (requiredLoc) {
-          pathEl.style.display = state.unlockedLocations.includes(requiredLoc) ? '' : 'none';
-        }
+      const net = document.getElementById('road-network');
+      if (!net) return;
+      ROADS.forEach((road) => {
+        const show = roadIsOpen(road.needs, state) ? '' : 'none';
+        net.querySelectorAll('[data-road="' + road.id + '"]').forEach((el) => { el.style.display = show; });
       });
-      // Workshop → House path: only visible when both are unlocked
-      const whPath = document.getElementById('workshop-house-path');
-      if (whPath) {
-        const bothUnlocked = state.unlockedLocations.includes('workshop') && state.unlockedLocations.includes('house');
-        whPath.style.display = bothUnlocked ? '' : 'none';
-      }
+      net.querySelectorAll('[data-pad]').forEach((el) => {
+        el.style.display = roadIsOpen(el.getAttribute('data-pad').split(' '), state) ? '' : 'none';
+      });
     }
 
     // ═══════════════════════════════════
@@ -6830,31 +6741,70 @@
       },
       docks: {
         title: 'Washed Ashore',
+        rev: 4,
+        // Chapter two of the opening. The intro's last button walks straight in
+        // here, so the player goes from the storm to a first solve without ever
+        // stopping at the map. The keeper teaches on the pier, shows one clue
+        // off the board, then turns the note over.
+        //
+        // The note's own clue is a HIDDEN WORD (approved 2026-08-31), so nothing
+        // in these beats may send the player looking for a reversal. The mirror
+        // line on the note stays as something to find; nobody points at it.
+        //
+        // Every beat names its art: the keys are the old beat numbers.
+        //
+        // The first solve is the Docks warm-up (a `warmup` step, filled from
+        // TUTORIALS.docks once both tables exist), then the note. Nobody is
+        // asked whether they want lessons (Joshua, 2026-11-17).
         steps: [
           {
             type: 'narrative',
             speaker: null,
-            text: 'Salt stings your eyes before you can open them. Waves slap the planks under your back. Beside the dock a tattered red boat rides at its fraying rope, in far better shape than you feel.'
-          },
-          {
-            type: 'narrative',
-            speaker: null,
+            scene: 'docks_1',
             text: 'A lantern flickers at the end of the pier. Pinned to its post is a soggy note, the ink barely legible: "WELcome TO BIT CRYPTIC WORLD. NOTHinG IS AS IT SEEMS." At the bottom, in smaller writing: "!EMOH EMOCLEW .S.P"'
           },
           {
             type: 'narrative',
             speaker: 'Dock Keeper',
-            text: 'A weathered dock keeper steps out from a nearby shack, lantern in hand. His face carries a lifetime of salt, and he steadies you like he\'s done this a hundred times before. "Easy now, easy. You took quite a tumble out there." He wraps a dry blanket around your shoulders. "You\'re safe. This is Bit Cryptic World."'
+            scene: 'docks_3',
+            text: '"See that note on the post? This island loves its puzzles. Even the welcome letter has a trick to it."'
           },
           {
             type: 'narrative',
             speaker: 'Dock Keeper',
-            text: '"See that note on the post? This island loves its puzzles. Even the welcome letter has a trick to it." He taps the bottom of the soggy note. "That last line looks like gibberish, I know. Read it the other way and it says what the island is trying to say."'
+            scene: 'docks_3',
+            text: '"You\'ll get clues here. Each one\'s two things stuck together. Somewhere in it there\'s a definition of the answer, same as any crossword. The rest of it is instructions for building that same answer out of letters." He watches the water. "Both parts are meant to lead you to the same word. You\'ll grow a sense for which part is definition and which is wordplay as you try more."'
+          },
+          {
+            type: 'narrative',
+            speaker: 'Dock Keeper',
+            scene: 'docks_3',
+            text: '"Here\'s one off the board."<br><br>"Reward sent back: a place for socks (6)"<br><br>"A place for socks, that\'s the definition, and the \'(6)\' means the answer is 6 letters long." He nods at the pinned dispatch.'
+          },
+          {
+            type: 'narrative',
+            speaker: 'Dock Keeper',
+            scene: 'docks_3',
+            text: '"Reward sent back: a place for socks (6)"<br><br>"Now the other half. \'Sent back\' is the wordplay indicator, and what it\'s telling you is to read something backwards. The something is Reward." He traces the letters in the air. "R-E-W-A-R-D backwards is D-R-A-W-E-R, a drawer, which is where the socks go."'
+          },
+          {
+            type: 'warmup',
+            lesson: 'docks',
+            speaker: 'Dock Keeper',
+            scene: 'docks_3',
+            next: 6
+          },
+          {
+            type: 'warmup_done',
+            lesson: 'docks',
+            speaker: 'Dock Keeper',
+            scene: 'docks_3'
           },
           {
             type: 'puzzle',
             speaker: 'Dock Keeper',
-            text: '"That\'s the island\'s way of saying hello," he says, watching you with a small smile. He turns the note over. On the back, in a steadier hand, one line waits:<br><br>"Embracing towel comes with warm greeting (7)"',
+            scene: 'docks_4',
+            text: '"Now the island\'s way of saying hello," he says, watching you with a small smile. "Nothing goes backwards in this one." He turns the note over. On the back, in a steadier hand, one line waits:<br><br>"Embracing towel comes with warm greeting (7)"',
             answer: ['WELCOME'],
             placeholder: 'Solve the cryptic clue...',
             hint: 'The answer is not hiding behind the words. It is hiding INSIDE them. Read straight across "towel comes" and let the gap between the words disappear.',
@@ -6863,16 +6813,24 @@
               '"Closer. The word \'Embracing\' is the instruction: something in this line is holding the answer inside it. Look hard at towel comes."',
               'He traces the letters on the wet plank: "to-W-E-L-C-O-M-E-s. It was sitting there the whole time. Seven letters."'
             ],
-            next: 5
+            next: 8
           },
           {
             type: 'narrative',
             speaker: 'Dock Keeper',
+            scene: 'docks_5',
             text: '"Welcome." He grins, and the lantern burns a little brighter. "That\'s what this island says to everyone who arrives. It means it, too." He nods toward the dark treeline. "When you\'re ready, the forest path will take you deeper. The trees have their own puzzles, but they\'re good company once you learn to listen."'
+          },
+          {
+            type: 'narrative',
+            speaker: 'Dock Keeper',
+            scene: 'docks_5',
+            text: '"Go explore the island! Completing locations opens more paths, some with full cryptic clues, some with smaller skills the cryptics lean on later. Nothing here is scored, and the lessons and hints are yours to use." He nods up the pier.'
           },
           {
             type: 'complete',
             speaker: null,
+            scene: 'docks_6',
             text: 'A path through the trees shimmers into view beyond the docks. The dock keeper presses a worn compass into your palm, etched with strange symbols. "For the road. Come back anytime you need a rest." He tips his hat and heads back to his shack, whistling.',
             unlocks: ['forest'],
             btnText: 'Enter the Forest'
@@ -7790,67 +7748,37 @@
     };
 
     // ═══════════════════════════════════
-    //  TUTORIALS — Technique lessons for each location
-    //  Separate from stories. Teach one cryptic clue technique
-    //  with explanation + practice clue.
+    //  TUTORIALS: one technique lesson per location, in the order the
+    //  island teaches them: hidden words, anagrams, initial letters,
+    //  reversals, then the rest.
+    //
+    //  A lesson is "show me": it opens on its practice clue and says nothing
+    //  about method. A clean solve gets `cleanText`, one line. A wrong answer
+    //  or a hint unfolds `teach` under the clue, and the solve then gets the
+    //  full `text`. Nobody is asked whether they want lessons.
+    //
+    //  `inStory` means the place's story carries the warm-up itself (a
+    //  `warmup` step), so the lesson is never opened ahead of that story.
+    //
+    //  The ten practice clues are frozen (data/story-clue-freeze.json).
     // ═══════════════════════════════════
     const TUTORIALS = {
       docks: {
-        title: 'Learn: Reversals',
-        technique: 'Reversals',
-        btnLabel: 'Learn: Reversals',
-        steps: [
-          {
-            type: 'narrative',
-            speaker: 'Dock Keeper',
-            text: 'Reversals are the simplest trick in cryptic crosswords. You take a word and read it backwards. The clue will always contain a reversal indicator, a word that means "backwards" or "returned."'
-          },
-          {
-            type: 'narrative',
-            speaker: 'Dock Keeper',
-            text: 'Common indicators: "back", "returning", "reversed", "flipped", "set up." When you see one of these near a word, try reading that word backwards. The other part of the clue is the definition.'
-          },
-          {
-            type: 'puzzle',
-            speaker: 'Dock Keeper',
-            text: 'Try this one.<br><br>"Vermin returning as a celestial body (4)"<br><br>"Returning" is the reversal indicator. Which word should you reverse?',
-            answer: 'STAR',
-            placeholder: 'Reverse the right word...',
-            hint: '"Returning" tells you to reverse a word. "Vermin" = RATS. Reverse it.',
-            wrongReactions: [
-              'RATS is vermin. Read it backwards.',
-              'R-A-T-S backwards is S-T-A-R. A celestial body.'
-            ],
-            next: 3
-          },
-          {
-            type: 'complete',
-            speaker: 'Dock Keeper',
-            text: 'Star! That\'s it. Words like "back", "returned", "reversed", "flipped" tell you to read something backwards. The definition sits at the start or end of the clue.<br><br>As you explore the island, you\'ll find reversals combined with other tricks. A hidden word might be reversed, or a selection of letters read backwards. Keep an eye out for those combinations.',
-            unlocks: [],
-            btnText: 'Got it!'
-          }
-        ]
-      },
-      forest: {
         title: 'Learn: Hidden Words',
         technique: 'Hidden Words',
         btnLabel: 'Learn: Hidden Words',
+        rev: 2,
+        inStory: true,
         steps: [
           {
-            type: 'narrative',
-            speaker: null,
-            text: 'The forest whispers its secret: some answers hide in plain sight, spelled out across multiple words in the clue itself.'
-          },
-          {
-            type: 'narrative',
-            speaker: null,
-            text: 'A hidden word clue has three parts: the definition, a hidden-word indicator ("in", "from", "some of", "found in"), and the words that contain the answer spanning across them. The answer always crosses a word boundary.'
-          },
-          {
             type: 'puzzle',
-            speaker: null,
-            text: 'The ancient oak reveals a practice clue:<br><br>"Page found in maple aftermath (4)"<br><br>The answer spans two words. Look at where "maple" ends and "aftermath" begins.',
+            speaker: 'Dock Keeper',
+            text: '"Try this one."<br><br>"Page found in maple aftermath (4)"',
+            teach: [
+              '"Some answers hide in plain sight, spelled out across multiple words in the clue itself."',
+              '"A simple hidden word clue has three parts: the definition, a hidden-word indicator (\'in\', \'from\', \'some of\', \'found in\'), and the words that contain the answer spanning across them. The answer always crosses a word boundary."',
+              '"The answer spans two words. Look at where \'maple\' ends and \'aftermath\' begins."'
+            ],
             answer: 'LEAF',
             placeholder: 'Find the hidden word...',
             hint: '"Found in" is the indicator. Read across "maple aftermath": m-a-p-l-e-a-f-t-e-r-m-a-t-h. What page do you see spanning both words?',
@@ -7858,12 +7786,47 @@
               'Look at the letters where "maple" meets "aftermath": ...L-E-A-F...',
               'map-L-E-A-F-termath. Four letters spanning the gap. A page.'
             ],
-            next: 3
+            next: 1
+          },
+          {
+            type: 'complete',
+            speaker: 'Dock Keeper',
+            cleanText: '"LEAF was hiding across \'mapLEAFtermath.\'"',
+            text: '"LEAF was hiding across \'mapLEAFtermath.\' A leaf is a page, and it was there the whole time. Indicators to watch for: \'in\', \'from\', \'some of\', \'found in\', \'part of.\'"',
+            unlocks: [],
+            btnText: 'Got it!'
+          }
+        ]
+      },
+      forest: {
+        title: 'Learn: Anagrams',
+        technique: 'Anagrams',
+        btnLabel: 'Learn: Anagrams',
+        rev: 2,
+        steps: [
+          {
+            type: 'puzzle',
+            speaker: null,
+            text: 'The ancient oak reveals a practice clue:<br><br>"Steal, somehow, these stories (5)"',
+            teach: [
+              'Anagrams are the most common type of cryptic clue. The letters of one word are rearranged to spell the answer. The clue always contains an anagram indicator, a word suggesting disorder or change.',
+              'Common indicators: "broken", "scrambled", "mangled", "confused", "wild", "dancing", "oddly", "rebuilt", "damaged." They all mean: rearrange these letters. The other part of the clue is the definition.',
+              '"Somehow" is the anagram indicator. Rearrange the letters of "steal."'
+            ],
+            answer: 'TALES',
+            placeholder: 'Rearrange the letters...',
+            hint: 'Rearrange S-T-E-A-L. What five-letter word meaning "stories" can you spell?',
+            wrongReactions: [
+              '"The letters are S, T, E, A, L. Jumble them into stories."',
+              '"T-A-L-E-S. Stories told around a campfire."'
+            ],
+            next: 1
           },
           {
             type: 'complete',
             speaker: null,
-            text: 'LEAF was hiding across "mapLEAFtermath." A leaf is a page, and it was there the whole time. Indicators to watch for: "in", "from", "some of", "found in", "part of."',
+            cleanText: 'Tales from steal. Spot on.',
+            text: 'Tales from steal. Spot on. When you see a disorder word in a clue, the letters nearby need rearranging. Broken, scrambled, wild, confused. The number in parentheses tells you how many letters.',
             unlocks: [],
             btnText: 'Got it!'
           }
@@ -7873,16 +7836,16 @@
         title: 'Learn: Initial Letters',
         technique: 'Initial Letters',
         btnLabel: 'Learn: Initial Letters',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Barista',
-            text: '"Initial letter clues, also called acrostics, use the first letter of each word to spell the answer. The indicator tells you to take the beginnings: \'starts\', \'initially\', \'first letters of\', \'heads of.\'"'
-          },
           {
             type: 'puzzle',
             speaker: 'Barista',
-            text: 'She writes on a napkin:<br><br>"Drink initially taken every afternoon (3)"<br><br>"\'Initially\' is the indicator. Take the first letter of each word after it."',
+            text: 'She writes on a napkin:<br><br>"Drink initially taken every afternoon (3)"',
+            teach: [
+              '"Initial letter clues, also called acrostics, use the first letter of each word to spell the answer. The indicator tells you to take the beginnings: \'starts\', \'initially\', \'first letters of\', \'heads of.\'"',
+              '"\'Initially\' is the indicator. Take the first letter of each word after it."'
+            ],
             answer: 'TEA',
             placeholder: 'Read the initials...',
             hint: '"Drink" is the definition. "Initially" says take the first letters of "Taken Every Afternoon": T, E, A.',
@@ -7890,11 +7853,12 @@
               '"First letter of Taken = T. First of Every = E. First of Afternoon = A."',
               '"T-E-A. A drink. The initials spell it out."'
             ],
-            next: 2
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Barista',
+            cleanText: '"TEA! First letters of Taken, Every, Afternoon."',
             text: '"TEA! First letters of Taken, Every, Afternoon." She taps each word on the napkin. "Indicators: \'starts\', \'initially\', \'at first\', \'heads of\', \'leaders.\' They all mean the same thing: grab the first letter of each word."',
             unlocks: [],
             btnText: 'Got it!'
@@ -7902,37 +7866,35 @@
         ]
       },
       town: {
-        title: 'Learn: Anagrams',
-        technique: 'Anagrams',
-        btnLabel: 'Learn: Anagrams',
+        title: 'Learn: Reversals',
+        technique: 'Reversals',
+        btnLabel: 'Learn: Reversals',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Town Crier',
-            text: '"Anagrams are the most common type of cryptic clue. The letters of one word are rearranged to spell the answer. The clue always contains an anagram indicator, a word suggesting disorder or change."'
-          },
-          {
-            type: 'narrative',
-            speaker: 'Town Crier',
-            text: '"Common indicators: \'broken\', \'scrambled\', \'mangled\', \'confused\', \'wild\', \'dancing\', \'oddly\', \'rebuilt\', \'damaged.\' They all mean: rearrange these letters. The other part of the clue is the definition."'
-          },
           {
             type: 'puzzle',
             speaker: 'Town Crier',
-            text: '"Try this."<br><br>"Steal, somehow, these stories (5)"<br><br>"\'Somehow\' is the anagram indicator. Rearrange the letters of \'steal.\'"',
-            answer: 'TALES',
-            placeholder: 'Rearrange the letters...',
-            hint: 'Rearrange S-T-E-A-L. What five-letter word meaning "stories" can you spell?',
-            wrongReactions: [
-              '"The letters are S, T, E, A, L. Jumble them into stories."',
-              '"T-A-L-E-S. Stories told around a campfire."'
+            text: '"Try this."<br><br>"Vermin returning as a celestial body (4)"',
+            teach: [
+              '"You have met one already. The keeper\'s \'Reward sent back\' at the Docks was a reversal."',
+              '"Reversals are the simplest trick in cryptic crosswords. You take a word and read it backwards. The clue will always contain a reversal indicator, a word that means \'backwards\' or \'returned.\'"',
+              '"Common indicators: \'back\', \'returning\', \'reversed\', \'flipped\', \'set up.\' When you see one of these near a word, try reading that word backwards. The other part of the clue is the definition."',
+              '"\'Returning\' is the reversal indicator. Which word should you reverse?"'
             ],
-            next: 3
+            answer: 'STAR',
+            placeholder: 'Reverse the right word...',
+            hint: '"Returning" tells you to reverse a word. "Vermin" = RATS. Reverse it.',
+            wrongReactions: [
+              'RATS is vermin. Read it backwards.',
+              'R-A-T-S backwards is S-T-A-R. A celestial body.'
+            ],
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Town Crier',
-            text: '"Tales! Spot on." She claps once. "When you see a disorder word in a clue, the letters nearby need rearranging. Broken, scrambled, wild, confused. The number in parentheses tells you how many letters."',
+            cleanText: '"Star! That\'s it."',
+            text: '"Star! That\'s it. Words like \'back\', \'returned\', \'reversed\', \'flipped\' tell you to read something backwards. The definition sits at the start or end of the clue."<br><br>"As you explore the island, you\'ll find reversals combined with other tricks. A hidden word might be reversed, or a selection of letters read backwards. Keep an eye out for those combinations."',
             unlocks: [],
             btnText: 'Got it!'
           }
@@ -7942,21 +7904,17 @@
         title: 'Learn: Containers',
         technique: 'Containers',
         btnLabel: 'Learn: Containers',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Tower Guardian',
-            text: '"Container clues place one word inside another. The indicator tells you which word goes inside which: \'holds\', \'embraces\', \'contains\', \'around\', \'within\', \'pocketing.\'"'
-          },
-          {
-            type: 'narrative',
-            speaker: 'Tower Guardian',
-            text: '"The outer word wraps around the inner word. Together they spell the answer. Both the inner and outer parts are clued by synonyms or abbreviations."'
-          },
           {
             type: 'puzzle',
             speaker: 'Tower Guardian',
-            text: 'A rune glows on the wall:<br><br>"We hold \'in\' the drink (4)"<br><br>"WE is the outer word. IN goes inside it. What drink do you get?"',
+            text: 'A rune glows on the wall:<br><br>"We hold \'in\' the drink (4)"',
+            teach: [
+              '"Container clues place one word inside another. The indicator tells you which word goes inside which: \'holds\', \'embraces\', \'contains\', \'around\', \'within\', \'pocketing.\'"',
+              '"The outer word wraps around the inner word. Together they spell the answer. Both the inner and outer parts are clued by synonyms or abbreviations."',
+              '"WE is the outer word. IN goes inside it. What drink do you get?"'
+            ],
             answer: 'WINE',
             placeholder: 'Put one word inside the other...',
             hint: 'Put IN inside WE: W-IN-E. What drink is that?',
@@ -7964,11 +7922,12 @@
               '"W... then IN... then E. Put them together."',
               '"W-I-N-E. We holding in. A drink."'
             ],
-            next: 3
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Tower Guardian',
+            cleanText: '"Wine. Correct."',
             text: '"Wine. Correct." The rune fades. "Container indicators: \'holds\', \'embraces\', \'around\', \'carries\', \'keeps.\' One piece goes inside another. The combined letters spell the answer. Remember this."',
             unlocks: [],
             btnText: 'Got it!'
@@ -7979,16 +7938,16 @@
         title: 'Learn: Double Definitions',
         technique: 'Double Definitions',
         btnLabel: 'Learn: Double Definitions',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Head Librarian',
-            text: '"A double definition clue gives you two separate definitions of the same word. No scrambling, no hiding, no reversing. Just two meanings, side by side. The answer satisfies both."'
-          },
           {
             type: 'puzzle',
             speaker: 'Head Librarian',
-            text: 'She opens a tome and points:<br><br>"Not heavy and illumination (5)"<br><br>"Each half is a different definition. One word means both."',
+            text: 'She opens a tome and points:<br><br>"Not heavy and illumination (5)"',
+            teach: [
+              '"A double definition clue gives you two separate definitions of the same word. No scrambling, no hiding, no reversing. Just two meanings, side by side. The answer satisfies both."',
+              '"Each half is a different definition. One word means both."'
+            ],
             answer: 'LIGHT',
             placeholder: 'One word, two meanings...',
             hint: 'What word means "not heavy" AND also means "illumination"?',
@@ -7996,11 +7955,12 @@
               '"Something that is not heavy. Something that provides illumination. Same word."',
               '"L-I-G-H-T. A light load. A light in the darkness."'
             ],
-            next: 2
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Head Librarian',
+            cleanText: '"Light. Good."',
             text: '"Light. Good." She adjusts her glasses. "Double definitions are short clues. Two or three words. Both definitions point to the same answer from different directions. That\'s the trick."',
             unlocks: [],
             btnText: 'Got it!'
@@ -8011,21 +7971,17 @@
         title: 'Learn: Combination Clues',
         technique: 'Combination Clues',
         btnLabel: 'Learn: Combos',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Cryptic Croc',
-            text: 'In the Workshop, we build more complex clues. Sometimes a clue combines two techniques. You might need to select certain letters and then rearrange them, or take the head of one word and mix it with an anagram of another.'
-          },
-          {
-            type: 'narrative',
-            speaker: 'Cryptic Croc',
-            text: 'The key is spotting both indicators. One tells you how to select ("first of", "head of", "initially"), and the other tells you what to do with the result ("broken", "scrambled", "mixed").'
-          },
           {
             type: 'puzzle',
             speaker: 'Cryptic Croc',
-            text: 'Cryptic Croc taps a brass plate:<br><br>"First of royal cue, broken, is a remedy (4)"<br><br>"First of royal" gives you one letter. "Broken" tells you to rearrange. Mix that letter with "cue."',
+            text: 'Cryptic Croc taps a brass plate:<br><br>"First of royal cue, broken, is a remedy (4)"',
+            teach: [
+              'In the Workshop, we build more complex clues. Sometimes a clue combines two techniques. You might need to select certain letters and then rearrange them, or take the head of one word and mix it with an anagram of another.',
+              'The key is spotting both indicators. One tells you how to select ("first of", "head of", "initially"), and the other tells you what to do with the result ("broken", "scrambled", "mixed").',
+              '"First of royal" gives you one letter. "Broken" tells you to rearrange. Mix that letter with "cue."'
+            ],
             answer: 'CURE',
             placeholder: 'Select, then rearrange...',
             hint: '"First of royal" = R. Now take R and CUE together and rearrange all four letters. What remedy do you get?',
@@ -8033,11 +7989,12 @@
               'First of "royal" gives you R. Add that to the letters C, U, E. Now scramble all four.',
               'R, C, U, E scrambled. What word meaning "remedy" can you make?'
             ],
-            next: 3
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Cryptic Croc',
+            cleanText: 'Cure! Well built.',
             text: 'Cure! Well built. "First of royal" selects the R, "broken" tells you to rearrange R plus CUE, and "remedy" is the definition. When you see two indicators in one clue, look for what each one is doing. That\'s how the Workshop builds its trickiest puzzles.',
             unlocks: [],
             btnText: 'Got it!'
@@ -8048,16 +8005,16 @@
         title: 'Learn: Advanced Anagrams',
         technique: 'Anagrams',
         btnLabel: 'Learn: Anagrams',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: null,
-            text: 'Longer anagrams are trickier. Five or more letters, and the indicator blends into the sentence. The definition sits at the start or end of the clue, but you have to figure out which.'
-          },
           {
             type: 'puzzle',
             speaker: null,
-            text: 'Shells spell out a practice clue:<br><br>"Heart, shattered, becomes the planet (5)"<br><br>"\'Shattered\' tells you to rearrange \'heart.\' The definition is \'the planet.\'"',
+            text: 'Shells spell out a practice clue:<br><br>"Heart, shattered, becomes the planet (5)"',
+            teach: [
+              'Longer anagrams are trickier. Five or more letters, and the indicator blends into the sentence. The definition sits at the start or end of the clue, but you have to figure out which.',
+              '"\'Shattered\' tells you to rearrange \'heart.\' The definition is \'the planet.\'"'
+            ],
             answer: 'EARTH',
             placeholder: 'Rearrange the letters...',
             hint: 'Rearrange H-E-A-R-T into a five-letter word for the planet we live on.',
@@ -8065,11 +8022,12 @@
               '"Five letters from \'heart\': H, E, A, R, T. Our planet."',
               '"E-A-R-T-H. Heart shattered becomes Earth."'
             ],
-            next: 2
+            next: 1
           },
           {
             type: 'complete',
             speaker: null,
+            cleanText: 'Earth from heart. Nice.',
             text: 'Earth from heart. Nice. "Shattered" is the indicator, but the sentence reads like a normal phrase. The wordplay hides behind the surface meaning. That misdirection is what makes cryptic clues tick.',
             unlocks: [],
             btnText: 'Got it!'
@@ -8080,21 +8038,17 @@
         title: 'Learn: Deletions',
         technique: 'Deletions',
         btnLabel: 'Learn: Deletions',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: null,
-            text: 'In the cove, words lose their letters. Deletion clues remove part of a word to reveal the answer. The indicator tells you what to cut: "headless" removes the first letter, "endless" removes the last, "heartless" removes the middle.'
-          },
-          {
-            type: 'narrative',
-            speaker: null,
-            text: 'You can also remove specific letters: "without right" means remove R. "Loveless" means remove O (love = zero = O in tennis). "Quietly removed" means remove P (piano = quiet = P in music).'
-          },
           {
             type: 'puzzle',
             speaker: null,
-            text: 'A message glows on the cave wall:<br><br>"Scare endlessly leaves a mark (4)"<br><br>"Endlessly" means remove the last letter. What word for scare, without its ending, leaves a mark?',
+            text: 'A message glows on the cave wall:<br><br>"Scare endlessly leaves a mark (4)"',
+            teach: [
+              'In the cove, words lose their letters. Deletion clues remove part of a word to reveal the answer. The indicator tells you what to cut: "headless" removes the first letter, "endless" removes the last, "heartless" removes the middle.',
+              'You can also remove specific letters: "without right" means remove R. "Loveless" means remove O (love = zero = O in tennis). "Quietly removed" means remove P (piano = quiet = P in music).',
+              '"Endlessly" means remove the last letter. What word for scare, without its ending, leaves a mark?'
+            ],
             answer: 'SCAR',
             placeholder: 'Remove the last letter...',
             hint: '"Endlessly" means remove the last letter. SCARE without its final E...',
@@ -8102,11 +8056,12 @@
               'SCARE without its last letter. What are you left with?',
               'S-C-A-R-E minus the E = S-C-A-R. A mark left behind.'
             ],
-            next: 3
+            next: 1
           },
           {
             type: 'complete',
             speaker: null,
+            cleanText: 'Scar from scare. Well spotted.',
             text: 'Scar from scare. Well spotted. Deletion indicators: "headless" or "beheaded" removes the first letter. "Endless" or "curtailed" removes the last. "Heartless" removes the middle. "Without X" removes a specific letter.',
             unlocks: [],
             btnText: 'Got it!'
@@ -8117,21 +8072,17 @@
         title: 'Learn: Homophones',
         technique: 'Homophones',
         btnLabel: 'Learn: Homophones',
+        rev: 2,
         steps: [
-          {
-            type: 'narrative',
-            speaker: 'Star Watcher',
-            text: '"Homophones. Words that sound the same but are spelled differently. The mountain echoes them. The clue always contains a hearing indicator: \'we hear\', \'reportedly\', \'sounds like\', \'aloud\', \'say.\'"'
-          },
-          {
-            type: 'narrative',
-            speaker: 'Star Watcher',
-            text: '"One part of the clue defines a word that sounds like the answer. The other part is the actual definition. The indicator tells you which part is the sound-alike."'
-          },
           {
             type: 'puzzle',
             speaker: 'Star Watcher',
-            text: 'An echo carries down from the peak:<br><br>"Bargain event heard on a boat (4)"<br><br>"\'Heard\' is the indicator. What event sounds like something on a boat?"',
+            text: 'An echo carries down from the peak:<br><br>"Bargain event heard on a boat (4)"',
+            teach: [
+              '"Homophones. Words that sound the same but are spelled differently. The mountain echoes them. The clue always contains a hearing indicator: \'we hear\', \'reportedly\', \'sounds like\', \'aloud\', \'say.\'"',
+              '"One part of the clue defines a word that sounds like the answer. The other part is the actual definition. The indicator tells you which part is the sound-alike."',
+              '"\'Heard\' is the indicator. What event sounds like something on a boat?"'
+            ],
             answer: 'SAIL',
             placeholder: 'What sounds like a bargain event?',
             hint: '"Heard" = homophone indicator. A bargain event is a SALE. What sounds like SALE but belongs on a boat?',
@@ -8139,11 +8090,12 @@
               '"A bargain event is a SALE. What word sounds exactly like SALE but means something on a boat?"',
               '"S-A-I-L. Same sound as SALE, different spelling. You sail on a boat."'
             ],
-            next: 3
+            next: 1
           },
           {
             type: 'complete',
             speaker: 'Star Watcher',
+            cleanText: '"Sail. Well done."',
             text: '"Sail. Well done." She smiles. "Same sound as sale, different spelling, different meaning. The indicators are \'we hear\', \'reportedly\', \'sounds like\', \'aloud\', \'say\', \'broadcast.\' Listen for them."',
             unlocks: [],
             btnText: 'Got it!'
@@ -8152,45 +8104,68 @@
       }
     };
 
+    // A story can carry its place's warm-up itself. The step names the lesson;
+    // the clue, hint and nudges are read from that lesson here, so each frozen
+    // clue is still written exactly once.
+    Object.keys(STORIES).forEach((id) => {
+      STORIES[id].steps.forEach((step) => {
+        if (step.type !== 'warmup' && step.type !== 'warmup_done') return;
+        const lesson = TUTORIALS[step.lesson];
+        if (step.type === 'warmup') {
+          const from = lesson.steps.find((s) => s.type === 'puzzle');
+          ['text', 'teach', 'answer', 'placeholder', 'hint', 'wrongReactions'].forEach((k) => { step[k] = from[k]; });
+          step.type = 'puzzle';
+        } else {
+          const from = lesson.steps.find((s) => s.type === 'complete');
+          step.text = from.text;
+          step.cleanText = from.cleanText;
+          step.type = 'narrative';
+        }
+        step.lessonId = step.lesson;
+      });
+    });
+
     // Intro story (before any location is unlocked)
     const INTRO_STORY = {
       title: 'A Storm at Sea',
+      rev: 3,
+      // Chapter one of the opening: the storm and the rescue, and nothing else.
+      // Its last button does not stop at the map. It walks straight into
+      // STORIES.docks, where the keeper teaches and sets the first clue, so the
+      // conversation that starts on this pier is never interrupted.
+      // The wake-up and the keeper's arrival keep their docks_ art keys.
       steps: [
         {
           type: 'narrative',
           speaker: null,
+          sky: 'storm',
           text: 'The rope burns your palms with every pitch of the boat. Cold water has found its way into your boots and down your collar. Lightning shows you land for half a second, an island, and then the dark again.'
         },
         {
           type: 'narrative',
           speaker: null,
-          text: 'A wave takes the bow. Everything goes dark. When you open your eyes again, you\'re lying on weathered wooden planks, the storm reduced to a far-off grumble, and the dock under you creaks like it\'s making up its mind.'
+          sky: 'storm',
+          text: 'A wave takes the bow. Everything goes dark.'
+        },
+        {
+          type: 'narrative',
+          speaker: null,
+          scene: 'docks_0',
+          text: 'Salt stings your eyes before you can open them. Waves slap the planks under your back. Beside the dock a tattered red boat rides at its fraying rope, in far better shape than you feel.'
         },
         {
           type: 'narrative',
           speaker: 'Dock Keeper',
-          text: '"You\'ll get clues here. Each one\'s two things stuck together. Somewhere in it there\'s a definition of the answer, same as any crossword. The rest of it is instructions for building that same answer out of letters." He watches the water. "Both parts are meant to lead you to the same word. You\'ll grow a sense for which part is definition and which is wordplay as you try more."'
-        },
-        {
-          type: 'narrative',
-          speaker: 'Dock Keeper',
-          text: '"Here\'s one off the board."<br><br>"Reward sent back: a place for socks (6)"<br><br>"A place for socks, that\'s the definition, and the \'(6)\' means the answer is 6 letters long." He nods at the pinned dispatch. "Now the other half. \'Sent back\' is the wordplay indicator, and what it\'s telling you is to read something backwards. The something is Reward." He traces the letters in the air. "R-E-W-A-R-D backwards is D-R-A-W-E-R, a drawer, which is where the socks go."'
-        },
-        {
-          type: 'choice',
-          speaker: 'Dock Keeper',
-          text: '"Go explore the island! Completing locations opens more paths, some with full cryptic clues, some with smaller skills the cryptics lean on later. Nothing here is scored, and the lessons and hints are yours to use." He nods up the pier. "I can put the lesson in front of you when you get somewhere new, or you can go without."',
-          choices: [
-            { label: 'Show lessons before stories', next: 5, onclick: () => { if (typeof BCWSettings !== 'undefined') { BCWSettings.setTutorialsEnabled(true); BCWSettings.setAutoLessonsEnabled(true); } } },
-            { label: 'Do not show lessons before stories', next: 5, onclick: () => { if (typeof BCWSettings !== 'undefined') { BCWSettings.setTutorialsEnabled(false); BCWSettings.setAutoLessonsEnabled(false); } } }
-          ]
+          scene: 'docks_2',
+          text: 'A weathered dock keeper steps out from a nearby shack, lantern in hand. His face carries a lifetime of salt, and he steadies you like he\'s done this a hundred times before. "Easy now, easy. You took quite a tumble out there." He wraps a dry blanket around your shoulders. "You\'re safe. This is Bit Cryptic World."'
         },
         {
           type: 'complete',
           speaker: null,
+          scene: 'docks_2',
           text: 'You\'ve washed ashore at the Decoder Docks of Bit Cryptic World. Your palms still smart from the rope, and somewhere up the pier a lantern is burning for you.',
           unlocks: ['docks'],
-          btnText: 'Explore the Docks'
+          btnText: 'Walk up the pier'
         }
       ]
     };
@@ -8433,30 +8408,77 @@
       const vp = document.getElementById('maze-viewport');
       if (!vp || !mazeState) return;
       const W = YACHT_MAZE[0].length, H = YACHT_MAZE.length;
-      const cell = 13;
-      let svg = '<svg viewBox="0 0 ' + (W * cell) + ' ' + (H * cell) + '" width="100%" style="display:block">' +
-        '<rect width="' + (W * cell) + '" height="' + (H * cell) + '" fill="#071018"/>';
+      const cell = 13, pad = cell * 2;
 
-      // Floor tiles. The boat silhouette is simply whatever is not wall.
+      // The boat's outline. The maze is the superyacht's cross-section seen from
+      // ahead: the radar mast up the middle, the decks stepping out tier by tier,
+      // the hull tapering to the keel. A row's width is the widest run of floor in it or the rows either
+      // side, plus one cell of skin, so the outline is a clean stepped shape
+      // and the walls inside it read as bulkheads, not as sea.
+      const ext = YACHT_MAZE.map(function (row) {
+        let lo = -1, hi = -1;
+        for (let x = 0; x < row.length; x++) if (row[x] !== '#') { if (lo < 0) lo = x; hi = x; }
+        return lo < 0 ? null : [lo, hi];
+      });
+      const span = ext.map(function (_, y) {
+        let lo = W, hi = -1;
+        for (let k = y - 1; k <= y + 1; k++) if (ext[k]) { lo = Math.min(lo, ext[k][0]); hi = Math.max(hi, ext[k][1]); }
+        return [Math.max(0, lo - 1) * cell, Math.min(W, hi + 2) * cell];
+      });
+      let hull = 'M' + span[0][0] + ',0';
+      for (let y = 0; y < H; y++) hull += ' L' + span[y][0] + ',' + (y * cell) + ' L' + span[y][0] + ',' + ((y + 1) * cell);
+      for (let y = H - 1; y >= 0; y--) hull += ' L' + span[y][1] + ',' + ((y + 1) * cell) + ' L' + span[y][1] + ',' + (y * cell);
+      hull += ' Z';
+
+      const waterY = Math.round(H * 0.48) * cell;
+      const topExit = YACHT_MAZE[0].indexOf('E');
+      const mastX = (topExit !== -1 ? topExit : Math.floor(W / 2)) * cell + cell / 2;
+      // the radar mast's instrument arm: it carries the two satellite domes
+      const armY = 1.5 * cell, armL = span[1][0] - cell * 2.4, armR = span[1][1] + cell * 2.4;
+
+      let svg = '<svg viewBox="0 ' + (-pad) + ' ' + (W * cell) + ' ' + (H * cell + pad) + '" width="100%" style="display:block">' +
+        '<rect y="' + (-pad) + '" width="' + (W * cell) + '" height="' + (waterY + pad) + '" fill="#071018"/>' +
+        '<rect y="' + waterY + '" width="' + (W * cell) + '" height="' + (H * cell - waterY) + '" fill="#0b2438"/>';
+
+      // Waterline: the depth cue the shape is built around. Behind the hull,
+      // so it never cuts across a corridor.
+      svg += '<line x1="0" y1="' + waterY + '" x2="' + (W * cell) + '" y2="' + waterY +
+        '" stroke="#1d4a6b" stroke-width="1.5" stroke-dasharray="5,5" opacity="0.75"/>';
+
+      // Her underwater lights: a band of blue along the hull below the waterline.
+      svg += '<clipPath id="ym-under"><rect x="0" y="' + waterY + '" width="' + (W * cell) + '" height="' + (H * cell - waterY) + '"/></clipPath>' +
+        '<g clip-path="url(#ym-under)" fill="none" stroke-linejoin="round">' +
+        '<path d="' + hull + '" stroke="#2f8fe0" stroke-width="22" opacity="0.16"/>' +
+        '<path d="' + hull + '" stroke="#4fb0ff" stroke-width="9" opacity="0.3"/></g>';
+
+      // The radar mast's arm and domes, behind the mast. She is a motor yacht:
+      // no shrouds, no spars, no sail.
+      svg += '<line x1="' + armL + '" y1="' + armY + '" x2="' + armR + '" y2="' + armY + '" stroke="#aebccb" stroke-width="3.4" stroke-linecap="round"/>' +
+        '<circle cx="' + armL + '" cy="' + (armY - cell * 0.95) + '" r="' + (cell * 0.92) + '" fill="#dfe7ee"/>' +
+        '<circle cx="' + armR + '" cy="' + (armY - cell * 0.8) + '" r="' + (cell * 0.74) + '" fill="#dfe7ee"/>' +
+        '<path d="M' + (armL - cell * 0.5) + ',' + (armY - cell * 0.75) + ' q' + (cell * 0.5) + ',' + (-cell * 0.6) + ' ' + (cell * 1) + ',0 M' + (armR - cell * 0.4) + ',' + (armY - cell * 0.62) + ' q' + (cell * 0.4) + ',' + (-cell * 0.5) + ' ' + (cell * 0.8) + ',0" fill="none" stroke="#aebccb" stroke-width="1"/>';
+
+      // The hull, and its skin.
+      svg += '<path d="' + hull + '" fill="#0c2233" stroke="#dfe7ee" stroke-width="1.8" stroke-linejoin="round"/>';
+
+      // Floor tiles.
       for (let y = 0; y < H; y++) {
         for (let x = 0; x < W; x++) {
           const c = mazeCell(x, y);
           if (c === '#') continue;
-          const fill = c === 'E' ? 'rgba(100,217,160,0.25)' : '#123048';
+          const fill = c === 'E' ? 'rgba(100,217,160,0.25)' : '#17425f';
           svg += '<rect x="' + (x * cell) + '" y="' + (y * cell) + '" width="' + cell +
             '" height="' + cell + '" fill="' + fill + '"/>';
         }
       }
 
-      // Waterline: the depth cue the shape is built around.
-      const waterY = Math.round(H * 0.48) * cell;
-      svg += '<line x1="0" y1="' + waterY + '" x2="' + (W * cell) + '" y2="' + waterY +
-        '" stroke="#1d4a6b" stroke-width="1.5" stroke-dasharray="5,5" opacity="0.75"/>';
-
-      // Exit ring at the masthead.
-      const topExit = YACHT_MAZE[0].indexOf('E');
+      // Masthead: radar bar, whip aerial and its red light, and the exit ring under them.
+      svg += '<line x1="' + (mastX - cell * 1.5) + '" y1="' + (-cell * 0.5) + '" x2="' + (mastX + cell * 1.5) + '" y2="' + (-cell * 0.5) + '" stroke="#dfe7ee" stroke-width="3" stroke-linecap="round"/>' +
+        '<line x1="' + mastX + '" y1="0" x2="' + mastX + '" y2="' + (-cell * 0.5) + '" stroke="#aebccb" stroke-width="2"/>' +
+        '<line x1="' + mastX + '" y1="' + (-cell * 0.5) + '" x2="' + mastX + '" y2="' + (-pad * 0.8) + '" stroke="#aebccb" stroke-width="1.2" stroke-linecap="round"/>' +
+        '<circle cx="' + mastX + '" cy="' + (-pad * 0.82) + '" r="2.2" fill="#d56363"/>';
       if (topExit !== -1) {
-        svg += '<circle cx="' + (topExit * cell + cell / 2) + '" cy="' + (cell / 2) +
+        svg += '<circle cx="' + mastX + '" cy="' + (cell / 2) +
           '" r="' + (cell * 0.36) + '" fill="none" stroke="#64D9A0" stroke-width="1.6"/>';
       }
 
@@ -8492,7 +8514,7 @@
       const loreEntries = [];
 
       if (state.completedStories.includes('docks')) {
-        loreEntries.push({ title: 'The Dock Keeper\'s Welcome', text: 'You arrived on a tattered boat, washed ashore with no memory. The Dock Keeper gave you shelter and a compass etched with strange symbols. His first lesson: read backwards. "WELCOME HOME."' });
+        loreEntries.push({ title: 'The Dock Keeper\'s Welcome', text: 'You arrived on a tattered boat, washed ashore with no memory. The Dock Keeper gave you shelter and a compass etched with strange symbols. His first lesson: a clue is two things stuck together. "Welcome."' });
       }
       if (state.completedStories.includes('forest')) {
         loreEntries.push({ title: 'The Letter Fox', text: 'Deep in the Enigma Forest, a fox made of shimmering letters guided you to the Cryptic Cafe. Its fur shifted between alphabets as it solved the stone slab puzzle: "Face remodelled into a place for coffee."' });
@@ -8622,9 +8644,9 @@
       typewriterInterval = null;
     }
 
-    // How story text arrives. Sentence is the default because a whole
-    // sentence can be read as a unit, where a letter crawl makes you wait
-    // on the animation rather than read.
+    // How story text arrives. Word by word is the default (Joshua,
+    // 2026-11-17: whole sentences arriving at once looked bad). The other
+    // paces stay in Settings, and a pace a player chose is kept.
     const TEXT_PACE_KEY = 'bcw_text_pace';
     const TEXT_PACES = {
       // `delay` is the beat between units. For sentences it is a floor: the
@@ -8650,7 +8672,7 @@
         const v = localStorage.getItem(TEXT_PACE_KEY);
         if (v && TEXT_PACES[v]) return v;
       } catch (e) {}
-      return 'sentence';
+      return 'word';
     }
 
     function setTextPace(v) {
@@ -8711,8 +8733,19 @@
     function persistStoryPos() {
       if (!currentStoryId) return;
       const state = getProgress();
-      state.storyProgress[currentStoryId] = { visited: visitedSteps.slice() };
+      const bookmark = { visited: visitedSteps.slice() };
+      const story = getStoryData(currentStoryId);
+      if (story && story.rev) bookmark.rev = story.rev;
+      state.storyProgress[currentStoryId] = bookmark;
       saveProgress(state);
+    }
+
+    // A bookmark is a list of step indexes, so it only means anything against
+    // the step list it was made from. A story whose beats have been reordered
+    // carries a `rev`; a bookmark from another rev restarts the story rather
+    // than resuming on the wrong beat (which could skip its puzzle).
+    function bookmarkMatchesStory(saved, story) {
+      return (saved.rev || 0) === (story.rev || 0);
     }
 
     // The single advance path: every continue/choice/solve goes through here.
@@ -8752,6 +8785,57 @@
       document.getElementById('story-progress-label').textContent = (renderIdx + 1) + ' / ' + story.steps.length;
     }
 
+    // "Show me" lessons. A lesson opens on its clue and teaches only when the
+    // player misses or asks for a hint. Held for the session, per lesson: it
+    // decides which closing line a solve gets and nothing else.
+    const lessonAided = {};
+
+    function lessonIdOf(step) {
+      if (step && step.lessonId) return step.lessonId;
+      return currentStoryId && currentStoryId.startsWith('_tutorial_') ? currentStoryId.slice(10) : null;
+    }
+
+    // Kept apart from completedStories, which several counts read as stories.
+    function isLessonDone(id) {
+      const done = getProgress().completedLessons;
+      return Array.isArray(done) && done.includes(id);
+    }
+
+    function markLessonDone(id) {
+      if (!id) return;
+      const state = getProgress();
+      if (!Array.isArray(state.completedLessons)) state.completedLessons = [];
+      if (state.completedLessons.includes(id)) return;
+      state.completedLessons.push(id);
+      saveProgress(state);
+      updateLocationStates();
+    }
+
+    // A warm-up taken ahead of its story hands straight over to that story.
+    function lessonLeadsInto(locId) {
+      return !!(STORIES[locId] && locations[locId] && !isStoryComplete(locId)
+        && getProgress().unlockedLocations.includes(locId));
+    }
+
+    // Teaching arrives under the clue, in the text column, the first time the
+    // player misses or asks. It never covers the scene and never moves the clue.
+    function unfoldLesson(step) {
+      const id = lessonIdOf(step);
+      if (id) lessonAided[id] = true;
+      const textEl = document.getElementById('story-text');
+      if (!textEl || !step.teach || textEl.querySelector('.story-teach')) return;
+      const box = document.createElement('div');
+      box.className = 'story-teach';
+      box.setAttribute('role', 'note');
+      step.teach.forEach((line) => {
+        const p = document.createElement('p');
+        p.textContent = line;
+        box.appendChild(p);
+      });
+      textEl.appendChild(box);
+      requestAnimationFrame(keepStoryControlsInView);
+    }
+
     function getStoryData(storyId) {
       if (storyId === '_intro') return INTRO_STORY;
       if (storyId.startsWith('_tutorial_')) {
@@ -8765,9 +8849,13 @@
       const story = getStoryData(storyId);
       if (!story) return;
       currentStoryId = storyId;
+      // A lesson taken a second time is a lesson asked for: it opens with
+      // the teaching already unfolded.
+      if (storyId.startsWith('_tutorial_') && isLessonDone(storyId.slice(10))) lessonAided[storyId.slice(10)] = true;
       // Resume from the saved frontier if this story was left mid-way
       const saved = getProgress().storyProgress[storyId];
       const validSaved = saved && Array.isArray(saved.visited) && saved.visited.length &&
+        bookmarkMatchesStory(saved, story) &&
         saved.visited.every(i => Number.isInteger(i) && i >= 0 && i < story.steps.length) &&
         !isStoryComplete(storyId);
       visitedSteps = validSaved ? saved.visited.slice() : [0];
@@ -8797,9 +8885,18 @@
 
       updateStoryNav(story, renderIdx);
 
+      // The storm stays overhead for as long as the story is at sea.
+      if (step.sky === 'storm') raiseIntroSky();
+      else if (introSkyUp) clearIntroSky(false);
+
+      // Every beat starts at the top of the panel.
+      document.getElementById('story-panel').scrollTop = 0;
+
       // Scene visual
       const sceneEl = document.getElementById('story-scene');
-      const sceneKey = currentStoryId + '_' + renderIdx;
+      // A step may name its art outright (`scene`), so a beat can move between
+      // stories, or be cut, without renumbering every scene key after it.
+      const sceneKey = step.scene || (currentStoryId + '_' + renderIdx);
       if (STORY_SCENES && STORY_SCENES[sceneKey]) {
         sceneEl.innerHTML = STORY_SCENES[sceneKey];
         sceneEl.classList.add('visible');
@@ -8823,7 +8920,8 @@
       // which creature Fredward drew this week, or which of two things he says
       // depending on what the player is already carrying. Resolved once, here,
       // so both the typewriter and review mode see the same finished text.
-      const stepText = fillStoryText(step.text);
+      // A lesson's closing line is short after a clean solve, full otherwise.
+      const stepText = fillStoryText(step.cleanText && !lessonAided[lessonIdOf(step)] ? step.cleanText : step.text);
 
       // Review mode (stepped back): instant text, read-only controls,
       // no typewriter, no analytics re-count.
@@ -8987,10 +9085,32 @@
       }
     }
 
+    // A beat whose art, clue and text run past the bottom of the panel used to
+    // leave its Continue button out of sight. Once the controls are up, bring
+    // them into view, but never push the start of the text off the top.
+    function keepStoryControlsInView() {
+      const panel = document.getElementById('story-panel');
+      if (!panel || !panel.classList.contains('active')) return;
+      if (panel.scrollHeight <= panel.clientHeight + 4) return;
+      const pr = panel.getBoundingClientRect();
+      let bottom = 0;
+      ['story-choices', 'story-continue', 'story-complete-btn'].forEach((id) => {
+        const r = document.getElementById(id).getBoundingClientRect();
+        if (r.height > 0) bottom = Math.max(bottom, r.bottom);
+      });
+      const speaker = document.getElementById('story-speaker').getBoundingClientRect();
+      const top = (speaker.height > 0 ? speaker : document.getElementById('story-text').getBoundingClientRect()).top;
+      const over = Math.min(bottom + 20 - pr.bottom, top - pr.top - 12);
+      if (over <= 0) return;
+      const calm = document.body.classList.contains('reduced-motion');
+      panel.scrollTo({ top: panel.scrollTop + over, behavior: calm ? 'auto' : 'smooth' });
+    }
+
     function showStoryControls(step) {
       const choicesEl = document.getElementById('story-choices');
       const continueBtn = document.getElementById('story-continue');
       const completeBtn = document.getElementById('story-complete-btn');
+      requestAnimationFrame(() => requestAnimationFrame(keepStoryControlsInView));
 
       // Interactive clue anatomy (only wraps clues with approved annotations)
       if (typeof BCWClueAnatomy !== 'undefined') {
@@ -9074,9 +9194,15 @@
           });
           const hintList = (step.hint ? [step.hint] : []).concat(reactions);
           if (hintList.length && typeof BCWHints !== 'undefined') {
-            BCWHints.createHintButton(hintList, choicesEl, currentStoryId + '_' + currentStepIndex);
+            const hintBtn = BCWHints.createHintButton(hintList, choicesEl, currentStoryId + '_' + currentStepIndex);
+            // Asking for a hint is asking to be taught.
+            if (hintBtn && step.teach) hintBtn.addEventListener('click', () => unfoldLesson(step));
           }
         }
+
+        // A lesson reopened after a miss, or taken again, shows its teaching
+        // from the start.
+        if (step.teach && lessonAided[lessonIdOf(step)]) unfoldLesson(step);
 
         let wrongCount = 0;
 
@@ -9089,6 +9215,7 @@
             if (typeof BCWAnalytics !== 'undefined') BCWAnalytics.trackPuzzleAttempt(currentStoryId, currentStepIndex, true, val);
             if (typeof BCWAchievements !== 'undefined') BCWAchievements.checkPuzzleSolved(wrongCount === 0);
             if (typeof BCWHints !== 'undefined') BCWHints.clearHintTimer(currentStoryId + '_' + currentStepIndex);
+            if (step.teach) markLessonDone(lessonIdOf(step));
             gotoStep(step.next);
           } else {
             if (typeof BCWAudio !== 'undefined') BCWAudio.playWrong();
@@ -9098,6 +9225,7 @@
             setTimeout(() => input.classList.remove('wrong'), 500);
             const oldReaction = choicesEl.querySelector('.story-wrong-reaction');
             if (oldReaction) oldReaction.remove();
+            if (step.teach) unfoldLesson(step);
             const reactions = step.wrongReactions || ['That\'s not right. Try again.'];
             const reactionText = reactions[Math.min(wrongCount, reactions.length - 1)];
             const reactionEl = document.createElement('div');
@@ -9195,7 +9323,8 @@
         input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.stopPropagation(); checkMultiAnswer(); } });
         setTimeout(() => input.focus(), 100);
       } else if (step.type === 'complete') {
-        completeBtn.textContent = step.btnText || 'Continue';
+        const leadsOn = currentStoryId.startsWith('_tutorial_') && lessonLeadsInto(currentStoryId.slice(10));
+        completeBtn.textContent = leadsOn ? 'Begin Story' : (step.btnText || 'Continue');
         completeBtn.classList.add('visible');
 
         // Add share button below complete button (only after town square solved)
@@ -9225,15 +9354,21 @@
             saveProgress(state);
             if (typeof BCWAchievements !== 'undefined') BCWAchievements.checkIntroComplete();
           }
-          // Tutorials don't unlock locations or mark stories complete
+          // A lesson unlocks nothing. Its solve already marked it done; taken
+          // ahead of its story, it hands straight over to that story.
           if (storyId.startsWith('_tutorial_')) {
-            // Tutorial complete — no progression changes
+            if (lessonLeadsInto(storyId.slice(10))) startStory(storyId.slice(10));
           } else if (step.unlocks && step.unlocks.length > 0) {
             if (storyId !== '_intro') {
               completeStory(storyId);
             } else {
-              // After intro, reveal docks (but let the player explore on their own)
-              revealLocationsSequence(step.unlocks, 0);
+              // The opening is one scene. The Docks open without ceremony and
+              // the keeper carries on talking: no banner, no map, no panel to
+              // find. A player who closes the story lands on the map with the
+              // Docks open and the objective pointing at them.
+              step.unlocks.forEach(unlockLocation);
+              applyUnlockState();
+              if (STORIES.docks && !isStoryComplete('docks')) startStory('docks');
             }
           } else if (storyId !== '_intro') {
             completeStory(storyId);
@@ -9249,6 +9384,7 @@
       if (typeof BCWClueAnatomy !== 'undefined') {
         BCWClueAnatomy.annotate(document.getElementById('story-text'));
       }
+      if (step.teach && lessonAided[lessonIdOf(step)]) unfoldLesson(step);
       if (step.type === 'puzzle' || step.type === 'multi_puzzle') {
         const chip = document.createElement('div');
         chip.className = 'story-solved-chip';
@@ -9276,6 +9412,7 @@
 
     function closeStory() {
       stopTextReveal();
+      clearIntroSky(true);
       if (typeof BCWHints !== 'undefined') BCWHints.clearAllTimers();
       document.getElementById('story-overlay').classList.remove('active');
       document.getElementById('story-panel').classList.remove('active');
@@ -9358,28 +9495,22 @@
       smoothZoomTo(coords.x, coords.y, scale, duration || 1000, callback);
     }
 
-    // First point of a road that leads to locId (from its d-attribute prefix)
+    // Where the first road to locId starts, in world coordinates.
     function roadStartPoint(locId) {
-      for (const prefix in ROAD_MAP) {
-        if (ROAD_MAP[prefix] === locId) {
-          const m = prefix.match(/M\s*([\d.]+)[ ,]\s*([\d.]+)/);
-          if (m) return { x: parseFloat(m[1]), y: parseFloat(m[2]) };
-        }
-      }
-      return null;
+      const road = ROADS.find((r) => r.needs.includes(locId));
+      return road ? roadWorldPoint(road.from) : null;
     }
 
-    // Draw the road(s) to locId before its marker appears. Solid stroke
-    // layers get the dash-offset draw-in; layers that already use
-    // stroke-dasharray (cobble/texture) fade in instead.
+    // Draw the road(s) to locId before its marker appears. Solid strokes get
+    // the dash-offset draw-in, from the end the player already has; strokes that
+    // are dashed already (cobbles, the mountain trail) fade in instead.
     function animateRoadReveal(locId, callback) {
       const reduced = document.body.classList.contains('reduced-motion');
+      const state = getProgress();
+      const net = document.getElementById('road-network');
       const layers = [];
-      document.querySelectorAll('.island-svg path').forEach(pathEl => {
-        const d = pathEl.getAttribute('d');
-        if (!d) return;
-        const prefix = d.substring(0, d.indexOf(' '));
-        if (ROAD_MAP[prefix] === locId) layers.push(pathEl);
+      if (net) ROADS.filter((r) => r.needs.includes(locId) && roadIsOpen(r.needs, state)).forEach((road) => {
+        net.querySelectorAll('[data-road="' + road.id + '"]').forEach((el) => layers.push(el));
       });
       if (!layers.length || reduced) {
         applyRoadState();
@@ -9389,11 +9520,10 @@
       layers.forEach(pathEl => {
         pathEl.style.display = '';
         if (pathEl.hasAttribute('stroke-dasharray')) {
-          const targetOpacity = pathEl.getAttribute('opacity') || '1';
           pathEl.style.opacity = '0';
           pathEl.getBoundingClientRect(); // reflow
           pathEl.style.transition = 'opacity 0.4s ease 0.5s';
-          pathEl.style.opacity = targetOpacity;
+          pathEl.style.opacity = '1';
         } else {
           const len = pathEl.getTotalLength();
           pathEl.style.strokeDasharray = len;
@@ -9458,6 +9588,10 @@
         // Show banner
         const title = locations[locId] ? locations[locId].title : locId;
         showUnlockBanner(title);
+
+        // The new pin was unlocked after the last repaint, so without this it
+        // carried no open/done state until the next story or a reload.
+        updateLocationStates();
 
         // Clean up inline styles
         setTimeout(() => {
@@ -9527,38 +9661,101 @@
       restoreCodeCosmetics();
     }
 
-    function startIntroSequence() {
+    // ─── The start scene ───
+    // A new player meets the island the way the story does: at night, in a
+    // storm, from the water. The scene waits for Begin. It used to play by
+    // itself: half a second of sunlit map, a second and a half of storm over
+    // it, then a dive onto the pier before anyone had pressed anything.
+    const DOCKS_FOCUS = { x: 470, y: 1430 };
+    let introSkyUp = false;
+    let introDiving = false;
+
+    function docksScale() {
       const { vw, vh } = viewportSize();
+      return Math.max(1.1, Math.max(vw / 2400, vh / 2100));
+    }
 
-      // Reduced motion: no storm, no camera dive — straight to the docks
-      if (document.body.classList.contains('reduced-motion')) {
-        panX = (vw / 2) - (470 * scale);
-        panY = (vh / 2) - (1430 * scale);
-        clampPan();
-        updateTransform();
-        setTimeout(() => { startStory('_intro'); }, 600);
-        return;
-      }
+    function frameDocksNow() {
+      const { vw, vh } = viewportSize();
+      scale = docksScale();
+      panX = (vw / 2) - (DOCKS_FOCUS.x * scale);
+      panY = (vh / 2) - (DOCKS_FOCUS.y * scale);
+      clampPan();
+      updateTransform();
+    }
 
-      // Establishing shot: whole island in frame under a storm sky, then the
-      // camera dives down onto Decoder Docks and the intro story begins.
+    // Runs while the loading screen still covers the page, so its fade
+    // reveals the storm and never the daytime map.
+    function prepareStartScene() {
+      const card = document.getElementById('start-card');
+      if (!card) { frameDocksNow(); startStory('_intro'); return; }
+      // The whole island in frame, seen from the sea.
+      const { vw, vh } = viewportSize();
       scale = Math.max(0.4, Math.min(vw / 2400, vh / 2100));
       panX = (vw / 2) - (1200 * scale);
       panY = (vh / 2) - (1050 * scale);
       clampPan();
       updateTransform();
+      document.body.classList.add('intro-cinematic');
+      raiseIntroSky();
+      card.hidden = false;
+      document.getElementById('start-begin').onclick = beginFromStartScene;
+    }
 
-      const sky = document.getElementById('intro-sky');
-      if (sky) sky.classList.add('active');
+    function focusStartScene() {
+      const card = document.getElementById('start-card');
+      const btn = document.getElementById('start-begin');
+      if (card && btn && !card.hidden) btn.focus({ preventScroll: true });
+    }
 
+    function beginFromStartScene() {
+      const card = document.getElementById('start-card');
+      if (!card || card.hidden || card.classList.contains('is-leaving')) return;
+      card.classList.add('is-leaving');
+      if (typeof BCWAudio !== 'undefined') BCWAudio.playClick();
+      const calm = document.body.classList.contains('reduced-motion');
       setTimeout(() => {
-        if (sky) sky.classList.add('fading');
-        const targetScale = Math.max(1.1, Math.max(vw / 2400, vh / 2100));
-        smoothZoomTo(470, 1430, targetScale, 3000, () => {
-          if (sky) sky.remove();
-          startStory('_intro');
-        });
-      }, 1500);
+        card.hidden = true;
+        card.classList.remove('is-leaving');
+        startStory('_intro');
+      }, calm ? 0 : 420);
+    }
+
+    function raiseIntroSky() {
+      const sky = document.getElementById('intro-sky');
+      if (!sky) return;
+      sky.classList.remove('fading');
+      sky.classList.add('active');
+      introSkyUp = true;
+    }
+
+    // The storm lifts when the story reaches land. Behind the story panel the
+    // sky clears and the camera comes down onto the pier, so the map is in
+    // the right place whenever the panel closes. `instant` is for a story
+    // closed early: nothing may be left dark or hidden.
+    function clearIntroSky(instant) {
+      const sky = document.getElementById('intro-sky');
+      const cinematic = document.body.classList.contains('intro-cinematic');
+      if (!introSkyUp && !cinematic) return;
+      introSkyUp = false;
+      const settle = () => {
+        if (introSkyUp) return; // the reader stepped back out to sea
+        if (sky) sky.classList.remove('active', 'fading');
+        document.body.classList.remove('intro-cinematic');
+      };
+      if (instant || document.body.classList.contains('reduced-motion')) {
+        // A dive already under way lands on the pier by itself.
+        if (cinematic && !introDiving) frameDocksNow();
+        settle();
+        return;
+      }
+      if (sky) sky.classList.add('fading');
+      if (cinematic) {
+        introDiving = true;
+        smoothZoomTo(DOCKS_FOCUS.x, DOCKS_FOCUS.y, docksScale(), 3000, () => { introDiving = false; settle(); });
+      } else {
+        setTimeout(settle, 2000);
+      }
     }
 
     // ═══════════════════════════════════
@@ -9588,6 +9785,8 @@
 
     function updateTransform() {
       world.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      // Lets map furniture (labels, pins) size itself against the camera.
+      world.style.setProperty('--map-scale', scale.toFixed(3));
       updateMinimap();
     }
 
@@ -9636,8 +9835,7 @@
     function syncHudToggles() {
       if (typeof BCWSettings === 'undefined') return;
       const pairs = [
-        ['hud-anatomy', 'Anatomy', BCWSettings.isAnatomyEnabled?.()],
-        ['hud-lessons', 'Lessons', BCWSettings.areAutoLessonsEnabled?.()]
+        ['hud-anatomy', 'Anatomy', BCWSettings.isAnatomyEnabled?.()]
       ];
       pairs.forEach(([id, label, on]) => {
         const btn = document.getElementById(id);
@@ -9715,19 +9913,41 @@
     }
 
     // ═══════════════════════════════════
-    //  ORIENTATION — vertical (9:8) or landscape
-    //  Asked once on first visit, remembered, changeable in Settings. Mirrors
-    //  Adventure's OrientationPicker so a player meets the same question and
-    //  the same shape in both games. Vertical is preselected per Joshua.
+    //  ORIENTATION: vertical (9:8) or landscape
+    //  The layout follows the shape of the screen: taller than wide plays
+    //  vertical, anything else plays wide. Nothing is asked. A choice made in
+    //  Settings is stored and wins from then on (Joshua, 2026-11-16; this
+    //  replaced the first-visit picker).
     // ═══════════════════════════════════
     const ORIENTATION_KEY = 'bcw_orientation';
+    let appliedOrientation = null;
 
+    // The stored choice, or null when the player has never made one.
     function getOrientation() {
       try { return localStorage.getItem(ORIENTATION_KEY); } catch { return null; }
     }
 
+    function autoOrientation() {
+      try {
+        const type = screen.orientation && screen.orientation.type;
+        // A handheld reports its own orientation, and that does not change
+        // when the keyboard opens and squeezes the window.
+        if (type && window.matchMedia('(pointer: coarse)').matches) {
+          return type.indexOf('portrait') === 0 ? 'portrait' : 'landscape';
+        }
+      } catch {}
+      return window.innerHeight > window.innerWidth ? 'portrait' : 'landscape';
+    }
+
+    function currentOrientation() {
+      return getOrientation() || autoOrientation();
+    }
+
     function applyOrientation(mode) {
+      appliedOrientation = mode;
       document.body.classList.toggle('vertical-mode', mode === 'portrait');
+      const cb = document.getElementById('setting-vertical');
+      if (cb) cb.checked = (mode === 'portrait');
       // resetView derives scale from the container, so re-running it re-frames
       // the island to the new width instead of leaving it clipped.
       if (typeof resetView === 'function') requestAnimationFrame(resetView);
@@ -9738,58 +9958,26 @@
       try { localStorage.setItem(ORIENTATION_KEY, mode); } catch {}
       window.BCSync?.schedulePush('world');
       applyOrientation(mode);
-      const cb = document.getElementById('setting-vertical');
-      if (cb) cb.checked = (mode === 'portrait');
     }
     window.setOrientation = setOrientation;
     window.getOrientation = getOrientation;
-
-    function showOrientationPicker() {
-      if (getOrientation()) return;
-      const ov = document.createElement('div');
-      ov.className = 'orientation-overlay';
-      ov.innerHTML = `
-        <div class="orientation-card" role="dialog" aria-label="Choose a layout">
-          <h2 class="orientation-title">How do you want to play?</h2>
-          <p class="orientation-sub">Bit Cryptic World fits either shape. Pick whichever suits your screen.</p>
-          <div class="orientation-options">
-            <button class="orientation-option orientation-option--recommended" data-mode="portrait">
-              <span class="orientation-shape orientation-shape--portrait" aria-hidden="true"></span>
-              <span class="orientation-name">Vertical</span>
-              <span class="orientation-hint">Tall and narrow. Good for phones.</span>
-            </button>
-            <button class="orientation-option" data-mode="landscape">
-              <span class="orientation-shape orientation-shape--landscape" aria-hidden="true"></span>
-              <span class="orientation-name">Horizontal</span>
-              <span class="orientation-hint">Wide. Good for a desktop window.</span>
-            </button>
-          </div>
-          <p class="orientation-note">You can change this any time in Settings.</p>
-        </div>`;
-      ov.addEventListener('click', (e) => {
-        const btn = e.target.closest('.orientation-option');
-        if (!btn) return;
-        setOrientation(btn.dataset.mode);
-        if (typeof BCWAudio !== 'undefined') BCWAudio.playClick();
-        ov.remove();
-      });
-      document.body.appendChild(ov);
-    }
+    window.currentOrientation = currentOrientation;
 
     function initOrientation() {
-      const saved = getOrientation();
-      if (saved) { applyOrientation(saved); return; }
-      showOrientationPicker();
-    }
-
-    function toggleAutoLessons() {
-      if (typeof BCWSettings === 'undefined') return;
-      const next = !BCWSettings.areAutoLessonsEnabled();
-      BCWSettings.setAutoLessonsEnabled(next);
-      if (typeof BCWAudio !== 'undefined') BCWAudio.playClick();
-      hudNotice(next
-        ? 'lessons on · new locations open with the lesson'
-        : 'lessons off · find them on each location panel');
+      applyOrientation(currentOrientation());
+      // Turning a phone or tablet re-picks, until the player has chosen.
+      const follow = () => {
+        if (getOrientation()) return;
+        const mode = autoOrientation();
+        if (mode !== appliedOrientation) applyOrientation(mode);
+      };
+      try {
+        if (screen.orientation && screen.orientation.addEventListener) {
+          screen.orientation.addEventListener('change', follow);
+        } else {
+          window.addEventListener('orientationchange', follow);
+        }
+      } catch {}
     }
 
     // Mouse drag
@@ -9931,6 +10119,8 @@
         // Cleared means the story is done and nothing optional is outstanding.
         el.classList.add(isLocationCleared(id, state) ? 'is-cleared' : 'is-done');
       });
+      // Anything that points at "what is left to do" repaints off this.
+      document.dispatchEvent(new CustomEvent('bcw:locations-updated'));
     }
 
     // Everything a location can still owe the player beyond its story. Kept in
@@ -9939,7 +10129,7 @@
     function isLocationCleared(id, state) {
       if (!state.completedStories.includes(id)) return false;
       const tut = typeof TUTORIALS !== 'undefined' && TUTORIALS[id];
-      if (tut && !state.completedStories.includes('_tutorial_' + id)) return false;
+      if (tut && !(state.completedLessons || []).includes(id)) return false;
       return true;
     }
 
@@ -9967,13 +10157,15 @@
 
       // Story and lesson buttons. ORDER IS FIXED EVERYWHERE: lesson first, story
       // second, on every location and in every state. A button that moves between
-      // panels costs the player a re-read each time, so the setting changes which
-      // one is EMPHASISED and never where either one sits. The lesson button is
-      // always offered where a tutorial exists.
+      // panels costs the player a re-read each time, so what the player has done
+      // changes which one is EMPHASISED and never where either one sits. The
+      // lesson button is always offered where a tutorial exists.
+      //
+      // The warm-up leads until it is solved, then the story does. A place whose
+      // story carries its own warm-up (the Docks) leads with the story.
       const hasTutorial = typeof TUTORIALS !== 'undefined' && !!TUTORIALS[id];
       const storyDone = isStoryComplete(id);
-      const lessonLeads = hasTutorial && !storyDone
-        && typeof BCWSettings !== 'undefined' && BCWSettings.areTutorialsEnabled();
+      const lessonLeads = hasTutorial && !storyDone && !isLessonDone(id) && !TUTORIALS[id].inStory;
 
       if (hasTutorial) {
         const tutBtn = document.createElement('button');
@@ -10057,14 +10249,15 @@
       btns[0].classList.remove('secondary');
     }
 
-    // First arrival at a location that teaches something: open the lesson for
-    // players who asked for that at the intro. Once per location, and never
-    // when the story is already done — the button is always there regardless.
+    // First arrival at a location that teaches something: it opens on its
+    // warm-up clue. Once per location, never when the lesson or the story is
+    // already done, and never where the story carries the warm-up itself. The
+    // button is always there regardless.
     const AUTO_LESSON_KEY = 'bcw_auto_lesson_seen';
 
     function maybeAutoOpenLesson(id, hasTutorial, storyDone) {
       if (!hasTutorial || storyDone) return;
-      if (typeof BCWSettings === 'undefined' || !BCWSettings.areAutoLessonsEnabled()) return;
+      if (TUTORIALS[id].inStory || isLessonDone(id)) return;
       let seen = [];
       try { seen = JSON.parse(localStorage.getItem(AUTO_LESSON_KEY) || '[]'); } catch {}
       if (!Array.isArray(seen)) seen = [];
@@ -10229,14 +10422,20 @@
           // So wait for the transition to actually finish, with a timeout
           // fallback because transitionend never fires under prefers-reduced-
           // motion or when a background tab throttles animations.
+          //
+          // And only count it once focus has actually landed. The first
+          // attempt used to be final: on a slow frame the 300ms fallback
+          // fired before the dialog was visible, the no-op was recorded as
+          // done, and the real transitionend was then ignored. A busy phone
+          // opened this dialog with nothing focused.
           let focused = false;
           const takeFocus = () => {
             if (focused || settled) return;
-            focused = true;
             try { cancelBtn.focus(); } catch (e) {}
+            focused = document.activeElement === cancelBtn;
           };
-          overlay.addEventListener('transitionend', takeFocus, { once: true });
-          setTimeout(takeFocus, 300);
+          overlay.addEventListener('transitionend', takeFocus);
+          [300, 600, 1200, 2400].forEach((ms) => setTimeout(takeFocus, ms));
         });
         if (typeof BCWAudio !== 'undefined') BCWAudio.playMenuOpen();
         if (typeof BCWAccessibility !== 'undefined') BCWAccessibility.announce(o.title || 'Confirmation required');
@@ -10324,9 +10523,10 @@
         const story = (typeof STORIES !== 'undefined') ? STORIES[id] : null;
         if (!story || !Array.isArray(story.steps)) continue;
         for (const step of story.steps) {
-          if (step.type !== 'puzzle' || !step.answer) continue;
+          // A warm-up borrowed from a lesson is practice, not a story clue.
+          if (step.type !== 'puzzle' || !step.answer || step.lessonId) continue;
           const answer = Array.isArray(step.answer) ? step.answer[0] : step.answer;
-          const clue = (step.clue || step.text || '').replace(/^"|"$/g, '');
+          const clue = clueFromStep(step);
           if (!clue || !answer) continue;
           out.push({
             clue: clue,
@@ -10340,6 +10540,27 @@
         }
       }
       return out;
+    }
+
+    // The clue inside a puzzle beat, exactly as written. A story beat wraps its
+    // clue in narration ('He taps a brass plate on the machine: "..."'), and the
+    // engine used to print the whole beat on the plate as if it were the clue.
+    // A beat with no clue it can find is skipped rather than shown raw.
+    function clueFromStep(step) {
+      if (step.clue) return step.clue;
+      const text = step.text || '';
+      try {
+        if (typeof CLUE_ANNOTATIONS !== 'undefined') {
+          let best = '';
+          for (const key in CLUE_ANNOTATIONS) {
+            if (key.length > best.length && text.includes(key)) best = key;
+          }
+          if (best) return best;
+        }
+      } catch (e) {}
+      // No annotation: the last quoted run that ends in an enumeration.
+      const quoted = text.match(/"([^"<]*\(\d+(?:[,-]\d+)*\))"/g);
+      return quoted ? quoted[quoted.length - 1].slice(1, -1) : '';
     }
 
     // The device for a clue, from the anatomy annotations. Returns null when
@@ -10750,6 +10971,39 @@
       settingsBody.appendChild(section);
     }
 
+    // ─── Admin codes (Settings, Admin Code) ───
+    // Joshua, 2026-11-17: open the island from Settings without the ?debug=1
+    // link. These ship to everyone and can be read in this file, so they are
+    // a convenience and not a lock.
+    //   unlock   every ordinary location
+    //   secret   the same, and every secret place as well
+    // Stories are left unplayed, so each can still be played from its place.
+    // Codes that only hand out furniture or restyle the island are left out,
+    // and POG, the yacht's code, arrives with its neon look switched off.
+    const SECRET_PLACE_CODES = ['COME IN', 'FISH', 'LR', 'MARK', 'FLOAT', 'HIDDEN', 'POG'];
+
+    function applyAdminCode(raw) {
+      const code = String(raw || '').trim().toLowerCase();
+      if (code !== 'unlock' && code !== 'secret') return { ok: false, message: 'Code not accepted.' };
+      const state = getProgress();
+      Object.keys(UNLOCK_CHAIN).forEach((id) => {
+        if (!UNLOCK_CHAIN[id].secret && !state.unlockedLocations.includes(id)) state.unlockedLocations.push(id);
+      });
+      state.introComplete = true;
+      saveProgress(state);
+      // No welcome popups for someone who has just opened the whole map.
+      try { localStorage.setItem('bcw_tutorial_p1', 'true'); } catch (e) {}
+      window.BCSync?.schedulePush('world');
+      applyUnlockState();
+      if (code !== 'secret') return { ok: true, message: 'All locations unlocked.' };
+      const hadPog = getUnlockedCodes().includes('POG');
+      SECRET_PLACE_CODES.forEach(saveUnlockedCode);
+      if (!hadPog) setCosmeticOn('pog', false);
+      spawnHouse(); spawnPond(); spawnLair(); spawnMoon(); spawnAirship(); spawnYacht();
+      restoreCodeCosmetics();
+      return { ok: true, message: 'All locations unlocked, secrets included.' };
+    }
+
     function debugUnlockAll() {
       const state = getProgress();
       Object.keys(UNLOCK_CHAIN).forEach(id => {
@@ -10775,10 +11029,10 @@
     //  LEGEND SCROLL
     // ═══════════════════════════════════
     const LEGEND_SKILLS = [
-      { id: 'docks',       icon: '\u26F5',     name: 'Decoder Docks',    skill: 'Reversals' },
-      { id: 'forest',      icon: '\uD83C\uDF32', name: 'Enigma Forest',    skill: 'Hidden Words' },
+      { id: 'docks',       icon: '\u26F5',     name: 'Decoder Docks',    skill: 'Hidden Words' },
+      { id: 'forest',      icon: '\uD83C\uDF32', name: 'Enigma Forest',    skill: 'Anagrams' },
       { id: 'cafe',        icon: '\u2615',     name: 'Cryptic Cafe',     skill: 'Initial Letters' },
-      { id: 'town',        icon: '\u26F2',     name: 'Town Square',      skill: 'Anagrams' },
+      { id: 'town',        icon: '\u26F2',     name: 'Town Square',      skill: 'Reversals' },
       { id: 'adventure',   icon: '\uD83C\uDFF0', name: 'Adventure Tower',  skill: 'Containers' },
       { id: 'library',     icon: '\uD83D\uDCDA', name: 'Lexicon Library',  skill: 'Double Definitions' },
       { id: 'workshop',    icon: '\u2699\uFE0F', name: 'Puzzle Workshop',  skill: 'Combination Clues' },
@@ -11233,8 +11487,8 @@
       const el = document.createElement('div');
       el.className = 'location';
       el.id = 'loc-yacht';
-      el.style.left = '2020px';
-      el.style.top = '760px';
+      el.style.left = '2000px';
+      el.style.top = '752px';
       el.setAttribute('role', 'button');
       el.setAttribute('tabindex', '0');
       el.setAttribute('aria-label', "Maddie's Yacht - click to explore");
@@ -11244,22 +11498,60 @@
       el.innerHTML =
         '<div class="loc-label">Maddie\'s Yacht</div>' +
         '<div class="loc-glow" style="background: radial-gradient(circle, rgba(242,193,78,0.28), transparent);"></div>' +
-        '<div class="loc-building" style="width:130px;height:80px;">' +
-        '<svg width="130" height="80" viewBox="0 0 130 80">' +
-        '<ellipse cx="65" cy="72" rx="60" ry="7" fill="#ffffff" opacity="0.14"/>' +
-        '<path d="M8,52 L122,52 L107,70 L23,70 Z" fill="#e9edf2"/>' +
-        '<path d="M8,52 L122,52 L120,56 L10,56 Z" fill="#ffffff"/>' +
-        '<path d="M23,70 L107,70 L103,74 L27,74 Z" fill="#1d3550"/>' +
-        '<rect x="12" y="57" width="106" height="3" fill="#1c3f63"/>' +
-        '<rect x="30" y="35" width="70" height="18" rx="3" fill="#f4f7fa"/>' +
-        '<rect x="35" y="39" width="12" height="9" rx="1.5" fill="#7fc4e8"/>' +
-        '<rect x="52" y="39" width="12" height="9" rx="1.5" fill="#7fc4e8"/>' +
-        '<rect x="69" y="39" width="12" height="9" rx="1.5" fill="#7fc4e8"/>' +
-        '<rect x="45" y="20" width="40" height="16" rx="3" fill="#ffffff"/>' +
-        '<rect x="50" y="24" width="11" height="8" rx="1.5" fill="#7fc4e8"/>' +
-        '<rect x="65" y="24" width="11" height="8" rx="1.5" fill="#7fc4e8"/>' +
-        '<line x1="65" y1="20" x2="65" y2="2" stroke="#c9d3dd" stroke-width="2"/>' +
-        '<path d="M65,3 L83,7 L65,11 Z" fill="#F2C14E"/>' +
+        // A superyacht (Joshua, 2026-11-17: "feel like a super yacht"): long white
+        // hull with a raked bow, three decks of dark glass under overhanging roofs,
+        // each shorter than the one below, a helipad forward, a short radar mast
+        // with its domes, the red ensign aft, and her underwater lights. Bow to the
+        // right. The same boat as the maze and scenes/yacht.js.
+        '<div class="loc-building" style="width:170px;height:84px;">' +
+        '<svg width="170" height="84" viewBox="0 0 170 84">' +
+        // underwater lights, and the hull's pale reflection
+        '<ellipse cx="80" cy="74.6" rx="78" ry="7.6" fill="#3aa0ff" opacity="0.2"/>' +
+        '<ellipse cx="80" cy="73.6" rx="66" ry="4.2" fill="#7cc8ff" opacity="0.3"/>' +
+        '<ellipse cx="84" cy="72.8" rx="50" ry="2" fill="#eff5f7" opacity="0.3"/>' +
+        // ensign on its staff
+        '<path d="M11.4,54 L9.4,42.6" stroke="#63656b" stroke-width="0.9" stroke-linecap="round"/>' +
+        '<path d="M9.5,43 Q5,42.2 1.4,45.4 Q5.4,46.2 10.3,48.2 Z" fill="#d56363" stroke="#58303a" stroke-width="0.7" stroke-linejoin="round"/>' +
+        // hull: swim platform aft, sheer rising to a long raked bow
+        '<path d="M10,53.8 L10,62.6 L3.6,63.4 L5,69 Q80,75.4 151,69.6 L166,48.4 Q150,51.2 120,52.2 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="1.1" stroke-linejoin="round"/>' +
+        '<path d="M4.4,65.4 Q80,71 153.6,65.6 L151,69.6 Q80,75.4 5,69 Z" fill="#cfd9e2"/>' +
+        '<path d="M4.8,67.4 Q80,73.2 152.2,67.6 L151,69.6 Q80,75.4 5,69 Z" fill="#1d3550"/>' +
+        '<path d="M26,58.6 L128,57" fill="none" stroke="#1d3550" stroke-width="2.2" stroke-dasharray="5,3.6"/>' +
+        '<path d="M154.6,56.6 l2.6,-0.4 l-0.8,2.6 Z" fill="#63656b"/>' +
+        '<path d="M10.4,54 L24,53.3" stroke="#b2996d" stroke-width="1.5" stroke-linecap="round"/>' +
+        // helipad on the foredeck
+        '<ellipse cx="137" cy="50.2" rx="12" ry="2" fill="#c3ccd6" stroke="#63656b" stroke-width="0.7"/>' +
+        '<ellipse cx="137" cy="50.1" rx="7.4" ry="1.1" fill="none" stroke="#f2c14e" stroke-width="0.8"/>' +
+        // main deck
+        '<path d="M24,53.4 L26,45 L110,45 L118.4,52.4 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.9" stroke-linejoin="round"/>' +
+        '<path d="M28.6,47 L108.6,47 L113,51 L27.8,51 Z" fill="#1d3550"/>' +
+        '<path d="M40,47 L52,47 L49,51 L37,51 Z M70,47 L76,47 L73,51 L67,51 Z" fill="#3d6a94" opacity="0.7"/>' +
+        '<path d="M18,45 L18,53.4 M22,45 L22,53.4" stroke="#63656b" stroke-width="0.7"/>' +
+        '<path d="M15,42.8 L112,42.8 L115,45 L15,45 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8" stroke-linejoin="round"/>' +
+        '<path d="M16,43 L36,43" stroke="#b2996d" stroke-width="1.1"/>' +
+        // upper deck
+        '<path d="M36,42.8 L38,35.8 L98,35.8 L105.4,42.8 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.9" stroke-linejoin="round"/>' +
+        '<path d="M40.6,37.6 L96.6,37.6 L100.6,41.2 L39.8,41.2 Z" fill="#1d3550"/>' +
+        '<path d="M50,37.6 L60,37.6 L57.4,41.2 L47.4,41.2 Z" fill="#3d6a94" opacity="0.7"/>' +
+        '<path d="M31,35.8 L31,42.8" stroke="#63656b" stroke-width="0.7"/>' +
+        '<path d="M28,33.8 L100,33.8 L102.6,35.8 L28,35.8 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8" stroke-linejoin="round"/>' +
+        '<path d="M29,34 L50,34" stroke="#b2996d" stroke-width="1.1"/>' +
+        // bridge deck
+        '<path d="M50,33.8 L52,27.4 L86,27.4 L92.4,33.8 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.9" stroke-linejoin="round"/>' +
+        '<path d="M54.6,29 L84.8,29 L88.2,32.4 L53.8,32.4 Z" fill="#1d3550"/>' +
+        '<path d="M62,29 L69,29 L66.6,32.4 L59.6,32.4 Z" fill="#3d6a94" opacity="0.7"/>' +
+        '<path d="M45,25.6 L88,25.6 L90.6,27.4 L45,27.4 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8" stroke-linejoin="round"/>' +
+        // exhaust wing, then the radar mast: a short raked fin, an arm, two domes
+        '<path d="M76,25.6 L79.4,20.4 L87,20.4 L88,25.6 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8" stroke-linejoin="round"/>' +
+        '<path d="M78.4,22.4 L87.4,22.4" stroke="#1d3550" stroke-width="1.2"/>' +
+        '<path d="M57,18.4 L77,18.4" stroke="#63656b" stroke-width="2.6" stroke-linecap="round"/><path d="M57,18.4 L77,18.4" stroke="#f4f6f8" stroke-width="1.4" stroke-linecap="round"/>' +
+        '<path d="M61.6,25.6 L64.6,13.4 L69.6,13.4 L73.4,25.6 Z" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8" stroke-linejoin="round"/>' +
+        '<path d="M64,20.4 L71.6,20.4" stroke="#1d3550" stroke-width="1.1"/>' +
+        '<circle cx="57.4" cy="15.4" r="2.8" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8"/><circle cx="76.8" cy="15.8" r="2.3" fill="#f4f6f8" stroke="#63656b" stroke-width="0.8"/>' +
+        '<path d="M62.6,11.8 L71.6,11.8" stroke="#63656b" stroke-width="1.5" stroke-linecap="round"/>' +
+        '<path d="M67.1,13.4 L67.1,5" stroke="#63656b" stroke-width="0.8" stroke-linecap="round"/><circle cx="67.1" cy="4.6" r="1" fill="#d56363"/>' +
+        // a little white water at the stern
+        '<path d="M2,70.6 q3,-1.6 6,0 M-0.4,73 q3.4,-1.4 6.6,0.2" fill="none" stroke="#eff5f7" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>' +
         '</svg>' +
         '</div>';
 
@@ -11338,6 +11630,7 @@
     // ═══════════════════════════════════
     function spawnHouse() {
       unlockLocation('house');
+      applyRoadState();
       const locEl = document.getElementById('loc-house');
       if (locEl) {
         locEl.classList.remove('hidden-loc');
@@ -11434,6 +11727,7 @@
 
     function spawnPond() {
       unlockLocation('pond');
+      applyRoadState();
       const locEl = document.getElementById('loc-pond');
       if (locEl) {
         locEl.classList.remove('hidden-loc');
@@ -12228,6 +12522,7 @@
     const HOUSE_MAX_UNDO = 50;
     let houseSnapMode = true;        // true = grid snap, false = free (5px)
     let houseScaleMode = false;       // true = drag resizes, false = drag moves
+    let houseListenerScope = new AbortController();
     let houseSelectedIdx = -1;       // currently selected item index
     let houseLighting = 'day';       // day, warm, night
     const FREE_STEP = 5;             // pixel step in free mode
@@ -12332,22 +12627,103 @@
       renderHouse();
     }
 
-    function getDefaultWindowItem() {
-      // Centred on the wall, 2x default size
+    // Free-placed items are stored in pixels of the room they were placed in,
+    // with that room's size beside them (rw, rh). Rendering scales by the room
+    // on screen now, so one layout holds on a phone, in a desktop window and
+    // across a synced save. Items saved before this carry no size and are read
+    // as pixels of the current room, exactly as they always were.
+    // Pieces are positioned inside the room's border, so that inner box is
+    // the size a stored position is measured against.
+    function houseInner(rect) {
       const room = document.getElementById('house-room');
-      const rw = room ? room.offsetWidth : 400;
-      const rh = room ? room.offsetHeight : 300;
-      const w = 320, h = 240;
-      return { type: 'houseWindow', xPx: Math.round((rw - w) / 2), yPx: Math.round(rh * 0.06), wPx: w, hPx: h };
+      return {
+        width: (room && room.clientWidth) || rect.width,
+        height: (room && room.clientHeight) || rect.height
+      };
+    }
+
+    function housePxBox(item, rect, def) {
+      const inner = houseInner(rect);
+      const sx = item.rw ? inner.width / item.rw : 1;
+      const sy = item.rh ? inner.height / item.rh : 1;
+      return {
+        x: (item.xPx || 0) * sx,
+        y: (item.yPx || 0) * sy,
+        w: item.wPx ? item.wPx * sx : rect.width * ((def && def.cols) || 1) / SNAP_COLS,
+        h: item.hPx ? item.hPx * sy : rect.height * ((def && def.rows) || 1) / SNAP_ROWS
+      };
+    }
+
+    function stampRoom(item, rect) {
+      const inner = houseInner(rect);
+      item.rw = Math.round(inner.width);
+      item.rh = Math.round(inner.height);
+    }
+
+    function getDefaultWindowItem() {
+      // Centred on the wall. Measured against a nominal 800x600 room rather
+      // than the live one: this runs while the editor is still hidden, when
+      // the room measures zero, which used to hang every new cottage's window
+      // half off the left edge.
+      return { type: 'houseWindow', xPx: 240, yPx: 36, wPx: 320, hPx: 240, rw: 800, rh: 600 };
     }
 
     function ensureDefaultWindow() {
       const state = getHouseState();
-      const hasWindow = state.items.some(i => i.type === 'houseWindow');
-      if (!hasWindow) {
+      const win = state.items.find(i => i.type === 'houseWindow');
+      if (!win) {
         state.items.unshift(getDefaultWindowItem());
         saveHouseState(state);
+      } else if (!win.rw && win.xPx === -160 && win.yPx === 0 && win.wPx === 320 && win.hPx === 240) {
+        // The half-hidden default from before, never moved: put it back on the wall.
+        Object.assign(win, getDefaultWindowItem());
+        saveHouseState(state);
       }
+    }
+
+    // Where a new piece goes: the empty spot nearest the middle of its zone,
+    // so furniture arrives side by side instead of stacked on one cell. Rugs
+    // lie flat, so things may stand on them and they only avoid each other.
+    function houseItemFrac(item, rect) {
+      const def = FURNITURE_DEFS[item.type] || {};
+      if (item.xPx !== undefined && rect.width && rect.height) {
+        const b = housePxBox(item, rect, def);
+        const inner = houseInner(rect);
+        return { x0: b.x / inner.width, y0: b.y / inner.height, x1: (b.x + b.w) / inner.width, y1: (b.y + b.h) / inner.height };
+      }
+      const c = item.col || 0, r = item.row || 0;
+      return { x0: c / SNAP_COLS, y0: r / SNAP_ROWS, x1: (c + (def.cols || 1)) / SNAP_COLS, y1: (r + (def.rows || 1)) / SNAP_ROWS };
+    }
+
+    function findFreeCell(type, items) {
+      const def = FURNITURE_DEFS[type] || {};
+      const cols = def.cols || 1, rows = def.rows || 1;
+      const wall = def.zone === 'wall';
+      const room = document.getElementById('house-room');
+      const rect = room ? room.getBoundingClientRect() : { width: 0, height: 0 };
+      const isRug = type === 'rug';
+      const taken = (items || [])
+        .filter(i => FURNITURE_DEFS[i.type] && ((i.type === 'rug') === isRug))
+        .map(i => houseItemFrac(i, rect));
+      const e = 0.004;
+      const free = (c, r) => !taken.some(b =>
+        c / SNAP_COLS < b.x1 - e && (c + cols) / SNAP_COLS > b.x0 + e &&
+        r / SNAP_ROWS < b.y1 - e && (r + rows) / SNAP_ROWS > b.y0 + e);
+      // Top rows to try, best first. Floor pieces are placed by where their
+      // feet land: mid-floor, then the front, then back against the wall.
+      const tops = wall
+        ? [0, 1, 2].filter(r => r + rows - 1 <= ZONE_WALL_MAX_ROW)
+        : [4, 5, 3].map(b => b - rows + 1).filter(r => r >= ZONE_FLOOR_MIN_ROW);
+      const mid = Math.floor((SNAP_COLS - cols) / 2);
+      const colOrder = [];
+      for (let d = 0; d <= SNAP_COLS; d++) {
+        [mid + d, mid - d].forEach(c => {
+          if (c >= 0 && c <= SNAP_COLS - cols && !colOrder.includes(c)) colOrder.push(c);
+        });
+      }
+      for (const r of tops) for (const c of colOrder) if (free(c, r)) return { col: c, row: r };
+      // A full room: fall back to the middle, as before.
+      return { col: mid, row: wall ? 0 : ZONE_FLOOR_MIN_ROW };
     }
 
     // ─── Snap Mode Toggle ───
@@ -12485,9 +12861,12 @@
       if (!state.items[idx]) return;
       const orig = state.items[idx];
       const copy = JSON.parse(JSON.stringify(orig));
-      // Offset slightly so the copy is visible
-      if (houseSnapMode) {
-        copy.col = Math.min(SNAP_COLS - 1, (copy.col || 0) + 1);
+      // The copy lands in the nearest empty spot. A free-placed original keeps
+      // its custom size, so its copy steps aside instead.
+      if (copy.xPx === undefined) {
+        const spot = findFreeCell(copy.type, state.items);
+        copy.col = spot.col;
+        copy.row = spot.row;
       } else {
         copy.xPx = (copy.xPx || 0) + 20;
         copy.yPx = (copy.yPx || 0) + 20;
@@ -12692,7 +13071,9 @@
       applyWallColor(state.wallColor);
       applyFloorColor(state.floorColor || '#8b7355');
 
-      // Clear existing furniture & snap cells
+      // Clear existing furniture & snap cells, and the drag listeners with them
+      houseListenerScope.abort();
+      houseListenerScope = new AbortController();
       room.querySelectorAll('.furniture-item, .house-snap-cell').forEach(el => el.remove());
 
       // Create snap grid cells (only in grid mode)
@@ -12720,6 +13101,7 @@
       renderPets(room);
 
       applyRoomLighting();
+      if (typeof BCWHomeDesign !== 'undefined') BCWHomeDesign.refresh();
     }
 
     // ═══════════════════════════════════
@@ -14323,7 +14705,9 @@
     // nothing new is drawn: it just stops being anonymous.
     function labelWreckOnMap() {
       const el = document.getElementById('map-wreck-label');
-      if (el) el.removeAttribute('hidden');
+      // `hidden` is an HTML attribute and does nothing on an SVG <g>, so the
+      // name used to show from the first second of a new save.
+      if (el) el.style.display = '';
     }
 
     // Pets need two things before one will follow you home: somewhere to live,
@@ -14468,26 +14852,36 @@
       if (!def) return;
 
       const item = { type };
+      const spot = findFreeCell(type, state.items);
 
       if (houseSnapMode) {
-        item.col = Math.floor((SNAP_COLS - (def.cols || 1)) / 2);
-        item.row = def.zone === 'wall' ? 0 : ZONE_FLOOR_MIN_ROW;
+        item.col = spot.col;
+        item.row = spot.row;
       } else {
-        // Free mode: place centered
+        // Free mode: the same empty spot, in pixels
         const room = document.getElementById('house-room');
         const rect = room.getBoundingClientRect();
-        item.xPx = Math.round(rect.width * 0.4 / FREE_STEP) * FREE_STEP;
-        item.yPx = def.zone === 'wall'
-          ? Math.round(rect.height * 0.1 / FREE_STEP) * FREE_STEP
-          : Math.round(rect.height * 0.55 / FREE_STEP) * FREE_STEP;
+        item.xPx = Math.round(rect.width * spot.col / SNAP_COLS / FREE_STEP) * FREE_STEP;
+        item.yPx = Math.round(rect.height * spot.row / SNAP_ROWS / FREE_STEP) * FREE_STEP;
         item.wPx = Math.round(rect.width * (def.cols || 1) / SNAP_COLS / FREE_STEP) * FREE_STEP;
         item.hPx = Math.round(rect.height * (def.rows || 1) / SNAP_ROWS / FREE_STEP) * FREE_STEP;
+        stampRoom(item, rect);
       }
 
       state.items.push(item);
       saveHouseState(state);
+      // The new piece arrives selected, so its tools and the arrow keys are
+      // already on it.
+      deselectHouseItem();
+      houseSelectedIdx = state.items.length - 1;
       createFurnitureElement(item, state.items.length - 1);
+      const placed = document.querySelector('#house-room .furniture-item[data-idx="' + (state.items.length - 1) + '"]');
+      if (placed) {
+        placed.classList.add('hd-arrive');
+        placed.addEventListener('animationend', () => placed.classList.remove('hd-arrive'), { once: true });
+      }
       if (typeof BCWAchievements !== 'undefined') BCWAchievements.checkHouseItems(state.items.length);
+      if (typeof BCWHomeDesign !== 'undefined') BCWHomeDesign.refresh();
     }
 
     // ─── Story Reward Trophies ───
@@ -14711,13 +15105,16 @@
       // Use pixel positioning when item already has px coords OR when in free mode
       const usePx = hasPixelPos || !houseSnapMode;
 
+      el.classList.add(def.zone === 'wall' ? 'hd-wall' : 'hd-floor', 'hd-type-' + item.type);
+
       if (usePx) {
         const rect = room.getBoundingClientRect();
-        // Convert grid coords to px if needed
-        const xPx = hasPixelPos ? item.xPx : ((item.col || 0) / SNAP_COLS * rect.width);
-        const yPx = hasPixelPos ? item.yPx : ((item.row || 0) / SNAP_ROWS * rect.height);
-        const wPx = hasPixelPos && item.wPx ? item.wPx : (rect.width * colSpan / SNAP_COLS);
-        const hPx = hasPixelPos && item.hPx ? item.hPx : (rect.height * rowSpan / SNAP_ROWS);
+        // Convert grid coords to px if needed; stored pixels scale to this room
+        const box = hasPixelPos ? housePxBox(item, rect, def) : null;
+        const xPx = box ? box.x : ((item.col || 0) / SNAP_COLS * rect.width);
+        const yPx = box ? box.y : ((item.row || 0) / SNAP_ROWS * rect.height);
+        const wPx = box ? box.w : (rect.width * colSpan / SNAP_COLS);
+        const hPx = box ? box.h : (rect.height * rowSpan / SNAP_ROWS);
         el.style.left = xPx + 'px';
         el.style.top = yPx + 'px';
         el.style.width = wPx + 'px';
@@ -14781,8 +15178,10 @@
         scaling = true;
         const touch = e.touches ? e.touches[0] : e;
         scaleStartX = touch.clientX; scaleStartY = touch.clientY;
-        scaleStartW = parseFloat(el.style.width) || 80;
-        scaleStartH = parseFloat(el.style.height) || 60;
+        // The size on screen. A grid piece is sized in percent, and reading
+        // that as pixels made the first drag collapse it.
+        scaleStartW = el.offsetWidth || 80;
+        scaleStartH = el.offsetHeight || 60;
         document.addEventListener('mousemove', onScaleMove);
         document.addEventListener('mouseup', onScaleEnd);
         document.addEventListener('touchmove', onScaleMove, { passive: false });
@@ -14809,9 +15208,16 @@
         const state = getHouseState();
         const i = parseInt(el.dataset.idx);
         if (state.items[i]) {
-          state.items[i].wPx = parseFloat(el.style.width);
-          state.items[i].hPx = parseFloat(el.style.height);
-          if (!state.items[i].xPx) { state.items[i].xPx = parseFloat(el.style.left) || 0; state.items[i].yPx = parseFloat(el.style.top) || 0; }
+          // Everything is read back off the element, in this room's pixels.
+          const roomRect = room.getBoundingClientRect();
+          const pct = (v, size) => (String(v).indexOf('%') > -1 ? parseFloat(v) / 100 * size : parseFloat(v)) || 0;
+          state.items[i].wPx = pct(el.style.width, roomRect.width);
+          state.items[i].hPx = pct(el.style.height, roomRect.height);
+          state.items[i].xPx = pct(el.style.left, roomRect.width);
+          state.items[i].yPx = pct(el.style.top, roomRect.height);
+          delete state.items[i].col;
+          delete state.items[i].row;
+          stampRoom(state.items[i], roomRect);
           saveHouseState(state);
         }
       }
@@ -14921,6 +15327,7 @@
           state.items[i].yPx = finalY;
           state.items[i].wPx = parseFloat(el.style.width) || rect.width * colSpan / SNAP_COLS;
           state.items[i].hPx = parseFloat(el.style.height) || rect.height * rowSpan / SNAP_ROWS;
+          stampRoom(state.items[i], rect);
           // Remove grid keys
           delete state.items[i].col;
           delete state.items[i].row;
@@ -14942,6 +15349,8 @@
           delete state.items[i].yPx;
           delete state.items[i].wPx;
           delete state.items[i].hPx;
+          delete state.items[i].rw;
+          delete state.items[i].rh;
 
           setTimeout(() => el.classList.remove('snapping'), 200);
         }
@@ -14957,19 +15366,38 @@
         if (!didDrag) {
           selectHouseItem(i);
         }
+        // Once the snap has settled, put the tools on the side with room.
+        setTimeout(() => houseToolsSide(el, room), 220);
       }
 
+      // Every piece listens on the document for its own drag. Tied to the
+      // current render, or each redraw left another full set behind for good.
+      const scope = houseListenerScope.signal;
       el.addEventListener('mousedown', onStart);
-      document.addEventListener('mousemove', onMove);
-      document.addEventListener('mouseup', onEnd);
+      document.addEventListener('mousemove', onMove, { signal: scope });
+      document.addEventListener('mouseup', onEnd, { signal: scope });
       el.addEventListener('touchstart', onStart, { passive: false });
-      document.addEventListener('touchmove', onMove, { passive: false });
-      document.addEventListener('touchend', onEnd);
+      document.addEventListener('touchmove', onMove, { passive: false, signal: scope });
+      document.addEventListener('touchend', onEnd, { signal: scope });
 
       room.appendChild(el);
+      houseToolsSide(el, room);
 
       // Restore selection
       if (idx === houseSelectedIdx) el.classList.add('selected');
+    }
+
+    // A piece in the front row has no room under it for its tools, and one
+    // against a side wall has none beside it. Both used to be cut off by the
+    // edge of the room.
+    function houseToolsSide(el, room) {
+      const r = room.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const b = el.getBoundingClientRect();
+      const cx = b.left + b.width / 2;
+      el.classList.toggle('hd-tools-up', b.bottom > r.bottom - 48);
+      el.classList.toggle('hd-tools-l', cx - 110 < r.left);
+      el.classList.toggle('hd-tools-r', cx + 110 > r.right);
     }
 
     // ─── Keyboard Shortcuts ───
@@ -15008,7 +15436,12 @@
             item.wPx = rect.width * (def.cols || 1) / SNAP_COLS;
             item.hPx = rect.height * (def.rows || 1) / SNAP_ROWS;
             delete item.col; delete item.row;
+          } else {
+            // Bring a stored position into this room before moving it.
+            const b = housePxBox(item, rect, def);
+            item.xPx = b.x; item.yPx = b.y; item.wPx = b.w; item.hPx = b.h;
           }
+          stampRoom(item, rect);
           if (e.key === 'ArrowLeft') item.xPx = Math.max(0, item.xPx - FREE_STEP);
           if (e.key === 'ArrowRight') item.xPx = Math.min(rect.width - FREE_STEP, item.xPx + FREE_STEP);
           if (e.key === 'ArrowUp') item.yPx = Math.max(0, item.yPx - FREE_STEP);
@@ -15267,9 +15700,7 @@
       const progress_state = getProgress();
       const isFirstVisit = !progress_state.introComplete;
 
-      const messages = isFirstVisit
-        ? ['A storm approaches...', 'Waves crash around you...', 'The boat is sinking...', 'You see land ahead...', 'Washing ashore...', 'Opening your eyes...', 'Ready!']
-        : ['Setting the clues...', 'Planting puzzle trees...', 'Filling the ocean...', 'Lighting the torches...', 'Brewing cafe coffee...', 'Releasing the fireflies...', 'Ready!'];
+      const messages = ['Setting the clues...', 'Planting puzzle trees...', 'Filling the ocean...', 'Lighting the torches...', 'Brewing cafe coffee...', 'Releasing the fireflies...', 'Ready!'];
 
       let progress = 0;
       const interval = setInterval(() => {
@@ -15281,10 +15712,11 @@
         if (progress >= 100) {
           clearInterval(interval);
           setTimeout(() => {
+            // A first visit opens on the start scene, set up before the fade.
+            if (isFirstVisit) prepareStartScene();
             document.getElementById('loading-screen').classList.add('hidden');
             if (isFirstVisit) {
-              // Start intro story sequence
-              setTimeout(() => startIntroSequence(), 500);
+              setTimeout(focusStartScene, 700);
             } else {
               // Show welcome banner for returning players
               setTimeout(() => {
@@ -17440,6 +17872,8 @@
 <script src="js/islanders.js"></script>
 <script src="js/notebook.js"></script>
 <script src="js/notebookUI.js"></script>
+<script src="js/look-next.js"></script>
+<script src="js/home-designer.js"></script>
 <!-- Account/cloud-sync. type="module" because it dynamically imports the shared
      auth modules; it boots after load and no-ops entirely when auth is not
      configured, so the island never depends on it. -->

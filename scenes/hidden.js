@@ -1325,7 +1325,7 @@ function hidSquare(s, o) {
   o = o || {};
   var win = o.win || '#3d5a75', wo = function (a) { return ' fill="' + win + '" opacity="' + a + '"'; };
   var h = HID_SQ_HATCH;
-  var t = ''
+  var t = hdxG('sq-sky', hdxSqSky())
   // far row: low, pale, no detail
   + '<g opacity="0.9"><path d="M0,182 L0,96 L26,80 L52,96 L52,182 Z" fill="#8a9db3" opacity="0.4"/>'
   + '<path d="M48,182 L48,110 L74,92 L100,110 L100,182 Z" fill="#7a8da3" opacity="0.42"/>'
@@ -1334,6 +1334,7 @@ function hidSquare(s, o) {
   + '<path d="M348,182 L348,106 L372,88 L396,106 L396,182 Z" fill="#7a8da3" opacity="0.42"/>'
   + '<path d="M392,182 L392,88 L418,72 L444,88 L444,182 Z" fill="#8a9db3" opacity="0.36"/>'
   + '<path d="M440,182 L440,100 L470,82 L500,100 L500,182 Z" fill="#7a8da3" opacity="0.4"/></g>'
+  + hdxG('sq-far', hdxSqFar())
   // the town proper, town_0's building plane at its 1.5 enlargement
   + '<g transform="translate(250 182) scale(1.5) translate(-250 -182)">'
   + '<path d="M14,182 L14,118 L34,118 L34,108 L54,108 L54,98 L74,98 L74,108 L94,108 L94,118 L114,118 L114,182 Z" fill="#6f8298"/>'
@@ -1367,10 +1368,12 @@ function hidSquare(s, o) {
   + '<path d="M406,152 h30 v20 h-30 Z"' + wo(0.24) + '/>'
   + '<path d="M444,152 h20 v30 h-20 Z" fill="#4a3a20"/>'
   + '</g>'
+  + hdxG('sq-town', hdxSqTown())
   // the paving, town_0's setts
   + '<path d="M0,182 L500,182 L500,260 L0,260 Z" fill="#6a5a48"/>'
   + hidSquareSetts()
   + '<path d="M0,182 L500,182 L500,184.6 L0,184.6 Z" fill="#8a7a63" opacity="0.5"/>'
+  + hdxG('sq-paving', hdxSqPaving())
   // the two lamp posts at town_0's spots, unlit
   + [120, 380].map(function (x) {
       return '<ellipse cx="' + x + '" cy="181" rx="7" ry="1.6" fill="#0a0806" opacity="0.3"/>'
@@ -1379,6 +1382,7 @@ function hidSquare(s, o) {
         + '<rect x="' + (x - 7) + '" y="137" width="14" height="14" rx="2" fill="#3e4454"/>'
         + '<rect x="' + (x - 5) + '" y="139" width="10" height="10" rx="1" fill="#6a7a8c" opacity="0.5"/>';
     }).join('')
+  + hdxG('sq-street', hdxSqStreet())
   // the square's fountain: the shared one, at town_0's spot and size
   + (typeof townFountain === 'function' ? townFountain('hid' + s, 250, 194, 1.25) : hidFountain(s, 250, 160))
   // ONE NIGHT VEIL over the whole square, so it is the same square after dark
@@ -1390,6 +1394,702 @@ function hidSquare(s, o) {
   if (o.open) t += '<ellipse cx="' + h.x + '" cy="' + (h.y + 4) + '" rx="76" ry="26" fill="url(#hidShaft' + s + ')"/>';
   t += hidHatch(h.x, h.y, !!o.open, s);
   return t;
+}
+
+// ---------------------------------------------------------------------------
+// ROUND TEN (2026-11-17): THE LISTENING POST RAISED TO THE LEVEL. ADDITIVE.
+// ---------------------------------------------------------------------------
+// Dressing laid over the scenes as they were. Nothing that was drawn is moved,
+// recoloured or covered, and no person, paw, hand, arm or sleeve is touched.
+// One cold room, so one kit: the same wall (steel panels, rivets, a cable
+// trunk along its foot), the same radio set, the same tape deck, the same mug
+// and the same file boxes in every beat that shows them, wide or close.
+// Colours are the file's own. Nothing here is amber: amber stays the lamp on
+// the big screen and the pencil. No gradient or filter ids are added: flat
+// shapes, one shade band, soft veils, eased loops on their own tempos.
+// Every helper returns a bare string. A scene wraps each call in
+// hdxG(name, ...), which stamps data-hdx on the group, so the additions can
+// always be told from (and stripped back to) the art that was there before.
+// Props are placed by their contact point (bottom centre) and carry their own
+// contact shadow; k scales them.
+function hdxG(name, body) { return '<g data-hdx="' + name + '">' + body + '</g>\n'; }
+function hdxRnd(seed) { var s = seed; return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
+// An eased animateTransform, always additive, the spline count derived.
+function hdxT(type, values, dur, begin, curve) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur +
+    '" repeatCount="indefinite"' + (begin ? ' begin="' + begin + '"' : '') +
+    hidEase(values.split(';').length, curve) + ' additive="sum"/>';
+}
+function hdxAt(x, y, k, body) {
+  return '<g transform="translate(' + x + ' ' + y + ')' + (k && k !== 1 ? ' scale(' + k + ')' : '') + '">' + body + '</g>';
+}
+
+// THE WALL: steel panels. A seam every o.step with its lit edge, rivets down
+// each seam, and damp runs from the top. Goes down straight after the wall
+// fill, so every screen sits over it.
+//   o.rows  rivet heights (default: top, middle, bottom of the span)
+function hdxWall(x0, x1, y0, y1, o) {
+  o = o || {};
+  var step = o.step || 62, a = o.a || 1, s = '', h = y1 - y0;
+  var rows = o.rows || (h > 90 ? [y0 + 9, y0 + h * 0.5, y1 - 14] : [y0 + 7, y1 - 12]);
+  for (var x = x0 + (o.off === undefined ? 20 : o.off); x < x1; x += step) {
+    s += '<line x1="' + x + '" y1="' + y0 + '" x2="' + x + '" y2="' + y1 + '" stroke="#05080f" stroke-width="1.2" opacity="' + hidn(0.6 * a) + '"/>'
+      + '<line x1="' + (x + 1.3) + '" y1="' + y0 + '" x2="' + (x + 1.3) + '" y2="' + y1 + '" stroke="#3d5a75" stroke-width="0.6" opacity="' + hidn(0.3 * a) + '"/>';
+    for (var i = 0; i < rows.length; i++) {
+      s += '<circle cx="' + (x - 3.6) + '" cy="' + hidn(rows[i]) + '" r="1" fill="#3d4a60" opacity="' + hidn(0.75 * a) + '"/>';
+    }
+  }
+  (o.damp || []).forEach(function (d) {      // [x, length]
+    s += '<path d="M' + d[0] + ',' + y0 + ' L' + (d[0] + 6) + ',' + y0 + ' Q' + (d[0] + 5) + ',' + hidn(y0 + d[1] * 0.6) + ' ' + (d[0] + 3) + ',' + (y0 + d[1]) +
+      ' Q' + (d[0] + 1) + ',' + hidn(y0 + d[1] * 0.6) + ' ' + d[0] + ',' + y0 + ' Z" fill="#05080f" opacity="' + hidn(0.26 * a) + '"/>';
+  });
+  return s;
+}
+
+// THE CABLE TRUNK along the foot of the wall, with its clips, and the cables
+// that drop to it from the screens. o.drops: [x, yTop] or [x, yTop, yBottom].
+function hdxTrunk(y, x0, x1, o) {
+  o = o || {};
+  var s = '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="4.6" fill="#1e2637"/>'
+    + '<rect x="' + x0 + '" y="' + y + '" width="' + (x1 - x0) + '" height="1" fill="#4a5770" opacity="0.55"/>'
+    + '<rect x="' + x0 + '" y="' + (y + 4.6) + '" width="' + (x1 - x0) + '" height="1.6" fill="#05080f" opacity="0.4"/>';
+  for (var x = x0 + (o.off || 34); x < x1; x += (o.step || 78)) {
+    s += '<rect x="' + (x - 2) + '" y="' + (y - 1) + '" width="4" height="6.6" rx="0.8" fill="#2b3548"/>';
+  }
+  (o.drops || []).forEach(function (d, i) {
+    var yb = d[2] === undefined ? y : d[2], bow = d[2] === undefined ? (i % 2 ? 2.6 : -2.6) : 0;
+    s += '<path d="M' + d[0] + ',' + d[1] + ' Q' + (d[0] + bow) + ',' + hidn((d[1] + yb) / 2) + ' ' + hidn(d[0] + bow * 0.4) + ',' + yb +
+      '" fill="none" stroke="#05080f" stroke-width="1.5" opacity="0.8"/>';
+  });
+  return s;
+}
+
+// STATUS LIGHTS, one by each small screen: cold green or cold blue, every
+// other one blinking on its own tempo.
+function hdxLeds(pts) {
+  var durs = ['3.4s', '5.9s', '4.6s', '7.1s'], s = '';
+  pts.forEach(function (p, i) {
+    s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1.1" fill="' + (i % 3 === 1 ? '#5fa0b8' : '#64D9A0') + '" opacity="0.65">'
+      + (i % 2 === 0 ? hidAnim('opacity', '0.2;0.95;0.2;0.2', durs[(i / 2) % 4], { begin: '-' + hidn(i * 0.7) + 's' }) : '') + '</circle>';
+  });
+  return s;
+}
+
+// THE FLOOR: a skirting where it meets the wall, boards running away from us
+// (their joints fan from one vanishing point), a few butt joints and scuffs.
+function hdxFloor(y0, o) {
+  o = o || {};
+  var s = '', vx = o.vx || 250, vy = y0 - (o.rise || 150), a = o.a || 1, f = (y0 - vy) / (260 - vy);
+  if (!o.noSkirt) {
+    s += '<rect x="0" y="' + (y0 - 3.2) + '" width="500" height="3.2" fill="#1e2637"/>'
+      + '<rect x="0" y="' + (y0 - 3.2) + '" width="500" height="0.8" fill="#4a5770" opacity="0.45"/>';
+  }
+  for (var bx = -200; bx <= 700; bx += 75) {
+    s += '<line x1="' + hidn(vx + (bx - vx) * f) + '" y1="' + y0 + '" x2="' + bx + '" y2="260" stroke="#1e2637" stroke-width="1" opacity="' + hidn(0.7 * a) + '"/>';
+  }
+  var h = 260 - y0;
+  [[0.2, -125, -50], [0.5, 100, 175], [0.34, 325, 400], [0.72, 250, 325], [0.62, 475, 550]].forEach(function (b) {
+    var y = y0 + h * b[0], g = (y - vy) / (260 - vy);
+    s += '<line x1="' + hidn(vx + (b[1] - vx) * g) + '" y1="' + hidn(y) + '" x2="' + hidn(vx + (b[2] - vx) * g) + '" y2="' + hidn(y) + '" stroke="#1e2637" stroke-width="0.9" opacity="' + hidn(0.7 * a) + '"/>';
+  });
+  (o.scuffs || []).forEach(function (c) {
+    s += '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="' + c[2] + '" ry="' + hidn(c[2] * 0.22) + '" fill="#3d5a75" opacity="0.1"/>';
+  });
+  return s;
+}
+
+// THE MUG, with what is left of the tea still warm enough to steam.
+function hdxMug(x, y, k, o) {
+  o = o || {};
+  var s = '<ellipse cx="1" cy="0.4" rx="9" ry="1.7" fill="#05080f" opacity="0.4"/>'
+    + '<path d="M6,-11.5 q5.4,0.4 5,4.6 q-0.4,3.6 -5.4,3" fill="none" stroke="#525f79" stroke-width="1.7" stroke-linecap="round"/>'
+    + '<path d="M-6.2,-14 L6.2,-14 L5.2,-0.6 Q0,1.2 -5.2,-0.6 Z" fill="#525f79"/>'
+    + '<path d="M2.4,-14 L6.2,-14 L5.2,-0.6 Q3.6,0.2 1.8,0.4 Z" fill="#3d4a60" opacity="0.85"/>'
+    + '<rect x="-5.2" y="-13" width="1.4" height="11" rx="0.7" fill="#8c94a8" opacity="0.55"/>'
+    + '<ellipse cx="0" cy="-14" rx="6.2" ry="1.7" fill="#6c7488"/>'
+    + '<ellipse cx="0" cy="-13.8" rx="4.8" ry="1.1" fill="#1e2637"/>';
+  if (o.steam !== false) {
+    s += '<g>' + hdxT('translate', '0,0;0.8,-2.4;0,0', o.dur || '6.3s')
+      + '<path d="M-1.6,-16 q-3,-4 0,-8 q3,-4 0.4,-8" fill="none" stroke="#9fd4e4" stroke-width="1.1" stroke-linecap="round" opacity="0.14">'
+      + hidAnim('opacity', '0.04;0.24;0.04', '4.7s') + '</path>'
+      + '<path d="M2,-17 q2.6,-4 0,-7 q-2.4,-3 0,-6" fill="none" stroke="#9fd4e4" stroke-width="0.9" stroke-linecap="round" opacity="0.1">'
+      + hidAnim('opacity', '0.18;0.03;0.18', '5.8s', { begin: '-2s' }) + '</path></g>';
+  }
+  return hdxAt(x, y, k, s);
+}
+
+// THE RADIO SET: speaker, a lit dial whose needle hunts, two knobs, and one
+// signal light blinking at its own tempo. 62 wide, 35 high at k = 1.
+function hdxRadio(x, y, k, o) {
+  o = o || {};
+  var d = o.dur || ['7.3s', '3.7s'], i, s = '<ellipse cx="2" cy="0.6" rx="36" ry="2.6" fill="#05080f" opacity="0.42"/>'
+    + '<rect x="-27" y="-2" width="5" height="2" fill="#141c2e"/><rect x="22" y="-2" width="5" height="2" fill="#141c2e"/>'
+    + '<rect x="-31" y="-35" width="62" height="33" rx="2.5" fill="#2e3849"/>'
+    + '<rect x="23" y="-33" width="8" height="30" fill="#232c3c" opacity="0.75"/>'
+    + '<rect x="-31" y="-35" width="62" height="2" rx="1" fill="#5d6b85" opacity="0.6"/>'
+    + '<rect x="-27" y="-30" width="22" height="20" rx="1.5" fill="#232c3c"/>';
+  for (i = 0; i < 5; i++) {
+    s += '<line x1="-24.5" y1="' + hidn(-27 + i * 3.6) + '" x2="-7.5" y2="' + hidn(-27 + i * 3.6) + '" stroke="#141c2e" stroke-width="1.3"/>';
+  }
+  s += '<rect x="-1" y="-30" width="22" height="12" rx="1" fill="#16323a"/>'
+    + '<rect x="-1" y="-30" width="22" height="12" rx="1" fill="#5fa0b8" opacity="0.14">' + hidAnim('opacity', '0.1;0.22;0.1', '8.3s') + '</rect>';
+  for (i = 0; i < 5; i++) {
+    s += '<line x1="' + (2 + i * 4) + '" y1="-28.4" x2="' + (2 + i * 4) + '" y2="' + (i % 2 ? -26.6 : -25.6) + '" stroke="#3d5a75" stroke-width="0.7"/>';
+  }
+  s += '<g>' + hdxT('rotate', '-24 10 -18;16 10 -18;-8 10 -18;-24 10 -18', d[0])
+    + '<line x1="10" y1="-18.8" x2="10" y2="-27.4" stroke="#9fd4e4" stroke-width="0.8" stroke-linecap="round"/></g>'
+    + '<circle cx="3.5" cy="-10" r="3.3" fill="#46536b"/><line x1="3.5" y1="-10" x2="5.4" y2="-12.2" stroke="#8c94a8" stroke-width="0.9" stroke-linecap="round"/>'
+    + '<circle cx="14.5" cy="-10" r="3.3" fill="#46536b"/><line x1="14.5" y1="-10" x2="12.4" y2="-12" stroke="#8c94a8" stroke-width="0.9" stroke-linecap="round"/>'
+    + '<circle cx="-16" cy="-6" r="3" fill="#64D9A0" opacity="0.1"/>'
+    + '<circle cx="-16" cy="-6" r="1.2" fill="#64D9A0" opacity="0.5">' + hidAnim('opacity', '0.2;1;0.2;0.2', d[1], { begin: o.begin }) + '</circle>';
+  return hdxAt(x, y, k, s);
+}
+
+// THE TAPE DECK: two reels turning slowly (a steady turn, as a motor turns),
+// the tape across the head, four keys, a level meter and its light.
+// 66 wide, 45 high at k = 1.
+function hdxDeck(x, y, k, o) {
+  o = o || {};
+  var d = o.dur || ['8.6s', '6.2s'], s = '<ellipse cx="2" cy="0.6" rx="38" ry="2.6" fill="#05080f" opacity="0.42"/>'
+    + '<rect x="-33" y="-45" width="66" height="45" rx="3" fill="#2b3548"/>'
+    + '<rect x="25" y="-43" width="8" height="42" fill="#232c3c" opacity="0.8"/>'
+    + '<rect x="-33" y="-45" width="66" height="2" rx="1" fill="#5d6b85" opacity="0.6"/>';
+  [[-16, 8.2], [15, 5.4]].forEach(function (rl, i) {
+    var cx = rl[0], sp = '';
+    for (var a = 0; a < 3; a++) {
+      var t = a * 2.0944 + 0.4;
+      sp += '<line x1="' + hidn(cx + Math.cos(t) * 2.4) + '" y1="' + hidn(-29 + Math.sin(t) * 2.4) + '" x2="' + hidn(cx + Math.cos(t) * 9.8) + '" y2="' + hidn(-29 + Math.sin(t) * 9.8) + '" stroke="#5d6b85" stroke-width="1.3" stroke-linecap="round"/>';
+    }
+    s += '<circle cx="' + cx + '" cy="-29" r="12" fill="#141c2e"/>'
+      + '<circle cx="' + cx + '" cy="-29" r="10.6" fill="#1e2637" stroke="#4a5770" stroke-width="0.8"/>'
+      + '<circle cx="' + cx + '" cy="-29" r="' + rl[1] + '" fill="#3d4a60"/>'
+      + '<g>' + hdxT('rotate', '0 ' + cx + ' -29;360 ' + cx + ' -29', d[i], null, '0.3 0.3 0.7 0.7') + sp + '</g>'
+      + '<circle cx="' + cx + '" cy="-29" r="2" fill="#8c94a8"/>';
+  });
+  s += '<path d="M-23,-20 L-7,-12.4 L7,-12.4 L22,-21" fill="none" stroke="#6c7488" stroke-width="0.7" opacity="0.8"/>'
+    + '<rect x="-7" y="-14.4" width="14" height="4.4" rx="1" fill="#46536b"/>';
+  for (var j = 0; j < 4; j++) {
+    s += '<rect x="' + (-27 + j * 7) + '" y="-7" width="5.4" height="4" rx="0.8" fill="' + (j === 1 ? '#5d6b85' : '#46536b') + '"/>';
+  }
+  s += '<rect x="6" y="-8.6" width="15" height="7" rx="1" fill="#16323a"/>'
+    + '<g>' + hdxT('rotate', '-26 13.5 -2.2;20 13.5 -2.2;-6 13.5 -2.2;-26 13.5 -2.2', o.vu || '5.2s')
+    + '<line x1="13.5" y1="-2.6" x2="13.5" y2="-7.6" stroke="#9fd4e4" stroke-width="0.7" stroke-linecap="round"/></g>'
+    + '<circle cx="28.6" cy="-5" r="1.1" fill="#5fa0b8" opacity="0.6">' + hidAnim('opacity', '0.3;0.95;0.3', '4.1s') + '</circle>';
+  return hdxAt(x, y, k, s);
+}
+
+// FILE BOXES: two side by side and one on top, each with its lid, its shade
+// band and a blank label holder, and a binder leaning on them. o.fg draws the
+// near stack as the dark shape it is against the screenlight.
+function hdxBoxes(x, y, k, o) {
+  o = o || {};
+  var f = o.fg ? ['#0a121e', '#141c2e', '#3d4a60', '#1e2637'] : ['#2b3548', '#2e3849', '#5d6b85', '#3d4a60'];
+  var box = function (bx, by, w, h) {
+    return '<rect x="' + bx + '" y="' + (by - h) + '" width="' + w + '" height="' + h + '" fill="' + f[0] + '"/>'
+      + '<rect x="' + hidn(bx + w * 0.8) + '" y="' + (by - h) + '" width="' + hidn(w * 0.2) + '" height="' + h + '" fill="#05080f" opacity="0.3"/>'
+      + '<rect x="' + (bx - 1) + '" y="' + (by - h - 1) + '" width="' + (w + 2) + '" height="5" rx="0.8" fill="' + f[1] + '"/>'
+      + '<rect x="' + (bx - 1) + '" y="' + (by - h - 1) + '" width="' + (w + 2) + '" height="1" fill="' + f[2] + '" opacity="0.7"/>'
+      + '<rect x="' + hidn(bx + w * 0.2) + '" y="' + hidn(by - h * 0.5 - 1) + '" width="' + hidn(w * 0.42) + '" height="' + hidn(h * 0.3) + '" fill="' + f[3] + '" stroke="' + f[2] + '" stroke-width="0.5"/>';
+  };
+  var s = '<ellipse cx="3" cy="0.6" rx="34" ry="2.6" fill="#05080f" opacity="0.42"/>'
+    + box(-26, 0, 25, 17) + box(1, 0, 25, 17) + (o.low ? '' : box(-13, -18, 25, 16))
+    + '<path d="M28,0 L33,0 L37.5,-21 L32.5,-22 Z" fill="' + f[0] + '"/>'
+    + '<path d="M32.5,-22 L37.5,-21" fill="none" stroke="' + f[2] + '" stroke-width="0.8" opacity="0.8"/>';
+  return hdxAt(x, y, k, s);
+}
+
+// THE WIRE WASTE BIN by the table, in the near dark, with what he threw away.
+function hdxBin(x, y, k) {
+  var s = '<ellipse cx="1" cy="0.6" rx="13" ry="2.2" fill="#05080f" opacity="0.45"/>'
+    + '<path d="M-11,-26 L11,-26 L8,0 L-8,0 Z" fill="#0a121e"/>'
+    + '<path d="M5,-26 L11,-26 L8,0 L4,0 Z" fill="#05080f" opacity="0.4"/>'
+    + '<line x1="-7" y1="-25" x2="-5.2" y2="0" stroke="#3d4a60" stroke-width="0.7"/><line x1="-2.4" y1="-25" x2="-1.8" y2="0" stroke="#3d4a60" stroke-width="0.7"/>'
+    + '<line x1="2.4" y1="-25" x2="1.8" y2="0" stroke="#3d4a60" stroke-width="0.7"/><line x1="7" y1="-25" x2="5.2" y2="0" stroke="#3d4a60" stroke-width="0.7"/>'
+    + '<path d="M-10,-14 L10,-14" fill="none" stroke="#3d4a60" stroke-width="0.7"/>'
+    + '<path d="M-7,-27 l3,-5 l5,1 l2,-3 l4,3 l-1,4 Z" fill="#525a6d"/>'
+    + '<path d="M0,-27 l4,-3 l5,2 l-1,2 Z" fill="#6c7488"/>'
+    + '<ellipse cx="0" cy="-26" rx="11" ry="1.8" fill="none" stroke="#4a5770" stroke-width="1"/>';
+  return hdxAt(x, y, k, s);
+}
+
+// A WALL SHELF on two brackets: a row of binders, a stack of spare reels.
+// y is the top of the plank.
+function hdxShelf(x, y, w, o) {
+  o = o || {};
+  var r = hdxRnd(o.seed || 5), bx = x + 6, cols = ['#2b3548', '#232c3c', '#3d4a60', '#2e3849'];
+  var s = '<rect x="' + (x + 2) + '" y="' + (y + 3.4) + '" width="' + w + '" height="5" fill="#05080f" opacity="0.35"/>'
+    + '<path d="M' + (x + 10) + ',' + (y + 3) + ' h4 v5 l-4,9 Z" fill="#232c3c"/>'
+    + '<path d="M' + (x + w - 14) + ',' + (y + 3) + ' h4 v5 l-4,9 Z" fill="#232c3c"/>'
+    + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="3.4" fill="#2e3849"/>'
+    + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="0.9" fill="#5d6b85" opacity="0.6"/>';
+  for (var i = 0; i < (o.n || 7); i++) {
+    var bw = 4.6 + r() * 3, bh = 16 + r() * 8;
+    s += '<rect x="' + hidn(bx) + '" y="' + hidn(y - bh) + '" width="' + hidn(bw) + '" height="' + hidn(bh) + '" fill="' + cols[i % 4] + '"/>'
+      + '<rect x="' + hidn(bx + 1) + '" y="' + hidn(y - bh + 3) + '" width="' + hidn(bw - 2) + '" height="2.6" fill="#4a5770" opacity="0.6"/>';
+    bx += bw + 0.8;
+  }
+  bx += 8;
+  for (var j = 0; j < 3; j++) {
+    s += '<rect x="' + hidn(bx + (j % 2)) + '" y="' + hidn(y - 3 - j * 3.1) + '" width="24" height="2.6" rx="1" fill="#1e2637" stroke="#4a5770" stroke-width="0.5"/>';
+  }
+  return s;
+}
+
+// THE PINBOARD: blank cards, their pins, and string run between the pins.
+// The cards are blank on purpose: nothing here can be read as a clue.
+function hdxPinboard(x, y, w, h) {
+  var c = [[0.08, 0.12, 20, 13, -4, '#6c7488'], [0.4, 0.08, 17, 12, 3, '#525a6d'], [0.7, 0.16, 20, 13, -2, '#7a8296'],
+    [0.14, 0.56, 18, 13, 5, '#525a6d'], [0.46, 0.5, 20, 14, -3, '#6c7488'], [0.72, 0.6, 17, 12, 4, '#525a6d']];
+  var s = '<rect x="' + (x + 2) + '" y="' + (y + 2.4) + '" width="' + w + '" height="' + h + '" fill="#05080f" opacity="0.35"/>'
+    + '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5" fill="#2e3849"/>'
+    + '<rect x="' + (x + 2.4) + '" y="' + (y + 2.4) + '" width="' + (w - 4.8) + '" height="' + (h - 4.8) + '" fill="#1e2637"/>';
+  var pin = [];
+  c.forEach(function (q) {
+    var cx = x + q[0] * w, cy = y + q[1] * h;
+    s += '<rect x="' + hidn(cx) + '" y="' + hidn(cy) + '" width="' + q[2] + '" height="' + q[3] + '" fill="' + q[5] + '" opacity="0.85" transform="rotate(' + q[4] + ' ' + hidn(cx + q[2] / 2) + ' ' + hidn(cy) + ')"/>';
+    pin.push([hidn(cx + q[2] / 2), hidn(cy + 1.8)]);
+  });
+  [[0, 4], [4, 2], [1, 3], [4, 5]].forEach(function (e) {
+    s += '<line x1="' + pin[e[0]][0] + '" y1="' + pin[e[0]][1] + '" x2="' + pin[e[1]][0] + '" y2="' + pin[e[1]][1] + '" stroke="#9fd4e4" stroke-width="0.6" opacity="0.4"/>';
+  });
+  pin.forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="1" fill="#8c94a8"/>'; });
+  return s;
+}
+
+// DUST in the screenlight. Each mote drifts out and back on its own tempo
+// (a closed loop, so there is no seam); every third one also brightens and dims.
+function hdxMotes(pts, o) {
+  o = o || {};
+  var durs = ['7.6s', '5.4s', '8.8s', '6.6s', '4.9s', '8.1s', '7.1s', '5.9s', '8.5s', '6.2s', '4.6s', '7.9s'], glow = ['6.9s', '5.1s', '8.3s', '7.3s'], s = '';
+  pts.forEach(function (p, i) {
+    var dx = (i % 2 ? -1 : 1) * (4 + (i * 7) % 6), dy = -(5 + (i * 5) % 7);
+    s += '<g>' + hdxT('translate', '0,0;' + dx + ',' + dy + ';0,0', durs[i % 12], '-' + hidn(i * 1.3) + 's')
+      + '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] || 0.9) + '" fill="' + (o.fill || '#9fd4e4') + '" opacity="' + (o.op || 0.22) + '">'
+      + (i % 3 === 0 ? hidAnim('opacity', '0.06;0.32;0.06', glow[(i / 3) % 4]) : '') + '</circle></g>';
+  });
+  return s;
+}
+
+// THE BIG SCREEN, as a camera feed: range ticks down its left edge and along
+// its top, corner brackets, and (o.snow) silt hanging in the water. All of it
+// stays inside the glass and clear of the wreck and its lamp. No characters.
+function hdxFeed(x, y, w, h, o) {
+  o = o || {};
+  var s = '', a = o.a || 0.3, n = o.n || 9, i, t = Math.max(2, h * 0.022);
+  for (i = 1; i <= n; i++) {
+    s += '<line x1="' + hidn(x + 2) + '" y1="' + hidn(y + i * h / (n + 1)) + '" x2="' + hidn(x + 2 + (i % 3 === 0 ? t * 2 : t)) + '" y2="' + hidn(y + i * h / (n + 1)) + '" stroke="#5fa0b8" stroke-width="0.7" opacity="' + a + '"/>';
+  }
+  for (i = 1; i <= n + 3; i++) {
+    s += '<line x1="' + hidn(x + i * w / (n + 4)) + '" y1="' + hidn(y + 2) + '" x2="' + hidn(x + i * w / (n + 4)) + '" y2="' + hidn(y + 2 + (i % 4 === 0 ? t * 2 : t)) + '" stroke="#5fa0b8" stroke-width="0.7" opacity="' + a + '"/>';
+  }
+  var b = Math.max(4, h * 0.05), cs = [[x + w - 5, y + 5, -1, 1], [x + w - 5, y + h - 5, -1, -1]];
+  cs.forEach(function (c) {
+    s += '<path d="M' + hidn(c[0] + c[2] * b) + ',' + hidn(c[1]) + ' L' + hidn(c[0]) + ',' + hidn(c[1]) + ' L' + hidn(c[0]) + ',' + hidn(c[1] + c[3] * b) + '" fill="none" stroke="#5fa0b8" stroke-width="0.8" opacity="' + a + '"/>';
+  });
+  (o.snow || []).forEach(function (p, j) {
+    s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] || 0.8) + '" fill="#9fd4e4" opacity="0.18">'
+      + (j % 2 === 0 ? hidAnim('cy', p[1] + ';' + (p[1] + 5) + ';' + p[1], ['7.9s', '6.1s', '8.7s'][(j / 2) % 3], { begin: '-' + j + 's' }) : '') + '</circle>';
+  });
+  return s;
+}
+
+// THE DESK TOP, seen from above in the close shots: level grain (it runs
+// true, as hidden_m4 says), board joints, knots, scratches, tea rings, eraser
+// crumbs and the wear along the back edge. Goes down straight after the table
+// fill, so everything that lies on the desk lies over it.
+//   o.joints [y]   o.knots [[x,y]]   o.rings [[x,y,r]]   o.crumbs [[x,y]]
+//   o.pool [cx,cy,rx,ry]  the pool of screenlight on the nearest surface
+function hdxDeskTop(y0, o) {
+  o = o || {};
+  var r = hdxRnd(o.seed || 3), s = '', y1 = o.y1 || 260, n = o.grain === undefined ? 24 : o.grain, i;
+  for (i = 0; i < n; i++) {
+    var w = 24 + r() * 64, x = -10 + r() * 500, y = hidn(y0 + 9 + r() * (y1 - y0 - 13));
+    s += '<line x1="' + hidn(x) + '" y1="' + y + '" x2="' + hidn(x + w) + '" y2="' + y + '" stroke="' + (i % 3 ? '#1e2637' : '#8c94a8') + '" stroke-width="0.7" opacity="' + (i % 3 ? 0.42 : 0.2) + '"/>';
+  }
+  (o.joints || []).forEach(function (jy) {
+    s += '<line x1="0" y1="' + jy + '" x2="500" y2="' + jy + '" stroke="#141c2e" stroke-width="1.1" opacity="0.5"/>'
+      + '<line x1="0" y1="' + (jy + 1.1) + '" x2="500" y2="' + (jy + 1.1) + '" stroke="#8c94a8" stroke-width="0.5" opacity="0.22"/>';
+  });
+  (o.knots || []).forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="6" ry="2.4" fill="none" stroke="#1e2637" stroke-width="0.8" opacity="0.5"/>'
+      + '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="2.2" ry="1" fill="#1e2637" opacity="0.55"/>';
+  });
+  for (i = 0; i < (o.scratches === undefined ? 6 : o.scratches); i++) {
+    var sx = 20 + r() * 460, sy = y0 + 14 + r() * (y1 - y0 - 24), sl = 5 + r() * 9;
+    s += '<line x1="' + hidn(sx) + '" y1="' + hidn(sy) + '" x2="' + hidn(sx + sl) + '" y2="' + hidn(sy - sl * 0.35) + '" stroke="#8c94a8" stroke-width="0.5" opacity="0.3"/>';
+  }
+  (o.rings || []).forEach(function (g) {
+    s += '<circle cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '" fill="none" stroke="#1e2637" stroke-width="1.5" opacity="0.4"/>'
+      + '<path d="M' + hidn(g[0] - g[2] * 0.7) + ',' + hidn(g[1] - g[2] * 0.7) + ' A' + g[2] + ',' + g[2] + ' 0 0 1 ' + hidn(g[0] + g[2] * 0.5) + ',' + hidn(g[1] - g[2] * 0.87) + '" fill="none" stroke="#8c94a8" stroke-width="0.6" opacity="0.3"/>';
+  });
+  (o.crumbs || []).forEach(function (c, ci) {
+    for (var q = 0; q < 4; q++) {
+      s += '<ellipse cx="' + hidn(c[0] + (q * 5.3 + ci) % 13 - 6) + '" cy="' + hidn(c[1] + (q * 3.7) % 6 - 3) + '" rx="1.2" ry="0.8" fill="#8c94a8" opacity="0.4"/>';
+    }
+  });
+  for (i = 0; i < (o.chips === undefined ? 6 : o.chips); i++) {
+    s += '<rect x="' + hidn(18 + i * 82 + r() * 30) + '" y="' + y0 + '" width="' + hidn(5 + r() * 9) + '" height="1.6" fill="#141c2e" opacity="0.55"/>';
+  }
+  if (o.pool) {
+    s += '<ellipse cx="' + o.pool[0] + '" cy="' + o.pool[1] + '" rx="' + o.pool[2] + '" ry="' + o.pool[3] + '" fill="#9fd4e4" opacity="0.04">'
+      + hidAnim('opacity', '0.025;0.06;0.025', o.poolDur || '7.4s') + '</ellipse>';
+  }
+  return s;
+}
+
+// LOOSE SHEETS on the desk: two sheets a little out of square, plain ruled
+// lines only (never anything that could be read), and a paper clip.
+function hdxSheets(x, y, rot, k, o) {
+  o = o || {};
+  var s = '<rect x="-27" y="-18" width="58" height="42" fill="#05080f" opacity="0.25"/>'
+    + '<rect x="-33" y="-17" width="58" height="40" fill="#525a6d" transform="rotate(-5)"/>'
+    + '<rect x="-30" y="-21" width="58" height="40" fill="#6c7488"/>'
+    + '<rect x="-30" y="-21" width="58" height="1.2" fill="#8c94a8" opacity="0.6"/>';
+  for (var i = 0; i < 5; i++) {
+    s += '<line x1="-24" y1="' + (-13 + i * 6) + '" x2="' + (i === 4 ? 2 : 22 - (i * 5) % 9) + '" y2="' + (-13 + i * 6) + '" stroke="#4a5568" stroke-width="0.7" opacity="0.55"/>';
+  }
+  s += '<path d="M20,-24 v9 q0,2.4 -2.4,2.4 q-2.4,0 -2.4,-2.4 v-7" fill="none" stroke="#8c94a8" stroke-width="0.8" opacity="0.8"/>';
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + k + ')">' + s + '</g>';
+}
+
+// THE BACK OF THE DESK in a close shot: the radio set, the tape deck and the
+// mug standing against the wall, a step darker than what lies under the hand
+// (one soft veil of the room's ink over the lot, so they stay behind).
+//   o.radio / o.deck / o.mug / o.boxes: [x, baseY, k] or absent
+function hdxDeskBack(o) {
+  var s = '';
+  if (o.boxes) s += hdxBoxes(o.boxes[0], o.boxes[1], o.boxes[2], { low: o.boxes[3] });
+  if (o.radio) s += hdxRadio(o.radio[0], o.radio[1], o.radio[2]);
+  if (o.deck) s += hdxDeck(o.deck[0], o.deck[1], o.deck[2]);
+  if (o.mug) s += hdxMug(o.mug[0], o.mug[1], o.mug[2]);
+  return '<g opacity="' + (o.a || 0.86) + '">' + s + '</g>';
+}
+
+// ---- THE TOWN SQUARE AT NIGHT (hidden_0, hidden_10), inside hidSquare -------
+// Stars and thin cloud behind the roofs.
+function hdxSqSky() {
+  var r = hdxRnd(23), s = '', durs = ['4.3s', '6.7s', '5.2s', '7.9s', '3.6s'];
+  for (var i = 0; i < 26; i++) {
+    var x = hidn(6 + r() * 488), y = hidn(4 + r() * 78), big = i % 5 === 0;
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + (big ? 1.1 : 0.7) + '" fill="#c9cfd6" opacity="' + (big ? 0.7 : 0.45) + '">'
+      + (big ? hidAnim('opacity', '0.75;0.3;0.75', durs[(i / 5) % 5], { begin: '-' + i * 0.3 + 's' }) : '') + '</circle>';
+  }
+  s += '<g>' + hdxT('translate', '0,0;14,0;0,0', '9s')
+    + '<path d="M40,40 Q110,30 190,38 Q240,42 280,36 L280,41 Q230,48 180,44 Q100,38 40,45 Z" fill="#8a9db3" opacity="0.09"/>'
+    + '<path d="M300,58 Q360,50 430,56 Q470,58 500,54 L500,60 Q460,64 420,62 Q350,58 300,63 Z" fill="#8a9db3" opacity="0.07"/></g>'
+    + '<path d="M0,22 Q60,16 130,22 L130,26 Q60,22 0,27 Z" fill="#8a9db3" opacity="0.06"/>';
+  return s;
+}
+// The far row: its windows and two chimneys.
+function hdxSqFar() {
+  // only the part of the far row that shows between and beside the nearer houses
+  var s = '', w = [[310, 106], [402, 102], [424, 102], [452, 114], [478, 114], [402, 138], [424, 138], [478, 150]];
+  w.forEach(function (p) {
+    s += '<rect x="' + p[0] + '" y="' + p[1] + '" width="8" height="11" fill="#3d5a75" opacity="0.3"/>'
+      + '<rect x="' + (p[0] - 1) + '" y="' + (p[1] + 11) + '" width="10" height="1.2" fill="#8a9db3" opacity="0.22"/>';
+  });
+  s += '<rect x="404" y="70" width="7" height="12" fill="#8a9db3" opacity="0.36"/><rect x="402.5" y="68" width="10" height="3" fill="#8a9db3" opacity="0.4"/>';
+  return s;
+}
+// The town proper, in town_0's own coordinates (the same 1.5 enlargement):
+// glazing bars and sills, door panels, tile courses, string courses, a
+// downpipe, a blank hanging board, a finial.
+function hdxSqTown() {
+  var s = '<g transform="translate(250 182) scale(1.5) translate(-250 -182)">';
+  // (this group is enlarged about the fountain, so only x 84 to 416 and y from
+  // 61 down are in frame; everything below is placed inside that)
+  var wins = [[84, 130, 14, 16], [84, 158, 14, 16], [128, 120, 14, 18], [148, 120, 14, 18],
+    [178, 128, 9, 12], [191, 128, 9, 12], [302, 132, 11, 14], [322, 132, 11, 14]];
+  wins.forEach(function (w) {
+    s += '<path d="M' + (w[0] + w[2] / 2) + ',' + w[1] + ' v' + w[3] + ' M' + w[0] + ',' + (w[1] + w[3] * 0.45) + ' h' + w[2] + '" fill="none" stroke="#4a5468" stroke-width="1"/>'
+      + '<rect x="' + (w[0] - 1) + '" y="' + (w[1] + w[3]) + '" width="' + (w[2] + 2) + '" height="1.6" fill="#8a9db3" opacity="0.6"/>'
+      + '<rect x="' + (w[0] - 1) + '" y="' + (w[1] - 1.8) + '" width="' + (w[2] + 2) + '" height="1.2" fill="#56687e" opacity="0.55"/>';
+  });
+  // a few courses of brick showing where the wash has worn
+  [[88, 177.6], [102, 138], [103, 163], [102, 176], [86, 124], [103, 124], [124, 84], [155, 76], [150, 177], [124, 143], [156, 142], [184, 145.4], [175, 122], [195, 121],
+    [299, 152], [329, 162], [300, 173], [329, 175], [316, 124], [298, 126], [328, 150], [298, 163]].forEach(function (b) {
+    s += '<path d="M' + b[0] + ',' + b[1] + ' h6 M' + (b[0] + 3) + ',' + (b[1] + 2.4) + ' h6" fill="none" stroke="#4a5468" stroke-width="0.7" opacity="0.6"/>';
+  });
+  // doors: two panels and a knob each
+  [[180, 152, 18, 30], [310, 156, 16, 26]].forEach(function (d) {
+    s += '<rect x="' + (d[0] + 2.5) + '" y="' + (d[1] + 3) + '" width="' + (d[2] - 5) + '" height="' + hidn(d[3] * 0.38) + '" fill="none" stroke="#3a4250" stroke-width="0.8" opacity="0.7"/>'
+      + '<rect x="' + (d[0] + 2.5) + '" y="' + hidn(d[1] + d[3] * 0.52) + '" width="' + (d[2] - 5) + '" height="' + hidn(d[3] * 0.38) + '" fill="none" stroke="#3a4250" stroke-width="0.8" opacity="0.7"/>'
+      + '<circle cx="' + (d[0] + d[2] - 3) + '" cy="' + hidn(d[1] + d[3] * 0.5) + '" r="0.9" fill="#c9cfd6" opacity="0.7"/>'
+      + '<rect x="' + (d[0] - 2) + '" y="' + (d[1] + d[3] - 2) + '" width="' + (d[2] + 4) + '" height="2" fill="#8a9db3" opacity="0.5"/>';
+  });
+  // tile courses on the roofs, string courses on the tower and the gable
+  s += '<path d="M176,110 L200,110 M181,104 L195,104" fill="none" stroke="#4a5468" stroke-width="0.8" opacity="0.8"/>'
+    + '<path d="M297,114 L339,114 M302,108 L334,108" fill="none" stroke="#4a5468" stroke-width="0.8" opacity="0.8"/>'
+    + '<path d="M128,66 L160,66 M131,62.4 L157,62.4" fill="none" stroke="#3a4250" stroke-width="0.8" opacity="0.8"/>'
+    + '<path d="M184,104 v6 M190,104 v6 M196,110 v5 M180,110 v5 M188,110 v5" fill="none" stroke="#4a5468" stroke-width="0.6" opacity="0.6"/>'
+    + '<path d="M304,108 v6 M314,108 v6 M324,108 v6 M332,108 v6 M300,114 v5 M310,114 v5 M320,114 v5 M330,114 v5 M338,114 v5" fill="none" stroke="#4a5468" stroke-width="0.6" opacity="0.6"/>'
+    + '<path d="M134,66 v-3.6 M142,66 v-3.6 M150,66 v-3.6 M156,66 v-3.6" fill="none" stroke="#3a4250" stroke-width="0.6" opacity="0.7"/>'
+    + '<path d="M122,112 L166,112" fill="none" stroke="#56687e" stroke-width="1.2"/>'
+    + '<path d="M122,146 L166,146" fill="none" stroke="#56687e" stroke-width="1.2"/>'
+    + '<path d="M83,150 L113,150" fill="none" stroke="#56687e" stroke-width="1" opacity="0.8"/>'
+    // a downpipe and its shoe
+    + '<path d="M169,116 L169,178 l3,3" fill="none" stroke="#4a5266" stroke-width="1.6"/>'
+    + '<rect x="167.6" y="140" width="2.8" height="1.6" fill="#3e4454"/>'
+    // a blank hanging board on its bracket
+    + '<path d="M204,140 h9" fill="none" stroke="#3e4454" stroke-width="1"/>'
+    + '<rect x="205.5" y="141" width="7" height="6" fill="#5a6276" stroke="#3e4454" stroke-width="0.5"/>'
+    // a chimney on the hipped roof
+    + '<rect x="328" y="94" width="6" height="9" fill="#5a6276"/><rect x="327" y="92.6" width="8" height="2" fill="#6a7286"/>'
+    // the twelve, three, six and nine on the clock face, as ticks
+    + '<path d="M144,83.5 v2.4 M144,102.1 v2.4 M133.5,94 h2.4 M152.1,94 h2.4" fill="none" stroke="#3a4250" stroke-width="1" stroke-linecap="round"/>';
+  return s + '</g>';
+}
+// The paving: damp, a drain, two shallow puddles holding the sky, wet joints
+// catching it, and last year's leaves, two of them stirring.
+function hdxSqPaving() {
+  var s = '<path d="M0,184.6 L500,184.6 L500,186 L0,186 Z" fill="#4a3a20" opacity="0.4"/>'
+    + '<ellipse cx="392" cy="228" rx="64" ry="9" fill="#8a9db3" opacity="0.1">' + hidAnim('opacity', '0.07;0.13;0.07', '7.7s') + '</ellipse>'
+    + '<ellipse cx="60" cy="204" rx="40" ry="5" fill="#8a9db3" opacity="0.08"/>'
+    + '<ellipse cx="352" cy="244" rx="26" ry="4.4" fill="#28384c" opacity="0.5"/>'
+    + '<path d="M330,243 Q352,239.6 374,243" fill="none" stroke="#c9cfd6" stroke-width="0.8" opacity="0.4">' + hidAnim('opacity', '0.25;0.5;0.25', '5.3s') + '</path>'
+    + '<ellipse cx="448" cy="210" rx="17" ry="2.8" fill="#28384c" opacity="0.5"/>'
+    + '<path d="M434,209.4 Q448,207.4 462,209.4" fill="none" stroke="#c9cfd6" stroke-width="0.7" opacity="0.4"/>'
+    // the drain
+    + '<rect x="286" y="232" width="24" height="10" rx="1" fill="#3e4454"/>'
+    + '<path d="M290,233.5 v7 M294,233.5 v7 M298,233.5 v7 M302,233.5 v7 M306,233.5 v7" fill="none" stroke="#0a0806" stroke-width="1.3" opacity="0.7"/>'
+    + '<rect x="286" y="232" width="24" height="1.2" fill="#8a9db3" opacity="0.5"/>';
+  [[22, 228, 20], [196, 250, 26], [408, 198, 15], [470, 240, 22], [236, 222, 18], [120, 196, 13], [196, 214, 12], [330, 196, 12], [16, 216, 14], [252, 216, 10], [486, 206, 10], [344, 222, 12], [150, 254, 16], [380, 250, 14], [430, 222, 12], [40, 238, 12]].forEach(function (j) {
+    s += '<line x1="' + j[0] + '" y1="' + j[1] + '" x2="' + (j[0] + j[2]) + '" y2="' + j[1] + '" stroke="#c9cfd6" stroke-width="0.7" opacity="0.26"/>';
+  });
+  // cracked setts and grit
+  s += '<path d="M20,236 l6,3 l3,-1 l5,4" fill="none" stroke="#0a0806" stroke-width="0.7" opacity="0.4"/>'
+    + '<path d="M262,226 l5,2 l2,4 l5,1" fill="none" stroke="#0a0806" stroke-width="0.7" opacity="0.4"/>'
+    + '<path d="M484,222 l-6,3 l-2,5" fill="none" stroke="#0a0806" stroke-width="0.7" opacity="0.4"/>'
+    + '<path d="M232,254 l6,-3 l4,1 l5,-2" fill="none" stroke="#0a0806" stroke-width="0.7" opacity="0.4"/>';
+  [[14, 246], [204, 222], [336, 212], [420, 238], [268, 250], [486, 252], [110, 254], [300, 252], [400, 216], [46, 196]].forEach(function (p) {
+    s += '<ellipse cx="' + p[0] + '" cy="' + p[1] + '" rx="1.5" ry="0.8" fill="#56687e" opacity="0.5"/>';
+  });
+  [[212, 236, 20], [440, 252, -30], [30, 250, 50], [366, 206, -12], [324, 226, 35]].forEach(function (l, i) {
+    var leaf = '<path d="M-3.4,0 Q0,-2.6 3.4,0 Q0,2.6 -3.4,0 Z" fill="' + (i % 2 ? '#4a3a20' : '#7d6a54') + '" transform="rotate(' + l[2] + ')"/>';
+    s += '<g transform="translate(' + l[0] + ' ' + l[1] + ')">' + (i < 2 ? '<g>' + hdxT('translate', '0,0;' + (i ? -7 : 9) + ',' + (i ? 1 : -1.6) + ';0,0', i ? '8.4s' : '6.4s', null, HID_EASE_OUT) + leaf + '</g>' : leaf) + '</g>';
+  });
+  return s;
+}
+// The street furniture: the lamps' glazing bars, arms and finials, a bench
+// against the far wall, a tub of clipped box by each door.
+function hdxSqStreet() {
+  var s = '';
+  [120, 380].forEach(function (x) {
+    s += '<path d="M' + (x - 7) + ',137 L' + x + ',131 L' + (x + 7) + ',137 Z" fill="#3e4454"/>'
+      + '<circle cx="' + x + '" cy="130" r="1.4" fill="#4a5266"/>'
+      + '<path d="M' + x + ',139 v10 M' + (x - 5) + ',144 h10" fill="none" stroke="#3e4454" stroke-width="0.9"/>'
+      + '<path d="M' + (x - 6) + ',154 h12" fill="none" stroke="#4a5266" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<rect x="' + (x - 2.6) + '" y="164" width="5.2" height="2" fill="#3e4454"/>';
+  });
+  // the bench
+  s += '<ellipse cx="434" cy="184.6" rx="27" ry="2.2" fill="#0a0806" opacity="0.3"/>'
+    + '<rect x="411" y="168" width="46" height="3" rx="1" fill="#4a3a20"/><rect x="411" y="172.6" width="46" height="3" rx="1" fill="#4a3a20"/>'
+    + '<rect x="409" y="177" width="50" height="3.2" rx="1" fill="#6a5a48"/><rect x="409" y="177" width="50" height="1" fill="#8a7a63" opacity="0.7"/>'
+    + '<rect x="412" y="166" width="2.6" height="18" fill="#3e4454"/><rect x="453.4" y="166" width="2.6" height="18" fill="#3e4454"/>';
+  // tubs of box
+  [[140, 183], [336, 183]].forEach(function (p) {
+    s += '<ellipse cx="' + p[0] + '" cy="' + (p[1] + 0.6) + '" rx="9" ry="1.6" fill="#0a0806" opacity="0.3"/>'
+      + '<path d="M' + (p[0] - 6) + ',' + (p[1] - 9) + ' h12 l-1.6,9 h-8.8 Z" fill="#4a3a20"/>'
+      + '<rect x="' + (p[0] - 6.6) + '" y="' + (p[1] - 10) + '" width="13.2" height="2" fill="#6a5a48"/>'
+      + '<circle cx="' + p[0] + '" cy="' + (p[1] - 16) + '" r="7" fill="#3a4250"/>'
+      + '<path d="M' + (p[0] - 6) + ',' + (p[1] - 19) + ' A7,7 0 0 1 ' + p[0] + ',' + (p[1] - 23) + '" fill="none" stroke="#56687e" stroke-width="1.2" stroke-linecap="round" opacity="0.8"/>';
+  });
+  return s;
+}
+// IN FRONT, after the night veil, in night values: two stone bollards and the
+// chain slung between them at the near edge of the square, standing on the
+// setts with their shadows. o.motes: dust rising in the green light from the
+// open hatch (hidden_0 only).
+function hdxSqFront(o) {
+  o = o || {};
+  var s = '<path d="M394,239 Q431,262 470,241" fill="none" stroke="#0a0806" stroke-width="2.2" opacity="0.3"/>';
+  [[392, 254, 1], [470, 257, 1.06]].forEach(function (b) {
+    s += hdxAt(b[0], b[1], b[2],
+      '<ellipse cx="3" cy="0.6" rx="12" ry="2.6" fill="#05080f" opacity="0.45"/>'
+      + '<path d="M-6,0 L-5,-24 Q0,-31 5,-24 L6,0 Z" fill="#263443"/>'
+      + '<path d="M1.6,-27.4 Q4,-26.4 5,-24 L6,0 L2.4,0 Z" fill="#182630" opacity="0.8"/>'
+      + '<path d="M-4.6,-22 L-5.4,-3" fill="none" stroke="#485765" stroke-width="1.1" stroke-linecap="round"/>'
+      + '<rect x="-6.6" y="-19" width="13.2" height="2.4" rx="1" fill="#34414c"/>'
+      + '<rect x="-7" y="-2.4" width="14" height="2.4" rx="0.8" fill="#34414c"/>');
+  });
+  s += '<path d="M397,236 Q431,256 465,238" fill="none" stroke="#485765" stroke-width="1.5" stroke-dasharray="2.6 1.6" stroke-linecap="round"/>';
+  if (o.motes) s += hdxMotes(o.motes, { fill: '#64D9A0', op: 0.3 });
+  return s;
+}
+
+// ---- ONE-SCENE DRESSING ------------------------------------------------------
+// hidden_7, the drawer: its runners in the dark either side, the joints at
+// its corners, a paper liner on its floor, the small things that end up in a
+// drawer (a rubber band, two paper clips, a pencil sharpener, a folded slip
+// with ruled lines, a button), and grain on the table top and the front.
+function hdxDrawerOuter() {
+  var s = '', r = hdxRnd(9), i;
+  // the desk carcass and the runner each side, in the dark under the top
+  [[0, 48], [452, 48]].forEach(function (g, gi) {
+    var x = g[0];
+    s += '<rect x="' + x + '" y="54" width="48" height="206" fill="#05080f" opacity="0.32"/>'
+      + '<rect x="' + (gi ? x + 4 : x + 30) + '" y="54" width="14" height="206" fill="#22303f"/>'
+      + '<rect x="' + (gi ? x + 4 : x + 30) + '" y="54" width="1.4" height="206" fill="#66748f" opacity="0.35"/>'
+      + '<rect x="' + (gi ? x + 22 : x + 10) + '" y="54" width="16" height="206" fill="#1b2534" opacity="0.7"/>';
+    [78, 132, 186, 238].forEach(function (y) {
+      s += '<circle cx="' + (gi ? x + 11 : x + 37) + '" cy="' + y + '" r="1.5" fill="#66748f" opacity="0.6"/>';
+    });
+  });
+  // grain and a tea ring on the table top above
+  for (i = 0; i < 12; i++) {
+    var x0 = r() * 440, y = 8 + r() * 36;
+    if (y > 16 && y < 32) y += 15;
+    y = hidn(y);
+    s += '<line x1="' + hidn(x0) + '" y1="' + y + '" x2="' + hidn(x0 + 30 + r() * 60) + '" y2="' + y + '" stroke="' + (i % 3 ? '#22303f' : '#66748f') + '" stroke-width="0.7" opacity="' + (i % 3 ? 0.5 : 0.3) + '"/>';
+  }
+  s += '<circle cx="452" cy="26" r="9" fill="none" stroke="#22303f" stroke-width="1.5" opacity="0.5"/>'
+    + '<path d="M445,20 A9,9 0 0 1 457,18.4" fill="none" stroke="#66748f" stroke-width="0.6" opacity="0.4"/>'
+    + '<ellipse cx="60" cy="30" rx="1.4" ry="0.9" fill="#66748f" opacity="0.5"/><ellipse cx="66" cy="34" rx="1.2" ry="0.8" fill="#66748f" opacity="0.5"/>'
+    + '<ellipse cx="71" cy="29" rx="1.2" ry="0.8" fill="#66748f" opacity="0.45"/>'
+    + '<circle cx="236" cy="34" r="7" fill="none" stroke="#22303f" stroke-width="1.3" opacity="0.4"/>'
+    + '<line x1="270" y1="12" x2="282" y2="8" stroke="#66748f" stroke-width="0.5" opacity="0.4"/><line x1="20" y1="42" x2="30" y2="38" stroke="#66748f" stroke-width="0.5" opacity="0.4"/>';
+  return s;
+}
+function hdxDrawerFloor() {
+  var s = '', r = hdxRnd(31), i;
+  // the paper liner, a little short of the sides, its fold lines and a curled corner
+  s += '<rect x="64" y="68" width="372" height="146" fill="#7d8b96" opacity="0.07"/>'
+    + '<path d="M64,68 H436 V214 H64 Z" fill="none" stroke="#1b2534" stroke-width="0.8" opacity="0.5"/>'
+    + '<line x1="250" y1="68" x2="250" y2="214" stroke="#1b2534" stroke-width="0.7" opacity="0.35"/>'
+    + '<line x1="64" y1="141" x2="436" y2="141" stroke="#1b2534" stroke-width="0.7" opacity="0.3"/>'
+    + '<path d="M436,214 L422,214 L436,202 Z" fill="#7d8b96" opacity="0.4"/>';
+  // the drawer floor's grain under the liner
+  for (i = 0; i < 24; i++) {
+    var x0 = 60 + r() * 330, y = hidn(66 + r() * 150);
+    s += '<line x1="' + hidn(x0) + '" y1="' + y + '" x2="' + hidn(x0 + 20 + r() * 44) + '" y2="' + y + '" stroke="' + (i % 3 ? '#2b3730' : '#7d8b96') + '" stroke-width="0.7" opacity="' + (i % 3 ? 0.55 : 0.22) + '"/>';
+  }
+  // the corner joints of the drawer box
+  [[48, 54, 1, 1], [452, 54, -1, 1], [48, 226, 1, -1], [452, 226, -1, -1]].forEach(function (c) {
+    s += '<path d="M' + c[0] + ',' + (c[1] + c[3] * 9) + ' h' + (c[2] * 9) + ' M' + (c[0] + c[2] * 9) + ',' + c[1] + ' v' + (c[3] * 9) + '" fill="none" stroke="#0e1726" stroke-width="1" opacity="0.7"/>'
+      + '<circle cx="' + (c[0] + c[2] * 4.6) + '" cy="' + (c[1] + c[3] * 4.6) + '" r="1.3" fill="#7d8b96" opacity="0.5"/>';
+  });
+  // dust in the back corners
+  for (i = 0; i < 14; i++) {
+    s += '<circle cx="' + hidn(62 + r() * 376) + '" cy="' + hidn(66 + r() * 14) + '" r="' + hidn(0.6 + r() * 0.6) + '" fill="#7d8b96" opacity="0.35"/>';
+  }
+  return s;
+}
+function hdxDrawerBits() {
+  var s = '';
+  // a rubber band
+  s += '<ellipse cx="258" cy="150" rx="13" ry="7" fill="none" stroke="#1e2820" stroke-width="2.6" opacity="0.4" transform="rotate(-14 258 150)"/>'
+    + '<ellipse cx="258" cy="148.6" rx="13" ry="7" fill="none" stroke="#93815a" stroke-width="1.5" transform="rotate(-14 258 148.6)"/>'
+    // two paper clips
+    + '<path d="M404,150 v13 q0,3.4 -3.4,3.4 q-3.4,0 -3.4,-3.4 v-10 q0,-2 2,-2 q2,0 2,2 v8" fill="none" stroke="#a0abb9" stroke-width="1.1" stroke-linecap="round" transform="rotate(24 400 158)"/>'
+    + '<path d="M424,168 v13 q0,3.4 -3.4,3.4 q-3.4,0 -3.4,-3.4 v-10 q0,-2 2,-2 q2,0 2,2 v8" fill="none" stroke="#a0abb9" stroke-width="1.1" stroke-linecap="round" transform="rotate(-48 420 176)"/>'
+    // a pencil sharpener
+    + '<ellipse cx="380" cy="204" rx="13" ry="3" fill="#1e2820" opacity="0.5"/>'
+    + '<path d="M369,190 h20 l3,5 v7 h-26 v-7 Z" fill="#8d97a4"/><path d="M386,190 h3 l3,5 v7 h-6 Z" fill="#4f5966" opacity="0.6"/>'
+    + '<rect x="369" y="190" width="20" height="1.4" fill="#dde5ee" opacity="0.6"/><circle cx="377" cy="196.6" r="2.4" fill="#1b2534"/>'
+    // a matchbox: the box the cloth is for
+    + '<g transform="translate(420,198) rotate(12)"><rect x="-12" y="-6" width="28" height="16" fill="#1e2820" opacity="0.45"/>'
+    + '<rect x="-14" y="-8" width="28" height="16" rx="1" fill="#7a6a44"/><rect x="-14" y="-8" width="28" height="1.6" fill="#a08a5c" opacity="0.7"/>'
+    + '<rect x="-14" y="4.6" width="28" height="3.4" fill="#4a4436"/><rect x="-9" y="-4" width="18" height="6" fill="#93815a" opacity="0.6"/></g>'
+    // a folded slip, plain ruled lines
+    + '<g transform="translate(238,200) rotate(-7)"><rect x="-21" y="-11" width="46" height="26" fill="#1e2820" opacity="0.4"/>'
+    + '<rect x="-24" y="-14" width="46" height="26" fill="#b0b9c5"/><rect x="-24" y="-14" width="46" height="1.4" fill="#dde5ee" opacity="0.7"/>'
+    + '<line x1="-1" y1="-14" x2="-1" y2="12" stroke="#8d97a4" stroke-width="0.8"/>'
+    + '<line x1="-19" y1="-7" x2="-6" y2="-7" stroke="#5c6b7a" stroke-width="0.7" opacity="0.6"/><line x1="-19" y1="-2" x2="-5" y2="-2" stroke="#5c6b7a" stroke-width="0.7" opacity="0.6"/>'
+    + '<line x1="-19" y1="3" x2="-9" y2="3" stroke="#5c6b7a" stroke-width="0.7" opacity="0.6"/><line x1="4" y1="-7" x2="17" y2="-7" stroke="#5c6b7a" stroke-width="0.7" opacity="0.6"/>'
+    + '<line x1="4" y1="-2" x2="14" y2="-2" stroke="#5c6b7a" stroke-width="0.7" opacity="0.6"/></g>'
+    // a button
+    + '<ellipse cx="306" cy="88" rx="6" ry="2" fill="#1e2820" opacity="0.5"/><circle cx="305" cy="85" r="5" fill="#5c6b7a"/>'
+    + '<circle cx="305" cy="85" r="5" fill="none" stroke="#78889a" stroke-width="0.8"/><circle cx="305" cy="85" r="3.1" fill="none" stroke="#78889a" stroke-width="0.4" opacity="0.6"/><circle cx="303.9" cy="83.9" r="0.7" fill="#1b2534"/><circle cx="306.1" cy="83.9" r="0.7" fill="#1b2534"/><circle cx="303.9" cy="86.1" r="0.7" fill="#1b2534"/><circle cx="306.1" cy="86.1" r="0.7" fill="#1b2534"/>'
+    // seed that got away from the tin, and grain on the drawer front
+    + '<ellipse cx="246" cy="131" rx="2.8" ry="1.9" fill="#c9a961" opacity="0.7" transform="rotate(30 246 131)"/><ellipse cx="266" cy="178" rx="2.8" ry="1.9" fill="#c9a961" opacity="0.65" transform="rotate(-20 266 178)"/>'
+    + '<ellipse cx="78" cy="96" rx="2.6" ry="1.8" fill="#c9a961" opacity="0.6" transform="rotate(50 78 96)"/><ellipse cx="342" cy="140" rx="2.6" ry="1.8" fill="#c9a961" opacity="0.55" transform="rotate(8 342 140)"/>';
+  [[60, 234, 70], [150, 248, 50], [300, 233, 90], [330, 250, 60], [410, 240, 40], [70, 251, 44], [140, 232, 56], [398, 251, 46], [52, 243, 30], [300, 246, 22]].forEach(function (g, i) {
+    s += '<line x1="' + g[0] + '" y1="' + g[1] + '" x2="' + (g[0] + g[2]) + '" y2="' + g[1] + '" stroke="' + (i % 2 ? '#22303f' : '#7686a3') + '" stroke-width="0.7" opacity="' + (i % 2 ? 0.5 : 0.3) + '"/>';
+  });
+  s += '<circle cx="204" cy="242" r="1.8" fill="#22303f"/><circle cx="296" cy="242" r="1.8" fill="#22303f"/>'
+    + '<rect x="214" y="238" width="72" height="1.4" rx="0.7" fill="#7686a3" opacity="0.4"/>'
+    // the glints that say metal: they breathe with the room light
+    + '<path d="M97,118 L102,166" fill="none" stroke="#e0c07a" stroke-width="1.3" stroke-linecap="round" opacity="0.3">' + hidAnim('opacity', '0.16;0.42;0.16', '6.1s') + '</path>'
+    + '<path d="M284,196 Q316,205 348,196" fill="none" stroke="#dde5ee" stroke-width="1" stroke-linecap="round" opacity="0.3">' + hidAnim('opacity', '0.4;0.14;0.4', '7.4s') + '</path>';
+  return s;
+}
+
+// hidden_8, the plank: its grain, two knots, the nail heads and their rust
+// runs, saw marks on the edge, chips, and dust lying on the top.
+function hdxPlank() {
+  var s = '', r = hdxRnd(17), i;
+  for (i = 0; i < 16; i++) {
+    var x0 = r() * 460, y = hidn(228 + r() * 22), w = 24 + r() * 70;
+    s += '<path d="M' + hidn(x0) + ',' + y + ' q' + hidn(w / 2) + ',' + hidn(r() * 2 - 1) + ' ' + hidn(w) + ',0" fill="none" stroke="' + (i % 3 ? '#3a2b1d' : '#8c7050') + '" stroke-width="0.8" opacity="' + (i % 3 ? 0.6 : 0.35) + '"/>';
+  }
+  [[150, 239], [388, 243]].forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="8" ry="3.4" fill="none" stroke="#3a2b1d" stroke-width="0.9" opacity="0.7"/>'
+      + '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="3.2" ry="1.5" fill="#2a1f16" opacity="0.8"/>';
+  });
+  [40, 460].forEach(function (x) {
+    s += '<path d="M' + x + ',240 q0.8,5 -0.4,9" fill="none" stroke="#2a1f16" stroke-width="1.2" opacity="0.45"/>'
+      + '<circle cx="' + (x - 0.6) + '" cy="237.4" r="0.7" fill="#8c7050" opacity="0.7"/>';
+  });
+  s += '<circle cx="250" cy="238" r="2" fill="#2a1f16"/><circle cx="249.4" cy="237.4" r="0.7" fill="#8c7050" opacity="0.7"/>';
+  for (i = 0; i < 9; i++) {
+    s += '<line x1="' + (30 + i * 52) + '" y1="220.6" x2="' + (33 + i * 52) + '" y2="225.4" stroke="#4a3826" stroke-width="0.8" opacity="0.55"/>';
+  }
+  [[96, 8], [204, 5], [322, 9], [432, 6]].forEach(function (c) {
+    s += '<path d="M' + c[0] + ',219 h' + c[1] + ' l-2,2.4 h-' + (c[1] - 3) + ' Z" fill="#2a1f16" opacity="0.6"/>';
+  });
+  for (i = 0; i < 10; i++) {
+    s += '<circle cx="' + hidn(20 + r() * 460) + '" cy="' + hidn(217.6 + r() * 1.2) + '" r="' + hidn(0.6 + r() * 0.5) + '" fill="#cfe0ec" opacity="0.3"/>';
+  }
+  s += '<rect x="0" y="226" width="500" height="1.2" fill="#2a1f16" opacity="0.5"/>';
+  return s;
+}
+
+// THE BEZEL of a big screen seen close: its screws and its standby light.
+function hdxBezel(x, y, w, h) {
+  var s = '';
+  [x + 2, x + w / 2, x + w - 2].forEach(function (cx) {
+    s += '<circle cx="' + cx + '" cy="' + (y + 2) + '" r="1.2" fill="#5d6b85" opacity="0.8"/>'
+      + '<circle cx="' + cx + '" cy="' + (y + h - 2) + '" r="1.2" fill="#5d6b85" opacity="0.8"/>';
+  });
+  s += '<line x1="' + (x + 8) + '" y1="' + (y + 0.6) + '" x2="' + (x + w - 8) + '" y2="' + (y + 0.6) + '" stroke="#8c94a8" stroke-width="0.6" opacity="0.4"/>'
+    + '<circle cx="' + (x + w - 14) + '" cy="' + (y + h - 2) + '" r="1" fill="#64D9A0" opacity="0.7">' + hidAnim('opacity', '0.35;0.9;0.35', '4.4s') + '</circle>';
+  return s;
+}
+// A JUNCTION BOX on the wall under the big screen: two knobs and a light.
+function hdxJBox(x, y) {
+  return '<rect x="' + x + '" y="' + y + '" width="30" height="17" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="0.7"/>'
+    + '<circle cx="' + (x + 7) + '" cy="' + (y + 9) + '" r="3" fill="#46536b"/><path d="M' + (x + 7) + ',' + (y + 9) + ' l1.8,-1.8" stroke="#8c94a8" stroke-width="0.7" stroke-linecap="round"/>'
+    + '<rect x="' + (x + 13) + '" y="' + (y + 10.4) + '" width="3" height="4" rx="0.6" fill="#46536b"/><rect x="' + (x + 17.4) + '" y="' + (y + 10.4) + '" width="3" height="4" rx="0.6" fill="#46536b"/><rect x="' + (x + 21.8) + '" y="' + (y + 10.4) + '" width="3" height="4" rx="0.6" fill="#46536b"/>'
+    + '<circle cx="' + (x + 25.6) + '" cy="' + (y + 5) + '" r="1" fill="#5fa0b8" opacity="0.6">' + hidAnim('opacity', '0.3;0.9;0.3;0.3', '6.5s') + '</circle>';
+}
+// SMALL THINGS on the desk: ['clip' | 'eraser' | 'sharp', x, y, rot].
+function hdxBits(list) {
+  var s = '';
+  list.forEach(function (b) {
+    var g = '';
+    if (b[0] === 'clip') {
+      g = '<path d="M0,-6 v9 q0,2.6 -2.6,2.6 q-2.6,0 -2.6,-2.6 v-8 q0,-1.6 1.6,-1.6 q1.6,0 1.6,1.6 v6" fill="none" stroke="#8c94a8" stroke-width="0.9" stroke-linecap="round" opacity="0.85"/>';
+    } else if (b[0] === 'eraser') {
+      g = '<rect x="-6" y="-2" width="15" height="6.4" rx="1" fill="#05080f" opacity="0.3"/>'
+        + '<rect x="-7" y="-3.4" width="15" height="6.4" rx="1.2" fill="#8c94a8"/><rect x="-7" y="-3.4" width="5.4" height="6.4" rx="1.2" fill="#525f79"/>';
+    } else {
+      g = '<ellipse cx="1" cy="5.4" rx="9" ry="2" fill="#05080f" opacity="0.35"/>'
+        + '<path d="M-7,-4 h11 l3,3 v5 h-14 Z" fill="#6c7488"/><path d="M2,-4 h2 l3,3 v5 h-5 Z" fill="#3d4a60" opacity="0.7"/>'
+        + '<circle cx="-2.4" cy="0.4" r="1.7" fill="#1e2637"/>';
+    }
+    s += '<g transform="translate(' + b[1] + ' ' + b[2] + ') rotate(' + (b[3] || 0) + ')">' + g + '</g>';
+  });
+  return s;
+}
+// hidden_3: silt banked either side of the hull, and the stones in it.
+function hdxSilt() {
+  var s = '<path d="M34,208 L34,197 Q58,190 84,197 Q100,202 114,208 Z" fill="#0b1a22" opacity="0.85"/>'
+    + '<path d="M392,208 Q420,195 444,199 Q456,201 466,195 L466,208 Z" fill="#0b1a22" opacity="0.85"/>';
+  [[52, 198, 9, 5], [80, 202, 6, 3.4], [428, 200, 8, 4.6], [455, 203, 6, 3.2]].forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="' + k[2] + '" ry="' + k[3] + '" fill="#08121a" opacity="0.9"/>'
+      + '<path d="M' + hidn(k[0] - k[2] * 0.7) + ',' + hidn(k[1] - k[3] * 0.5) + ' Q' + k[0] + ',' + hidn(k[1] - k[3] * 1.2) + ' ' + hidn(k[0] + k[2] * 0.5) + ',' + hidn(k[1] - k[3] * 0.7) + '" fill="none" stroke="#1d3f49" stroke-width="0.9" opacity="0.6"/>';
+  });
+  return s;
 }
 
 // ---------------------------------------------------------------------------
@@ -1438,7 +2138,7 @@ STORY_SCENES['hidden_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <path d="M71 214H171" stroke="#566571" stroke-width="2"/>
 <path d="M64 244H178" stroke="#64796c" stroke-width="1.4" opacity=".7"/>
 <path d="M83 213V217 M158 213V217" stroke="#65727a" stroke-width="3"/>
-</svg>`;
+` + hdxG('sq-front', hdxSqFront({ motes: [[100, 212, 0.9], [124, 204, 1], [142, 216, 0.8], [112, 194, 0.8], [152, 198, 0.9], [90, 200, 0.7]] })) + `</svg>`;
 
 // Scene 1: The listening post, establishing. Canon from behind, one big screen
 // of grey-green water with the wreck lamp in it, nine small screens each on a
@@ -1467,9 +2167,9 @@ STORY_SCENES['hidden_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- Back wall, lit by the screens. Gives the table a plane to sit in front of. -->
 <rect x="0" y="0" width="500" height="196" fill="#0d1526"/>
 <rect x="0" y="0" width="500" height="196" fill="url(#hidWash1)"/>
-<!-- Floor, lighter than the wall where the screenlight lands on it -->
+` + hdxG('wall', hdxWall(0, 500, 0, 196, { off: 8, damp: [[104, 60], [398, 44]] }) + hdxTrunk(186, 0, 500, { drops: [[50, 64, 70], [50, 104, 110], [50, 144], [450, 64, 70], [450, 104, 110], [450, 144], [196, 146], [304, 146]] })) + `<!-- Floor, lighter than the wall where the screenlight lands on it -->
 <rect x="0" y="196" width="500" height="64" fill="#080e1a"/>
-<ellipse cx="250" cy="214" rx="210" ry="34" fill="#16323a" opacity="0.4"/>
+` + hdxG('floor', hdxFloor(196, { scuffs: [[140, 238, 30], [380, 226, 24]] })) + `<ellipse cx="250" cy="214" rx="210" ry="34" fill="#16323a" opacity="0.4"/>
 <ellipse cx="250" cy="210" rx="140" ry="22" fill="#5fa0b8" opacity="0.09"/>
 <!-- BACK WALL: the nine small screens, three left, three right, three above.
      Each carries a different horizon height so they read as nine PLACES. -->
@@ -1525,7 +2225,7 @@ STORY_SCENES['hidden_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
     <animate attributeName="opacity" values="0;1;1;0" dur="5.04s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- TABLE -->
+` + hdxG('screens', hdxFeed(150, 24, 200, 118, { a: 0.26 }) + hdxLeds([[71, 67], [71, 107], [71, 147], [471, 67], [471, 107], [471, 147]])) + `<!-- TABLE -->
 <rect x="86" y="196" width="328" height="8" rx="2" fill="#3d4a60"/>
 <rect x="86" y="196" width="328" height="2.5" rx="1" fill="#5d6b85" opacity="0.7"/>
 <rect x="104" y="204" width="7" height="52" fill="#2b3548"/>
@@ -1554,7 +2254,7 @@ STORY_SCENES['hidden_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- The pencil. Amber. Laid parallel to the edge of the table. -->
 <rect x="228" y="188" width="46" height="2.6" rx="1.3" fill="#F2C14E" opacity="0.85"/>
 <rect x="272" y="188" width="4" height="2.6" rx="1" fill="#525f79"/>
-<!-- Floor, and the cold spill of screenlight across it: under the furniture,
+` + hdxG('desk', hdxRadio(106, 196, 0.55) + hdxDeck(393, 196, 0.5) + hdxMug(288, 196, 0.7)) + `<!-- Floor, and the cold spill of screenlight across it: under the furniture,
      so it lights the floor and never veils a chair leg -->
 <rect x="0" y="252" width="500" height="8" fill="#0a121e" opacity="0.7"/>
 <ellipse cx="250" cy="248" rx="170" ry="14" fill="#5fa0b8" opacity="0.08"/>
@@ -1567,7 +2267,7 @@ STORY_SCENES['hidden_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- THE SECOND CHAIR. Empty, angled toward him. It has been there a while.
      Drawn after the floor wash so the wash cannot veil its legs. -->
 ` + hidChair(332, 208, -5, 252, { w: 48, d: 16, backH: 46 }) + `
-</svg>`;
+` + hdxG('front', hdxBoxes(26, 258, 1.6, { fg: true }) + hdxBin(470, 256, 1.5) + hdxMotes([[262, 170, 1], [300, 120, 0.8], [392, 150, 0.9], [120, 160, 0.8], [420, 176, 1], [136, 100, 0.7], [276, 132, 0.8], [100, 136, 0.9]])) + `</svg>`;
 
 // Scene 2: "My name is Canon." He sets the pencil down flat. Closer on the
 // table: the pencil, the cards, his hand still near them, the second chair
@@ -1595,7 +2295,7 @@ STORY_SCENES['hidden_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect width="500" height="260" fill="url(#hidWash2)"/>
 <rect x="0" y="0" width="500" height="164" fill="#0d1526"/>
 <rect x="0" y="0" width="500" height="164" fill="url(#hidWash2)"/>
-<!-- Big screen pushed left and small; the table is the subject now -->
+` + hdxG('wall', hdxWall(0, 500, 0, 164, { off: 28, damp: [[408, 46]] }) + hdxPinboard(224, 16, 78, 48) + hdxShelf(310, 92, 94, { n: 5 })) + `<!-- Big screen pushed left and small; the table is the subject now -->
 <rect x="38" y="12" width="158" height="96" rx="4" fill="#1e2637" stroke="#4a5770" stroke-width="2"/>
 <g clip-path="url(#hidBigClip2)">
   <rect x="42" y="16" width="150" height="88" fill="url(#hidBig2)"/>
@@ -1618,10 +2318,10 @@ STORY_SCENES['hidden_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect x="418" y="68" width="52" height="18" fill="#16323a"/><rect x="418" y="67" width="52" height="1" fill="#3d5a75" opacity="0.45"/>
 <rect x="416" y="94" width="56" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1"/>
 <rect x="418" y="115" width="52" height="11" fill="#16323a"/><rect x="418" y="114" width="52" height="1" fill="#3d5a75" opacity="0.4"/>
-<!-- TABLE, large, angled front-on. Legs computed down to the floor: it used
+` + hdxG('screens', hdxFeed(42, 16, 150, 88, { a: 0.26, n: 7 }) + hdxLeds([[467, 51], [467, 91], [467, 131]])) + `<!-- TABLE, large, angled front-on. Legs computed down to the floor: it used
      to be a top on a black void with nothing below it at all. -->
 <rect x="0" y="230" width="500" height="30" fill="#0a121e"/>
-` + hidTable(250, 164, 420, 252, { th: 10 }) + `
+` + hdxG('floor', hdxFloor(230, { rise: 240 }) + hdxTrunk(219, 0, 500, { drops: [[444, 128], [117, 108]] })) + `` + hidTable(250, 164, 420, 252, { th: 10 }) + `
 <!-- Cards, closer -->
 <g transform="translate(268,132)">
   <rect x="0" y="22" width="78" height="9" rx="1.5" fill="#454d5f"/>
@@ -1655,7 +2355,7 @@ STORY_SCENES['hidden_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <polygon points="164,152 158,153.8 164,155.6" fill="#6d7b96"/>
 <!-- faint amber bloom under it, the only warm thing in the room's own air -->
 <ellipse cx="202" cy="155.5" rx="40" ry="2.4" fill="#F2C14E" opacity="0.035"/>
-<!-- Canon: seated, his back to us, facing the screen; the frame crops him at
+` + hdxG('desk', hdxDeck(426, 164, 0.76) + hdxMug(357, 164, 1)) + `<!-- Canon: seated, his back to us, facing the screen; the frame crops him at
      the left and bottom. Head radius 24 because the camera is closer, and
      nothing else about him changes. His right arm is dropped from the model
      and redrawn, reaching to where the pencil went down.
@@ -1678,7 +2378,7 @@ STORY_SCENES['hidden_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
      252), so drawing it over that leg is the right order. -->
 ` + hidChair(394, 211, -6, 255, { w: 58, d: 20, backH: 56 }) + `
 <rect x="0" y="253" width="500" height="7" fill="#0a121e" opacity="0.7"/>
-</svg>`;
+` + hdxG('front', hdxBin(474, 258, 1.5) + hdxMotes([[226, 130, 1], [300, 84, 0.8], [352, 124, 0.9], [436, 146, 0.9], [250, 76, 0.8], [388, 60, 0.8], [206, 44, 0.7], [330, 150, 0.8]])) + `</svg>`;
 
 // Scene 3: "That is my brother." Two fingers tipped at the big screen. The
 // screen fills the frame; Canon is a silhouette at the bottom edge, still from
@@ -1703,7 +2403,7 @@ STORY_SCENES['hidden_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <clipPath id="hidBigClip3"><rect x="34" y="12" width="432" height="196" rx="4"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoom3)"/>
-<rect x="30" y="8" width="440" height="204" rx="6" fill="#1e2637" stroke="#4a5770" stroke-width="3"/>
+` + hdxG('wall', hdxWall(0, 500, 0, 260, { off: 16, step: 66, rows: [4, 224, 252] }) + hdxTrunk(238, 0, 500, { drops: [[84, 212], [250, 212], [416, 212]] }) + hdxJBox(300, 216)) + `<rect x="30" y="8" width="440" height="204" rx="6" fill="#1e2637" stroke="#4a5770" stroke-width="3"/>
 <g clip-path="url(#hidBigClip3)">
   <circle cx="90" cy="180" r="1" fill="#5fa0b8" opacity="0"><animate attributeName="cy" values="180;40" dur="19.36s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0;0;0" dur="19.36s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
   <circle cx="180" cy="200" r="1.4" fill="#5fa0b8" opacity="0"><animate attributeName="cy" values="200;30" dur="27s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.14;0.14;0" dur="27s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
@@ -1716,7 +2416,7 @@ STORY_SCENES['hidden_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <path d="M34,118 Q150,111 250,118 Q350,125 466,118 L466,136 L34,136Z" fill="#12262e" opacity="0.5">
     <animate attributeName="d" values="M34,118 Q150,111 250,118 Q350,125 466,118 L466,136 L34,136Z;M34,122 Q150,115 250,122 Q350,129 466,122 L466,140 L34,140Z;M34,118 Q150,111 250,118 Q350,125 466,118 L466,136 L34,136Z" dur="11.76s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
   </path>
-  <!-- THE WRECK and THE LAMP, a long way down and a mile out: the shared
+` + hdxG('silt', hdxSilt()) + `  <!-- THE WRECK and THE LAMP, a long way down and a mile out: the shared
        screen wreck (hidScreenWreck) at full size; this is its close-up. The
        inner glow below was an unclosed circle that swallowed the lamp core,
        the scanline and the vignette; it is closed now. -->
@@ -1724,7 +2424,7 @@ STORY_SCENES['hidden_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <circle cx="344" cy="164" r="16" fill="url(#hidLamp3)" opacity="0.6">
     <animate attributeName="opacity" values="0.44;0.72;0.44" dur="9.52s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
   </circle>
-  <!-- scanline -->
+` + hdxG('feed', hdxFeed(34, 12, 432, 196, { a: 0.24, n: 11, snow: [[70, 40, 0.9], [110, 96, 0.8], [150, 60, 1], [200, 110, 0.8], [60, 150, 0.9], [420, 60, 0.8], [440, 110, 1], [380, 40, 0.8], [300, 36, 0.9], [230, 50, 0.8], [96, 176, 0.8], [452, 150, 0.8]] })) + `  <!-- scanline -->
   <rect x="34" y="12" width="432" height="26" fill="url(#hidScan3)">
     <animate attributeName="y" values="-6;212" dur="9.31s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/>
     <animate attributeName="opacity" values="0;1;1;0" dur="9.31s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
@@ -1732,7 +2432,7 @@ STORY_SCENES['hidden_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <!-- screen curvature vignette -->
   <rect x="34" y="12" width="432" height="196" fill="url(#hidVig3)"/>
 </g>
-<!-- Canon at the bottom edge, seated, back to us, facing the screen. The arm
+` + hdxG('bezel', hdxBezel(30, 8, 440, 204) + hdxMotes([[230, 232, 1], [290, 248, 0.8], [352, 226, 0.9], [404, 246, 0.8], [48, 232, 0.8]])) + `<!-- Canon at the bottom edge, seated, back to us, facing the screen. The arm
      goes UP to the screen with a bow in it, and it ends in a hand: two
      fingers out of a loose fist, which is the gesture. His right arm is
      dropped from the model and redrawn by the character rig:
@@ -1775,8 +2475,8 @@ STORY_SCENES['hidden_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect width="500" height="260" fill="url(#hidWash4)"/>
 <rect x="0" y="0" width="500" height="196" fill="#0d1526"/>
 <rect x="0" y="0" width="500" height="196" fill="url(#hidWash4)"/>
-<rect x="0" y="196" width="500" height="64" fill="#080e1a"/>
-<ellipse cx="250" cy="214" rx="200" ry="32" fill="#16323a" opacity="0.38"/>
+` + hdxG('wall', hdxWall(0, 500, 0, 196, { off: 8, damp: [[140, 50], [366, 40]] }) + hdxTrunk(186, 0, 500, { drops: [[60, 64, 72], [60, 118, 126], [60, 172], [440, 64, 72], [440, 118, 126], [440, 172], [138, 172], [362, 172], [250, 98, 102]] })) + `<rect x="0" y="196" width="500" height="64" fill="#080e1a"/>
+` + hdxG('floor', hdxFloor(196, { scuffs: [[140, 238, 30], [380, 226, 24]] })) + `<ellipse cx="250" cy="214" rx="200" ry="32" fill="#16323a" opacity="0.38"/>
 <!-- NINE SMALL SCREENS in a 3x3 ring around the big one. Nine places.
      Each has its own horizon height and its own furniture. -->
 <!-- row 1: pier / [BIG] / cafe door -->
@@ -1837,7 +2537,7 @@ STORY_SCENES['hidden_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
     <animate attributeName="opacity" values="0;1;1;0" dur="5.46s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- table -->
+` + hdxG('screens', hdxFeed(186, 18, 128, 76, { a: 0.26, n: 7 }) + hdxLeds([[91, 67], [91, 121], [91, 175], [471, 67], [471, 121], [471, 175], [165, 175], [389, 175], [309, 139]])) + `<!-- table -->
 <rect x="96" y="196" width="308" height="9" rx="2.5" fill="#3d4a60"/>
 <rect x="96" y="196" width="308" height="2.6" rx="1.3" fill="#5d6b85" opacity="0.7"/>
 <rect x="112" y="205" width="7" height="55" fill="#2b3548"/>
@@ -1845,7 +2545,7 @@ STORY_SCENES['hidden_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- the pencil, parallel -->
 <rect x="146" y="188" width="48" height="2.8" rx="1.4" fill="#F2C14E" opacity="0.85"/>
 <rect x="192" y="188" width="4.5" height="2.8" rx="1" fill="#525f79"/>
-<!-- cards, and one being turned over WITHOUT being looked at -->
+` + hdxG('desk', hdxRadio(113, 196, 0.5) + hdxDeck(388, 196, 0.45)) + `<!-- cards, and one being turned over WITHOUT being looked at -->
 <g transform="translate(320,178)">
   <rect x="0" y="12" width="54" height="7" rx="1.2" fill="#4a5162"/>
   <rect x="1" y="5" width="54" height="7" rx="1.2" fill="#5a6275"/>
@@ -1891,7 +2591,7 @@ STORY_SCENES['hidden_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- second chair, angled toward him -->
 ` + hidChair(360, 226, -5, 253, { w: 48, d: 16, backH: 48 }) + `
 <rect x="0" y="253" width="500" height="7" fill="#0a121e" opacity="0.7"/>
-</svg>`;
+` + hdxG('front', hdxBoxes(26, 258, 1.6, { fg: true }) + hdxBin(470, 256, 1.5) + hdxMotes([[300, 150, 1], [330, 110, 0.8], [400, 182, 0.9], [120, 184, 0.8], [176, 110, 0.8], [100, 100, 0.7], [420, 96, 0.8], [176, 172, 0.9]])) + `</svg>`;
 
 // Scene 5: He finally turns. He is younger than the back of his head suggested
 // and more tired than the front of it admits. This is the first frame with his
@@ -1920,8 +2620,8 @@ STORY_SCENES['hidden_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect width="500" height="260" fill="url(#hidWash5)"/>
 <rect x="0" y="0" width="500" height="200" fill="#152232"/>
 <rect x="0" y="0" width="500" height="200" fill="url(#hidWash5)"/>
-<rect x="0" y="200" width="500" height="60" fill="#0e1726"/>
-<!-- screenlight throw from the big screen at left, across the floor -->
+` + hdxG('wall', hdxWall(0, 500, 0, 200, { off: 28, damp: [[408, 46]] }) + hdxPinboard(224, 16, 78, 48) + hdxShelf(310, 92, 94, { n: 5 }) + hdxTrunk(190, 0, 500, { drops: [[446, 50, 56], [446, 90, 96], [446, 130], [116, 120]] })) + `<rect x="0" y="200" width="500" height="60" fill="#0e1726"/>
+` + hdxG('floor', hdxFloor(200, { scuffs: [[330, 242, 26]] })) + `<!-- screenlight throw from the big screen at left, across the floor -->
 <path d="M30,200 L202,200 L300,260 L0,260 Z" fill="#16323a" opacity="0.42"/>
 <path d="M60,200 L180,200 L250,260 L40,260 Z" fill="#5fa0b8" opacity="0.07"/>
 <!-- big screen, left, throwing the key light across his turned shoulder -->
@@ -1947,12 +2647,12 @@ STORY_SCENES['hidden_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect x="420" y="72" width="52" height="16" fill="#16323a"/><rect x="420" y="71" width="52" height="1" fill="#3d5a75" opacity="0.44"/>
 <rect x="418" y="96" width="56" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1"/>
 <rect x="420" y="118" width="52" height="10" fill="#16323a"/><rect x="420" y="117" width="52" height="1" fill="#3d5a75" opacity="0.4"/>
-<!-- table. One plane, not two: the papers used to straddle a seam where a
+` + hdxG('screens', hdxFeed(34, 18, 164, 98, { a: 0.26, n: 7 }) + hdxLeds([[469, 53], [469, 93], [469, 133]])) + `<!-- table. One plane, not two: the papers used to straddle a seam where a
      second lighter rect ran behind at a different height. -->
 ` + hidTable(250, 200, 360, 253, { th: 9 }) + `
 <rect x="126" y="192" width="48" height="2.8" rx="1.4" fill="#F2C14E" opacity="0.85"/>
 <rect x="172" y="192" width="4.5" height="2.8" rx="1" fill="#525f79"/>
-<g transform="translate(330,182)">
+` + hdxG('desk', hdxRadio(96, 200, 0.6) + hdxDeck(206, 200, 0.55) + hdxMug(302, 200, 0.8)) + `<g transform="translate(330,182)">
   <rect x="0" y="12" width="52" height="7" rx="1.2" fill="#4a5162"/>
   <rect x="1" y="5" width="52" height="7" rx="1.2" fill="#5a6275"/>
   <rect x="0" y="-1" width="52" height="7" rx="1.2" fill="#687084"/>
@@ -1967,7 +2667,7 @@ STORY_SCENES['hidden_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
      front of the table's right leg (253), which it is drawn over. -->
 ` + hidChair(392, 232, -7, 257, { w: 48, d: 16, backH: 48 }) + `
 <rect x="0" y="253" width="500" height="7" fill="#0a121e" opacity="0.7"/>
-</svg>`;
+` + hdxG('front', hdxBoxes(26, 259, 1.6, { fg: true }) + hdxBin(474, 258, 1.5) + hdxMotes([[212, 150, 1], [320, 84, 0.8], [350, 160, 0.9], [130, 150, 0.8], [430, 160, 0.9], [186, 60, 0.7], [90, 174, 0.8], [380, 40, 0.8]])) + `</svg>`;
 
 // Scene 6: "We crossed together." Back to the establishing angle, but the big
 // screen has gone to the memory of a boat: the same grey-green water with a
@@ -1995,8 +2695,8 @@ STORY_SCENES['hidden_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect width="500" height="260" fill="url(#hidWash6)"/>
 <rect x="0" y="0" width="500" height="196" fill="#0d1526"/>
 <rect x="0" y="0" width="500" height="196" fill="url(#hidWash6)"/>
-<rect x="0" y="196" width="500" height="64" fill="#080e1a"/>
-<ellipse cx="250" cy="214" rx="210" ry="34" fill="#16323a" opacity="0.4"/>
+` + hdxG('wall', hdxWall(0, 500, 0, 196, { off: 8, damp: [[104, 60], [398, 44]] }) + hdxTrunk(186, 0, 500, { drops: [[49, 60, 66], [49, 100, 106], [49, 140], [451, 60, 66], [451, 100, 106], [451, 140], [196, 144], [304, 144]] })) + `<rect x="0" y="196" width="500" height="64" fill="#080e1a"/>
+` + hdxG('floor', hdxFloor(196, { scuffs: [[140, 238, 30], [380, 226, 24]] })) + `<ellipse cx="250" cy="214" rx="210" ry="34" fill="#16323a" opacity="0.4"/>
 <!-- nine smalls, ring, different horizons -->
 <g>
   <rect x="22" y="26" width="54" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1"/>
@@ -2041,14 +2741,14 @@ STORY_SCENES['hidden_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
     <animate attributeName="opacity" values="0;1;1;0" dur="5.46s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- table -->
+` + hdxG('screens', hdxFeed(150, 22, 200, 118, { a: 0.26 }) + hdxLeds([[71, 63], [71, 103], [71, 143], [473, 63], [473, 103], [473, 143]])) + `<!-- table -->
 <rect x="86" y="196" width="328" height="8" rx="2" fill="#3d4a60"/>
 <rect x="86" y="196" width="328" height="2.5" rx="1" fill="#5d6b85" opacity="0.7"/>
 <rect x="104" y="204" width="7" height="56" fill="#2b3548"/>
 <rect x="389" y="204" width="7" height="56" fill="#2b3548"/>
 <rect x="228" y="188" width="46" height="2.6" rx="1.3" fill="#F2C14E" opacity="0.85"/>
 <rect x="272" y="188" width="4" height="2.6" rx="1" fill="#525f79"/>
-<g transform="translate(304,176)">
+` + hdxG('desk', hdxRadio(106, 196, 0.55) + hdxDeck(393, 196, 0.5) + hdxMug(288, 196, 0.7)) + `<g transform="translate(304,176)">
   <rect x="0" y="14" width="52" height="6" rx="1" fill="#4a5162"/>
   <rect x="1" y="9" width="52" height="6" rx="1" fill="#565e70"/>
   <rect x="0" y="4" width="52" height="6" rx="1" fill="#626a7e"/>
@@ -2067,7 +2767,7 @@ STORY_SCENES['hidden_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
      (hidSeated front view). "I am watched more than you are." -->
 ` + hidSeated(HID_HEAD, 200, 252, { view: 'front',
   chair: { w: 62, d: 18, backH: 52, seat: '#333e52', seatEdge: '#46536b' } }) + `
-</svg>`;
+` + hdxG('front', hdxBoxes(26, 258, 1.6, { fg: true }) + hdxBin(470, 256, 1.5) + hdxMotes([[262, 170, 1], [300, 120, 0.8], [392, 150, 0.9], [120, 160, 0.8], [420, 176, 1], [136, 100, 0.7], [276, 132, 0.8], [100, 136, 0.9]])) + `</svg>`;
 
 // Scene 7: He opens a drawer. Live (main) drawer and contents (seed tin, scoop
 // spoon, bread on a saucer, folded cloth, string) with the branch's human
@@ -2092,10 +2792,10 @@ STORY_SCENES['hidden_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- the pencil up on the table, still parallel -->
 <rect x="330" y="22" width="76" height="4.4" rx="2.2" fill="#F2C14E" opacity="0.9"/>
 <rect x="404" y="22" width="6" height="4.4" rx="1.6" fill="#525f79"/>
-<!-- THE DRAWER, pulled out. Its floor is LIT so the contents have a ground. -->
+` + hdxG('carcass', hdxDrawerOuter()) + `<!-- THE DRAWER, pulled out. Its floor is LIT so the contents have a ground. -->
 <rect x="48" y="54" width="404" height="172" rx="5" fill="#1b2534"/>
 <rect x="56" y="62" width="388" height="158" rx="4" fill="url(#hidDrawerFloor7)"/>
-<!-- drawer sides catching the screenlight -->
+` + hdxG('liner', hdxDrawerFloor()) + `<!-- drawer sides catching the screenlight -->
 <rect x="48" y="54" width="404" height="9" rx="4" fill="#7d8b96" opacity="0.35"/>
 <rect x="48" y="54" width="10" height="172" rx="4" fill="#7d8b96" opacity="0.2"/>
 <!-- drawer front, below, with a pull -->
@@ -2183,7 +2883,7 @@ STORY_SCENES['hidden_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <path d="M34,9 Q56,16 76,10" fill="none" stroke="#a89878" stroke-width="2.2" opacity="0.55" stroke-linecap="round"/>
 </g>
 
-<!-- the room light moving very slightly over the drawer floor, so the shot
+` + hdxG('bits', hdxDrawerBits()) + `<!-- the room light moving very slightly over the drawer floor, so the shot
      is not a photograph. One slow loop, nothing else. -->
 <ellipse cx="250" cy="140" rx="200" ry="76" fill="#5fa0b8" opacity="0.03">
   <animate attributeName="opacity" values="0.02;0.06;0.02" dur="9.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
@@ -2198,7 +2898,7 @@ STORY_SCENES['hidden_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
      Regenerate from the rig rather than editing the numbers below.
      A man's hand (Canon stays human throughout): skin, four fingers. -->
 <path d="M146,63.6 L176,63.6" stroke="#0b0f17" stroke-width="1.6" opacity="0.55" stroke-linecap="round"/>` + hidCastArm(44, 150, -90, 156, -26, 161, 45, { thumb: -1, hand: 'lip', lip: 0.42 }) + `
-</svg>`;
+` + hdxG('dust', hdxMotes([[330, 140, 1], [420, 112, 0.9], [90, 150, 0.8], [262, 92, 0.8], [384, 64, 0.9], [206, 204, 0.8]], { fill: '#dde5ee', op: 0.2 })) + `</svg>`;
 
 // Scene 8: THE SOUNDING FORK (decision 2026-10-25, "Fork everywhere": the
 // first gadget is a tuning fork, not a spoon; the story text follows). A
@@ -2220,7 +2920,7 @@ STORY_SCENES['hidden_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <!-- PLAIN LIT WALL. The fork is the whole subject. -->
 <rect width="500" height="260" fill="url(#hidWall8)"/>
 <ellipse cx="150" cy="120" rx="230" ry="180" fill="#5fa0b8" opacity="0.07"/>
-<!-- THE PLANK. "Touch it to a wall or a piling or a plank." Its top edge is
+` + hdxG('wall', '<g opacity="0.72">' + hdxWall(0, 500, 0, 219, { off: 36, rows: [9, 76, 142, 200], damp: [[64, 50], [440, 70]] }) + hdxTrunk(204, 0, 500) + hdxPinboard(40, 62, 92, 58) + hdxShelf(352, 128, 118, { n: 6 }) + hdxBoxes(440, 128, 0.7) + '</g>') + `<!-- THE PLANK. "Touch it to a wall or a piling or a plank." Its top edge is
      y=219 and the two tine tips sit exactly on it. -->
 <g>
   <rect x="0" y="219" width="500" height="7" fill="#6b5338"/>
@@ -2233,7 +2933,7 @@ STORY_SCENES['hidden_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   </g>
   <circle cx="40" cy="238" r="2" fill="#2a1f16"/><circle cx="460" cy="238" r="2" fill="#2a1f16"/>
 </g>
-<!-- contact shadow under the two tine tips -->
+` + hdxG('plank', hdxPlank()) + `<!-- contact shadow under the two tine tips -->
 <ellipse cx="250" cy="220" rx="15" ry="2.2" fill="#1c140d" opacity="0.55"/>
 <!-- THE SOUNDING FORK ON ITS LINE. A tuning fork with fishing line knotted
      through a hole in the end of its stem. Hung from the hole it hangs stem
@@ -2288,7 +2988,7 @@ STORY_SCENES['hidden_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <animate attributeName="ry" values="2.6;7" dur="3.84s" begin="1.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.2 0 0.58 1"/>
   <animate attributeName="opacity" values="0.5;0" dur="3.84s" begin="1.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 0.58 1"/>
 </ellipse>
-<!-- THE HAND, holding the line at its top, the arm coming in from off frame
+` + hdxG('dust', hdxMotes([[90, 150, 1], [180, 90, 0.8], [330, 70, 0.9], [400, 160, 1], [140, 40, 0.8], [430, 110, 0.8], [60, 90, 0.7], [360, 190, 0.9], [196, 176, 0.8], [310, 150, 0.8]])) + `<!-- THE HAND, holding the line at its top, the arm coming in from off frame
      above: Canon's arm standard, hidCastArm hand:'pinch' (index and middle
      pads closed on the thumb pad, the line leaving between them at 250,71;
      the elbow is off frame so no sleeve lump shows at the top edge). It replaced a BCRig
@@ -2315,14 +3015,14 @@ STORY_SCENES['hidden_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
 <rect width="500" height="260" fill="url(#hidWash9)"/>
 <rect x="0" y="0" width="500" height="88" fill="#152232"/>
 <rect x="0" y="0" width="500" height="88" fill="url(#hidWash9)"/>
-<!-- three small screens up high, out of focus, different horizons -->
+` + hdxG('wall', hdxWall(0, 500, 0, 88, { off: 10 }) + hdxTrunk(77, 0, 500, { drops: [[64, 44], [142, 44], [220, 44]] })) + `<!-- three small screens up high, out of focus, different horizons -->
 <rect x="34" y="10" width="60" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1" opacity="0.75"/>
 <rect x="36" y="32" width="56" height="10" fill="#16323a" opacity="0.8"/>
 <rect x="112" y="10" width="60" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1" opacity="0.7"/>
 <rect x="114" y="26" width="56" height="16" fill="#16323a" opacity="0.75"/>
 <rect x="190" y="10" width="60" height="34" rx="2" fill="#0e2028" stroke="#1d3f49" stroke-width="1" opacity="0.65"/>
 <rect x="192" y="36" width="56" height="6" fill="#16323a" opacity="0.7"/>
-<!-- THE TABLE, filling the lower two thirds, seen from above -->
+` + hdxG('lights', hdxLeds([[89, 47], [167, 47], [245, 47]])) + `<!-- THE TABLE, filling the lower two thirds, seen from above -->
 <rect x="0" y="88" width="500" height="172" fill="#39465c"/>
 <rect x="0" y="88" width="500" height="4" rx="2" fill="#66748f" opacity="0.55"/>
 <!-- the grain, faint -->
@@ -2330,7 +3030,7 @@ STORY_SCENES['hidden_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
   <line x1="0" y1="112" x2="500" y2="112"/><line x1="0" y1="146" x2="500" y2="146"/>
   <line x1="0" y1="186" x2="500" y2="186"/><line x1="0" y1="226" x2="500" y2="226"/>
 </g>
-<!-- THE FRESH CARD, slid across. Two letters on it. -->
+` + hdxG('desk', hdxDeskTop(88, { seed: 4, grain: 22, knots: [[330, 238], [96, 132]], rings: [[352, 214, 10]], crumbs: [[226, 240], [452, 190]], pool: [250, 150, 200, 70] }) + hdxBits([['eraser', 106, 178, -14], ['clip', 372, 176, 30], ['clip', 82, 150, -50], ['sharp', 452, 226, 8]]) + hdxDeskBack({ radio: [352, 97, 1], deck: [440, 99, 0.95], mug: [58, 96, 1.1], boxes: [146, 96, 0.8, true] })) + `<!-- THE FRESH CARD, slid across. Two letters on it. -->
 <g transform="translate(238,158) rotate(2)">
   <!-- 158 wide so the footer line keeps a clear margin to both edges -->
   <rect x="-79" y="-42" width="158" height="86" rx="2" fill="#4a5162" opacity="0.4"/>
@@ -2374,7 +3074,7 @@ STORY_SCENES['hidden_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:
      BCRig.hand(30, at the wrist, pose 'rest', rot 180, size 0.76, skin #c9a88f, edge #171519 7.5) (Canon's arm standard, see hidden_2)
      Regenerate from the rig rather than editing the numbers below. -->
 <path d="M285,-22 Q270.75,23.03 267.09,76" fill="none" stroke="#171519" stroke-width="14.4" stroke-linecap="round"/><path d="M285,-22 Q270.75,23.03 267.09,76" fill="none" stroke="#3a353f" stroke-width="10.8" stroke-linecap="round"/><g transform="translate(267.09,76) rotate(180) scale(0.187,0.187) translate(-158,-330)"><g fill="#c9a88f" stroke="#171519" stroke-width="7.5" stroke-linejoin="round"><g transform="translate(212,232) rotate(32)"><path d="M -12 0 C -12 -23.65 -10.8 -33.54 -10.8 -32.2 A 10.8 10.8 0 0 1 10.8 -32.2 C 10.8 -33.54 12 -23.65 12 0 A 12 12 0 0 1 -12 0 Z"/><g transform="translate(0,-43) rotate(40)"><path d="M -10.8 0 C -10.8 -15.4 -9.6 -21.84 -9.6 -18.4 A 9.6 9.6 0 0 1 9.6 -18.4 C 9.6 -21.84 10.8 -15.4 10.8 0 A 10.8 10.8 0 0 1 -10.8 0 Z"/><g transform="translate(0,-28) rotate(22)"><path d="M -9.6 0 C -9.6 -12.65 -8.88 -17.94 -8.88 -14.12 A 8.88 8.88 0 0 1 8.88 -14.12 C 8.88 -17.94 9.6 -12.65 9.6 0 A 9.6 9.6 0 0 1 -9.6 0 Z"/></g></g></g><g transform="translate(184,212) rotate(30)"><path d="M -14 0 C -14 -30.8 -12.6 -43.68 -12.6 -43.4 A 12.6 12.6 0 0 1 12.6 -43.4 C 12.6 -43.68 14 -30.8 14 0 A 14 14 0 0 1 -14 0 Z"/><g transform="translate(0,-56) rotate(38)"><path d="M -12.6 0 C -12.6 -20.35 -11.2 -28.86 -11.2 -25.8 A 11.2 11.2 0 0 1 11.2 -25.8 C 11.2 -28.86 12.6 -20.35 12.6 0 A 12.6 12.6 0 0 1 -12.6 0 Z"/><g transform="translate(0,-37) rotate(20)"><path d="M -11.2 0 C -11.2 -14.85 -10.36 -21.06 -10.36 -16.64 A 10.36 10.36 0 0 1 10.36 -16.64 C 10.36 -21.06 11.2 -14.85 11.2 0 A 11.2 11.2 0 0 1 -11.2 0 Z"/></g></g></g><path d="M 104 290 C 96 266 98 240 108 222 C 114 210 124 204 136 202 C 145 200 152 201 158 203 C 170 199 186 202 197 211 C 208 220 215 236 218 253 C 222 273 222 294 218 311 C 213 328 202 340 187 346 C 171 353 149 353 134 346 C 120 340 110 328 106 313 C 103 303 104 296 104 290 Z"/><ellipse cx="122" cy="290" rx="31" ry="44" transform="rotate(-16 122 290)"/><g transform="translate(152,204) rotate(28)"><path d="M -15 0 C -15 -34.1 -13.5 -48.36 -13.5 -48.5 A 13.5 13.5 0 0 1 13.5 -48.5 C 13.5 -48.36 15 -34.1 15 0 A 15 15 0 0 1 -15 0 Z"/><g transform="translate(0,-62) rotate(36)"><path d="M -13.5 0 C -13.5 -22 -12 -31.2 -12 -28 A 12 12 0 0 1 12 -28 C 12 -31.2 13.5 -22 13.5 0 A 13.5 13.5 0 0 1 -13.5 0 Z"/><g transform="translate(0,-40) rotate(18)"><path d="M -12 0 C -12 -15.95 -11.1 -22.62 -11.1 -17.9 A 11.1 11.1 0 0 1 11.1 -17.9 C 11.1 -22.62 12 -15.95 12 0 A 12 12 0 0 1 -12 0 Z"/></g></g></g><g transform="translate(120,214) rotate(26)"><path d="M -14.5 0 C -14.5 -30.8 -13.05 -43.68 -13.05 -42.95 A 13.05 13.05 0 0 1 13.05 -42.95 C 13.05 -43.68 14.5 -30.8 14.5 0 A 14.5 14.5 0 0 1 -14.5 0 Z"/><g transform="translate(0,-56) rotate(34)"><path d="M -13.05 0 C -13.05 -19.8 -11.6 -28.08 -11.6 -24.4 A 11.6 11.6 0 0 1 11.6 -24.4 C 11.6 -28.08 13.05 -19.8 13.05 0 A 13.05 13.05 0 0 1 -13.05 0 Z"/><g transform="translate(0,-36) rotate(16)"><path d="M -11.6 0 C -11.6 -15.4 -10.73 -21.84 -10.73 -17.27 A 10.73 10.73 0 0 1 10.73 -17.27 C 10.73 -21.84 11.6 -15.4 11.6 0 A 11.6 11.6 0 0 1 -11.6 0 Z"/></g></g></g><g transform="translate(104,298) rotate(-46) rotate(14)"><path d="M -17 0 C -17 -27.5 -14.96 -39 -14.96 -35.04 A 14.96 14.96 0 0 1 14.96 -35.04 C 14.96 -39 17 -27.5 17 0 A 17 17 0 0 1 -17 0 Z"/><g transform="translate(0,-50) rotate(12)"><path d="M -14.96 0 C -14.96 -22 -13.6 -31.2 -13.6 -26.4 A 13.6 13.6 0 0 1 13.6 -26.4 C 13.6 -31.2 14.96 -22 14.96 0 A 14.96 14.96 0 0 1 -14.96 0 Z"/></g></g></g><g fill="#c9a88f"><g transform="translate(212,232) rotate(32)"><path d="M -12 0 C -12 -23.65 -10.8 -33.54 -10.8 -32.2 A 10.8 10.8 0 0 1 10.8 -32.2 C 10.8 -33.54 12 -23.65 12 0 A 12 12 0 0 1 -12 0 Z"/><g transform="translate(0,-43) rotate(40)"><path d="M -10.8 0 C -10.8 -15.4 -9.6 -21.84 -9.6 -18.4 A 9.6 9.6 0 0 1 9.6 -18.4 C 9.6 -21.84 10.8 -15.4 10.8 0 A 10.8 10.8 0 0 1 -10.8 0 Z"/><g transform="translate(0,-28) rotate(22)"><path d="M -9.6 0 C -9.6 -12.65 -8.88 -17.94 -8.88 -14.12 A 8.88 8.88 0 0 1 8.88 -14.12 C 8.88 -17.94 9.6 -12.65 9.6 0 A 9.6 9.6 0 0 1 -9.6 0 Z"/></g></g></g><g transform="translate(184,212) rotate(30)"><path d="M -14 0 C -14 -30.8 -12.6 -43.68 -12.6 -43.4 A 12.6 12.6 0 0 1 12.6 -43.4 C 12.6 -43.68 14 -30.8 14 0 A 14 14 0 0 1 -14 0 Z"/><g transform="translate(0,-56) rotate(38)"><path d="M -12.6 0 C -12.6 -20.35 -11.2 -28.86 -11.2 -25.8 A 11.2 11.2 0 0 1 11.2 -25.8 C 11.2 -28.86 12.6 -20.35 12.6 0 A 12.6 12.6 0 0 1 -12.6 0 Z"/><g transform="translate(0,-37) rotate(20)"><path d="M -11.2 0 C -11.2 -14.85 -10.36 -21.06 -10.36 -16.64 A 10.36 10.36 0 0 1 10.36 -16.64 C 10.36 -21.06 11.2 -14.85 11.2 0 A 11.2 11.2 0 0 1 -11.2 0 Z"/></g></g></g><path d="M 104 290 C 96 266 98 240 108 222 C 114 210 124 204 136 202 C 145 200 152 201 158 203 C 170 199 186 202 197 211 C 208 220 215 236 218 253 C 222 273 222 294 218 311 C 213 328 202 340 187 346 C 171 353 149 353 134 346 C 120 340 110 328 106 313 C 103 303 104 296 104 290 Z"/><ellipse cx="122" cy="290" rx="31" ry="44" transform="rotate(-16 122 290)"/><g transform="translate(152,204) rotate(28)"><path d="M -15 0 C -15 -34.1 -13.5 -48.36 -13.5 -48.5 A 13.5 13.5 0 0 1 13.5 -48.5 C 13.5 -48.36 15 -34.1 15 0 A 15 15 0 0 1 -15 0 Z"/><g transform="translate(0,-62) rotate(36)"><path d="M -13.5 0 C -13.5 -22 -12 -31.2 -12 -28 A 12 12 0 0 1 12 -28 C 12 -31.2 13.5 -22 13.5 0 A 13.5 13.5 0 0 1 -13.5 0 Z"/><g transform="translate(0,-40) rotate(18)"><path d="M -12 0 C -12 -15.95 -11.1 -22.62 -11.1 -17.9 A 11.1 11.1 0 0 1 11.1 -17.9 C 11.1 -22.62 12 -15.95 12 0 A 12 12 0 0 1 -12 0 Z"/></g></g></g><g transform="translate(120,214) rotate(26)"><path d="M -14.5 0 C -14.5 -30.8 -13.05 -43.68 -13.05 -42.95 A 13.05 13.05 0 0 1 13.05 -42.95 C 13.05 -43.68 14.5 -30.8 14.5 0 A 14.5 14.5 0 0 1 -14.5 0 Z"/><g transform="translate(0,-56) rotate(34)"><path d="M -13.05 0 C -13.05 -19.8 -11.6 -28.08 -11.6 -24.4 A 11.6 11.6 0 0 1 11.6 -24.4 C 11.6 -28.08 13.05 -19.8 13.05 0 A 13.05 13.05 0 0 1 -13.05 0 Z"/><g transform="translate(0,-36) rotate(16)"><path d="M -11.6 0 C -11.6 -15.4 -10.73 -21.84 -10.73 -17.27 A 10.73 10.73 0 0 1 10.73 -17.27 C 10.73 -21.84 11.6 -15.4 11.6 0 A 11.6 11.6 0 0 1 -11.6 0 Z"/></g></g></g><g transform="translate(104,298) rotate(-46) rotate(14)"><path d="M -17 0 C -17 -27.5 -14.96 -39 -14.96 -35.04 A 14.96 14.96 0 0 1 14.96 -35.04 C 14.96 -39 17 -27.5 17 0 A 17 17 0 0 1 -17 0 Z"/><g transform="translate(0,-50) rotate(12)"><path d="M -14.96 0 C -14.96 -22 -13.6 -31.2 -13.6 -26.4 A 13.6 13.6 0 0 1 13.6 -26.4 C 13.6 -31.2 14.96 -22 14.96 0 A 14.96 14.96 0 0 1 -14.96 0 Z"/></g></g></g></g><g transform="translate(267.09,76) rotate(93.95)"><rect x="-8.4" y="-7.02" width="8.4" height="14.04" rx="2.52" fill="#544e59" stroke="#171519" stroke-width="1.5"/></g>
-<!-- the screenlight in the room shifting, very slightly -->
+` + hdxG('dust', hdxMotes([[120, 120, 1], [380, 150, 0.9], [430, 76, 0.8], [60, 196, 0.8], [340, 56, 0.8], [470, 206, 0.9], [150, 66, 0.8], [30, 112, 0.7]])) + `<!-- the screenlight in the room shifting, very slightly -->
 <ellipse cx="250" cy="130" rx="250" ry="110" fill="#5fa0b8" opacity="0.02">
   <animate attributeName="opacity" values="0.012;0.042;0.012" dur="12.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </ellipse>
@@ -2401,7 +3101,7 @@ STORY_SCENES['hidden_10'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <path d="M87 218L83 240 M102 218L100 240 M119 218V240 M135 218L137 240 M151 218L155 240" stroke="#182630" stroke-width="2"/>
 <path d="M71 214H171 M64 244H178" stroke="#566571" stroke-width="1.4"/>
 <path d="M113 224H128V227H113Z" fill="#182630"/>
-</svg>`;
+` + hdxG('sq-front', '<ellipse cx="250" cy="168" rx="86" ry="52" fill="url(#hidMist10)" opacity="0.8">' + hidAnim('opacity', '0.5;1;0.5', '6.9s') + '</ellipse>' + hdxSqFront()) + `</svg>`;
 
 // ---------------------------------------------------------------------------
 // MISSION BEATS — hidden_m1 .. hidden_m5
@@ -2426,7 +3126,7 @@ STORY_SCENES['hidden_m1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomM1)"/>
-<!-- one small screen showing exactly that stretch of coast -->
+` + hdxG('wall', hdxWall(0, 500, 0, 108, { off: 10, damp: [[300, 40]] }) + hdxTrunk(96, 0, 500, { drops: [[74, 72]] })) + `<!-- one small screen showing exactly that stretch of coast -->
 <rect x="26" y="12" width="96" height="60" rx="3" fill="#1e2637" stroke="#4a5770" stroke-width="2"/>
 <rect x="30" y="16" width="88" height="52" fill="#16323a"/>
 <rect x="30" y="44" width="88" height="24" fill="#1d3f49"/>
@@ -2435,10 +3135,10 @@ STORY_SCENES['hidden_m1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <!-- letters half buried, drifting in the sand -->
 <text x="42" y="60" font-family="'JetBrains Mono',monospace" font-size="9" fill="#7fc4d8" opacity="0.45">A E</text>
 <text x="86" y="63" font-family="'JetBrains Mono',monospace" font-size="9" fill="#7fc4d8" opacity="0.35">R S</text>
-<!-- table, lit, filling the lower frame -->
+` + hdxG('lights', hdxLeds([[117, 76]])) + `<!-- table, lit, filling the lower frame -->
 <rect x="0" y="108" width="500" height="152" fill="url(#hidTableM1)"/>
 <rect x="0" y="108" width="500" height="5" rx="2.5" fill="#7686a3" opacity="0.65"/>
-<!-- THE ARTIFACT: THE ROPE. The briefing says "It will be rope. Bring me the
+` + hdxG('desk', hdxDeskTop(108, { seed: 5, joints: [150, 214], knots: [[92, 236], [440, 196]], rings: [[112, 224, 11]], crumbs: [[60, 140], [300, 246]], pool: [240, 180, 190, 60] }) + hdxSheets(84, 170, -10, 1) + hdxBits([['clip', 470, 180, 40], ['eraser', 330, 140, 12]]) + hdxDeskBack({ radio: [196, 118, 1], deck: [302, 120, 0.95], mug: [248, 117, 1.05], boxes: [450, 116, 0.8] })) + `<!-- THE ARTIFACT: THE ROPE. The briefing says "It will be rope. Bring me the
      rope." and the return beat has his thumb on the SPLICE, so this is one
      object only: a coil of hemp lying flat, its tail running out to an EYE
      SPLICE (the loop tied off a cleat, strands tucked back into the rope).
@@ -2517,7 +3217,7 @@ STORY_SCENES['hidden_m1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   <rect x="2" y="9" width="68" height="9" rx="1.4" fill="#6d748a"/>
   <rect x="0" y="0" width="68" height="9" rx="1.4" fill="#7c849b"/>
 </g>
-</svg>`;
+` + hdxG('dust', hdxMotes([[150, 44, 0.9], [340, 50, 0.8], [420, 84, 0.9], [470, 160, 1], [30, 200, 0.8], [390, 206, 0.8], [226, 96, 0.8], [140, 134, 0.8]])) + `</svg>`;
 
 // ---------------------------------------------------------------------------
 // CANON'S ARM IN THE MISSION INSERTS (hidden_m2..hidden_m5), and only there.
@@ -2621,7 +3321,7 @@ STORY_SCENES['hidden_m2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   <clipPath id="hidLensClipM2"><circle cx="298" cy="112" r="52"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomM2)"/>
-<!-- THE BIG SCREEN, large and bright -->
+` + hdxG('wall', hdxWall(0, 500, 0, 212, { off: 22, step: 66 }) + hdxPinboard(402, 26, 88, 54) + hdxTrunk(196, 0, 500, { drops: [[150, 176], [350, 176]] })) + `<!-- THE BIG SCREEN, large and bright -->
 <rect x="108" y="16" width="284" height="160" rx="4" fill="#1e2637" stroke="#4a5770" stroke-width="3"/>
 <g clip-path="url(#hidBigClipM2)">
   <path d="M112,66 Q180,60 250,66 Q320,72 388,66 L388,80 Q320,86 250,80 Q180,74 112,80Z" fill="#2b6070" opacity="0.5">
@@ -2638,7 +3338,7 @@ STORY_SCENES['hidden_m2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
     <animate attributeName="opacity" values="0;1;1;0" dur="8.26s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- THE LENS, held up against it. Everything behind the glass goes green. -->
+` + hdxG('feed', hdxFeed(112, 20, 276, 152, { a: 0.24, n: 9, snow: [[150, 50, 0.9], [186, 108, 0.8], [134, 124, 0.9], [204, 40, 0.8], [376, 48, 0.9], [378, 112, 0.8], [166, 84, 0.8], [372, 160, 0.8]] }) + hdxBezel(108, 16, 284, 160)) + `<!-- THE LENS, held up against it. Everything behind the glass goes green. -->
 <g clip-path="url(#hidLensClipM2)">
   <rect x="240" y="54" width="120" height="120" fill="url(#hidLensM2)"/>
   <!-- the same wreck and the same water, re-seen in port-light green -->
@@ -2675,13 +3375,13 @@ STORY_SCENES['hidden_m2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <!-- table edge, pencil parallel, green-lit -->
 <rect x="0" y="212" width="500" height="48" fill="#2c3849"/>
 <rect x="0" y="212" width="500" height="4" rx="2" fill="#5f6d88" opacity="0.7"/>
-<rect x="60" y="234" width="86" height="4.4" rx="2.2" fill="#F2C14E" opacity="0.85"/>
+` + hdxG('desk', hdxDeskTop(212, { seed: 8, grain: 12, scratches: 4, chips: 5, knots: [[300, 248]], rings: [[196, 242, 8]], crumbs: [[330, 240]] }) + hdxDeskBack({ radio: [52, 220, 1], deck: [452, 220, 0.95], mug: [98, 219, 1] })) + `<rect x="60" y="234" width="86" height="4.4" rx="2.2" fill="#F2C14E" opacity="0.85"/>
 <rect x="142" y="234" width="6" height="4.4" rx="1.5" fill="#525f79"/>
 <g transform="translate(376,222)">
   <rect x="0" y="12" width="64" height="8" rx="1.3" fill="#4d5c60"/>
   <rect x="2" y="3" width="64" height="8" rx="1.3" fill="#5d6f70"/>
 </g>
-</svg>`;
+` + hdxG('dust', hdxMotes([[60, 120, 0.9], [90, 60, 0.8], [170, 196, 0.8], [420, 150, 0.9], [460, 110, 0.8], [396, 200, 0.8], [30, 170, 0.8], [440, 100, 0.8]])) + `</svg>`;
 
 // Mission 3: the Lexicon Library page, unfolded in eighths. And THE SLIP:
 // one index card lifted, mid sentence. Played SMALL. A man who has lost a
@@ -2700,7 +3400,7 @@ STORY_SCENES['hidden_m3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomM3)"/>
-<!-- three small screens, calm, unchanged. The island is fine. -->
+` + hdxG('wall', hdxWall(0, 500, 0, 100, { off: 26, damp: [[352, 36]] }) + hdxTrunk(89, 0, 500, { drops: [[47, 48, 56]] })) + `<!-- three small screens, calm, unchanged. The island is fine. -->
 <rect x="16" y="10" width="62" height="38" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.6"/>
 <rect x="19" y="13" width="56" height="32" fill="#16323a"/>
 <rect x="19" y="34" width="56" height="11" fill="#1d3f49"/><rect x="19" y="33" width="56" height="1.4" fill="#7fc4d8" opacity="0.5"/>
@@ -2710,10 +3410,10 @@ STORY_SCENES['hidden_m3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <rect x="16" y="102" width="62" height="38" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.6"/>
 <rect x="19" y="105" width="56" height="32" fill="#16323a"/>
 <rect x="19" y="128" width="56" height="9" fill="#1d3f49"/><rect x="19" y="127" width="56" height="1.4" fill="#7fc4d8" opacity="0.4"/>
-<!-- table, lit, most of frame -->
+` + hdxG('lights', hdxLeds([[73, 51], [73, 97]])) + `<!-- table, lit, most of frame -->
 <rect x="0" y="100" width="500" height="160" fill="url(#hidTableM3)"/>
 <rect x="0" y="100" width="500" height="5" rx="2.5" fill="#7686a3" opacity="0.65"/>
-<!-- THE LEDGER PAGE, unfolded in eighths. Pale, so it reads instantly. -->
+` + hdxG('desk', hdxDeskTop(100, { seed: 6, joints: [136, 222], knots: [[340, 234], [456, 216]], rings: [[330, 130, 10]], crumbs: [[318, 248], [36, 214]], pool: [230, 180, 200, 70], poolDur: '6.9s' }) + hdxBits([['clip', 328, 196, -30], ['sharp', 40, 180, -10]]) + hdxDeskBack({ radio: [150, 110, 1], mug: [214, 109, 1.05], deck: [286, 112, 0.95], boxes: [440, 108, 0.8] })) + `<!-- THE LEDGER PAGE, unfolded in eighths. Pale, so it reads instantly. -->
 <g transform="translate(180,180) rotate(-2)">
   <rect x="-100" y="-58" width="208" height="124" rx="1" fill="#101a26" opacity="0.4"/>
   <rect x="-106" y="-64" width="208" height="124" rx="1" fill="url(#hidPageM3)"/>
@@ -2794,7 +3494,7 @@ STORY_SCENES['hidden_m3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <ellipse cx="250" cy="150" rx="230" ry="90" fill="#F2C14E" opacity="0.02">
   <animate attributeName="opacity" values="0.015;0.045;0.015" dur="8.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </ellipse>
-</svg>`;
+` + hdxG('dust', hdxMotes([[120, 60, 0.9], [200, 40, 0.8], [330, 70, 0.9], [420, 56, 0.8], [340, 176, 0.8], [30, 160, 0.8], [470, 236, 0.9], [250, 86, 0.8]])) + `</svg>`;
 
 // Mission 4: Mystic Peak. The ship's compass card on the table, turned slowly
 // until it disagrees with the room. Off by eleven degrees, and they knew, and
@@ -2812,7 +3512,7 @@ STORY_SCENES['hidden_m4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   </radialGradient>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomM4)"/>
-<!-- two small screens, one of them the peak -->
+` + hdxG('wall', hdxWall(0, 500, 0, 66, { off: 10, rows: [6, 50] }) + hdxTrunk(58, 0, 500)) + `<!-- two small screens, one of them the peak -->
 <rect x="20" y="10" width="76" height="46" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.6"/>
 <rect x="23" y="13" width="70" height="40" fill="#16323a"/>
 <rect x="23" y="38" width="70" height="15" fill="#1d3f49"/>
@@ -2820,7 +3520,7 @@ STORY_SCENES['hidden_m4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
 <rect x="404" y="10" width="76" height="46" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.6"/>
 <rect x="407" y="13" width="70" height="40" fill="#16323a"/>
 <rect x="407" y="34" width="70" height="19" fill="#1d3f49"/><rect x="407" y="33" width="70" height="1.4" fill="#7fc4d8" opacity="0.45"/>
-<!-- table, lit -->
+` + hdxG('lights', hdxLeds([[100, 52], [400, 52]])) + `<!-- table, lit -->
 <rect x="0" y="66" width="500" height="194" fill="url(#hidTableM4)"/>
 <rect x="0" y="66" width="500" height="5" rx="2.5" fill="#7686a3" opacity="0.65"/>
 <!-- the grain, running true and level. This is the room's own north, and it
@@ -2829,7 +3529,7 @@ STORY_SCENES['hidden_m4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   <line x1="0" y1="102" x2="500" y2="102"/><line x1="0" y1="150" x2="500" y2="150"/>
   <line x1="0" y1="200" x2="500" y2="200"/><line x1="0" y1="244" x2="500" y2="244"/>
 </g>
-<!-- THE COMPASS CARD. Turns eleven degrees off the grain, once, and stops. -->
+` + hdxG('desk', hdxDeskTop(66, { seed: 7, grain: 26, knots: [[410, 128], [150, 96]], rings: [[424, 196, 11]], crumbs: [[336, 96], [476, 222]], pool: [250, 150, 180, 80], poolDur: '8.2s' }) + hdxSheets(424, 134, 7, 1) + hdxBits([['eraser', 372, 204, -20], ['clip', 150, 130, 20]]) + hdxDeskBack({ radio: [150, 76, 0.95], mug: [220, 74, 1], deck: [330, 78, 0.9] })) + `<!-- THE COMPASS CARD. Turns eleven degrees off the grain, once, and stops. -->
 <g transform="translate(250,162)">
   <animateTransform attributeName="transform" type="rotate" values="0;13.4;10.2;11" dur="4.6s" fill="freeze" additive="sum" calcMode="spline" keyTimes="0;0.42;0.72;1" keySplines="0.42 0 0.58 1;0 0 0.58 1;0 0 0.58 1"/>
   <ellipse cx="4" cy="8" rx="72" ry="70" fill="#101a26" opacity="0.4"/>
@@ -2891,7 +3591,7 @@ STORY_SCENES['hidden_m4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
     <line x1="58" y1="208" x2="58" y2="246"/><line x1="88" y1="208" x2="88" y2="246"/>
   </g>
 </g>
-</svg>`;
+` + hdxG('dust', hdxMotes([[140, 150, 0.9], [370, 96, 0.8], [440, 76, 0.9], [472, 160, 0.8], [150, 36, 0.8], [340, 226, 0.8], [20, 140, 0.8], [380, 180, 0.8]])) + `</svg>`;
 
 // Mission 5: Liam's Lair, the tin. He takes it. He does not open it. And he
 // does not square it with the edge of the table. The tidiness breaks HERE, and
@@ -2913,7 +3613,7 @@ STORY_SCENES['hidden_m5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomM5)"/>
-<!-- THE NINE LITTLE SCREENS GO ON SHOWING THE ISLAND BEING FINE.
+` + hdxG('wall', hdxWall(0, 500, 0, 82, { off: 6, step: 58, rows: [48, 66] }) + hdxTrunk(71, 0, 500, { drops: [[36, 42], [94, 42], [152, 42], [210, 42], [251, 42], [290, 42], [348, 42], [406, 42], [464, 42]] })) + `<!-- THE NINE LITTLE SCREENS GO ON SHOWING THE ISLAND BEING FINE.
      All nine present, all on different horizons, all completely indifferent. -->
 <g>
   <rect x="10" y="8" width="52" height="34" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.4"/>
@@ -2940,13 +3640,13 @@ STORY_SCENES['hidden_m5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
     <animate attributeName="opacity" values="0;1;1;0" dur="10.71s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- table, lit -->
+` + hdxG('lights', hdxLeds([[57, 45], [115, 45], [173, 45], [231, 45], [311, 45], [369, 45], [427, 45], [485, 45]])) + `<!-- table, lit -->
 <rect x="0" y="82" width="500" height="178" fill="url(#hidTableM5)"/>
 <rect x="0" y="82" width="500" height="5" rx="2.5" fill="#7686a3" opacity="0.65"/>
 <g stroke="#5a6884" stroke-width="1.2" opacity="0.45">
   <line x1="0" y1="120" x2="500" y2="120"/><line x1="0" y1="176" x2="500" y2="176"/><line x1="0" y1="234" x2="500" y2="234"/>
 </g>
-<!-- THE TIN. A tin that once held boiled sweets. Put down CROOKED, nine
+` + hdxG('desk', hdxDeskTop(82, { seed: 12, grain: 24, knots: [[90, 226], [446, 196]], rings: [[352, 108, 10]], crumbs: [[200, 104], [300, 236]], pool: [240, 170, 190, 70], poolDur: '7.9s' }) + hdxBits([['clip', 30, 176, 24], ['eraser', 460, 232, 10]]) + hdxDeskBack({ radio: [176, 96, 0.8], mug: [226, 95, 0.95], deck: [300, 97, 0.75] })) + `<!-- THE TIN. A tin that once held boiled sweets. Put down CROOKED, nine
      degrees off the table edge, and he did not fix it. -->
 <g transform="translate(240,164) rotate(-9)">
   <rect x="-64" y="-38" width="132" height="80" rx="7" fill="#101a26" opacity="0.45"/>
@@ -2994,7 +3694,7 @@ STORY_SCENES['hidden_m5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http
   <rect x="-2" y="0" width="66" height="9" rx="1.3" fill="#7c849b" transform="rotate(2,31,4)"/>
   <rect x="7" y="-10" width="66" height="9" rx="1.3" fill="#8b93aa" transform="rotate(-4,40,-6)"/>
 </g>
-</svg>`;
+` + hdxG('dust', hdxMotes([[60, 180, 0.9], [424, 216, 0.8], [470, 120, 0.9], [30, 100, 0.8], [250, 100, 0.8], [130, 170, 0.8], [380, 160, 0.8], [226, 240, 0.8]])) + `</svg>`;
 
 // ---------------------------------------------------------------------------
 // THE ENDING — hidden_end_0 .. hidden_end_17
@@ -3118,6 +3818,509 @@ var HID_END_OBJ = [
   '  <circle cx="-26" cy="32" r="2.2" fill="#8a5c38" opacity="0.5"/>'
 ];
 
+// ---------------------------------------------------------------------------
+// ROUND TEN (2026-11-17): THE ENDING RAISED TO THE LEVEL. ADDITIVE.
+// ---------------------------------------------------------------------------
+// Dressing laid over hidden_end_0 .. hidden_end_17 as they were. Nothing that
+// was drawn is moved, recoloured or covered, no text is added, and no person,
+// paw, hand, arm or sleeve is touched.
+// Two places, so two kits:
+//   THE COLD ROOM (end_0, 1, 2, 13 to 17) is the room of hidden_0 .. hidden_m5,
+//   so it is dressed by calling that kit (hdx*): the same wall, cable trunk,
+//   radio set, tape deck, mug and file boxes.
+//   THE WRECK (end_3 to end_12) gets its own kit here (hex*), in the wreck's
+//   own warm wood and its cold water: plank material, the far water beyond
+//   the rail, the lamps' fittings, and the things a careful man keeps to hand.
+// Colours are the file's own; nothing new is mixed. Every scene wraps each
+// call in hexG(name, ...), which stamps data-hex on the group, so the
+// additions can be told from (and stripped back to) the art that was there.
+// Props are placed by their contact point (bottom centre) and carry their own
+// contact shadow; k scales them. One filter id is added: hexSoftE5.
+function hexG(name, body) { return '<g data-hex="' + name + '">' + body + '</g>\n'; }
+// Some frames are held still on purpose (their own comments say which: only the lamp moves).
+// hexStill keeps the shapes of a piece of dressing and drops every animation in it.
+function hexStill(body) {
+  return body.replace(/<animate(?:Transform|Motion)?\b[^>]*\/>/g, '')
+    .replace(/<animate(?:Transform|Motion)?\b[^>]*>[\s\S]*?<\/animate(?:Transform|Motion)?>/g, '');
+}
+function hexGStill(name, body) { return hexG(name, hexStill(body)); }
+function hexLn(x1, y1, x2, y2, col, w, op) {
+  return '<line x1="' + hidn(x1) + '" y1="' + hidn(y1) + '" x2="' + hidn(x2) + '" y2="' + hidn(y2) + '" stroke="' + col + '" stroke-width="' + w + '"'
+    + (op === undefined ? '' : ' opacity="' + hidn(op) + '"') + ' stroke-linecap="round"/>';
+}
+function hexC(cx, cy, r, col, op) {
+  return '<circle cx="' + hidn(cx) + '" cy="' + hidn(cy) + '" r="' + r + '" fill="' + col + '"' + (op === undefined ? '' : ' opacity="' + hidn(op) + '"') + '/>';
+}
+// Stroked paths, one element each: [d, ...] in one colour, width and strength.
+function hexStrokes(list, col, w, op) {
+  var s = '';
+  list.forEach(function (d) { s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" opacity="' + op + '" stroke-linecap="round"/>'; });
+  return s;
+}
+// A group dimmed as one (a step back from what is in front of it).
+function hexDim(a, body) { return '<g opacity="' + a + '">' + body + '</g>'; }
+
+// ---- THE WRECK: WOOD ----------------------------------------------------------
+// Plank material for the deck and for Fredward's table: butt joints between
+// the seams that are already drawn, a nail each side of every joint, grain,
+// knots, the rings his cup has left, ink, wear, and the pool of lamplight.
+// Goes down straight after the surface and its seams, so everything that
+// stands or lies on the wood is over it.
+//   o.seams [y]       the seam lines already in the scene (joints run between)
+//   o.per             butt joints per board row (default 2)
+//   o.knots [[x,y]]   o.rings [[x,y,r]]   o.blots [[x,y]]   o.scuffs [[x,y,rx]]
+//   o.pool [cx,cy,rx,ry,dur]   lamplight on the wood, breathing with the lamp
+function hexWood(y0, y1, o) {
+  o = o || {};
+  var r = hdxRnd(o.seed || 4), s = '', i, j, a = o.a || 1;
+  var x0 = o.x0 === undefined ? 0 : o.x0, x1 = o.x1 === undefined ? 500 : o.x1, yb1 = Math.min(y1, 260);
+  var rows = [y0 + (o.lip === undefined ? 5 : o.lip)].concat(o.seams || []).concat([y1]);
+  for (i = 0; i < rows.length - 1 && !o.noJoints; i++) {
+    var ya = rows[i] + 1, yb = Math.min(rows[i + 1], 262) - 1, per = o.per || 2;
+    if (yb - ya < 6) continue;
+    for (j = 0; j < per; j++) {
+      var jx = hidn(x0 + (x1 - x0) * (j + 0.18 + 0.64 * r()) / per);
+      s += hexLn(jx, ya, jx, yb, '#2a1f12', 1.1, 0.5 * a) + hexLn(jx + 1.2, ya, jx + 1.2, yb, '#a5813f', 0.5, 0.25 * a)
+        + hexC(jx - 4, ya + 3.2, 0.9, '#2a1f12', 0.6 * a) + hexC(jx + 5.2, ya + 3.2, 0.9, '#2a1f12', 0.6 * a);
+      if (yb - ya > 18 && yb < 259) s += hexC(jx - 4, yb - 3.2, 0.9, '#2a1f12', 0.6 * a) + hexC(jx + 5.2, yb - 3.2, 0.9, '#2a1f12', 0.6 * a);
+    }
+  }
+  var n = o.grain === undefined ? 22 : o.grain;
+  for (i = 0; i < n; i++) {
+    var w = 22 + r() * 60, gx = x0 - 10 + r() * (x1 - x0), gy = hidn(rows[0] + 3 + r() * (yb1 - rows[0] - 6));
+    s += '<path d="M' + hidn(gx) + ',' + gy + ' q' + hidn(w / 2) + ',' + hidn(r() * 1.6 - 0.8) + ' ' + hidn(w) + ',0" fill="none" stroke="' + (i % 3 ? '#3a2c19' : '#a5813f')
+      + '" stroke-width="0.7" opacity="' + hidn((i % 3 ? 0.45 : 0.24) * a) + '"/>';
+  }
+  (o.knots || []).forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="6.4" ry="2.6" fill="none" stroke="#3a2c19" stroke-width="0.9" opacity="0.55"/>'
+      + '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="2.4" ry="1.1" fill="#2a1f12" opacity="0.6"/>';
+  });
+  (o.rings || []).forEach(function (g) {
+    s += '<circle cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '" fill="none" stroke="#3a2c19" stroke-width="1.5" opacity="0.38"/>'
+      + '<path d="M' + hidn(g[0] - g[2] * 0.7) + ',' + hidn(g[1] - g[2] * 0.7) + ' A' + g[2] + ',' + g[2] + ' 0 0 1 ' + hidn(g[0] + g[2] * 0.5) + ',' + hidn(g[1] - g[2] * 0.87)
+      + '" fill="none" stroke="#a5813f" stroke-width="0.6" opacity="0.35"/>';
+  });
+  (o.blots || []).forEach(function (b) {
+    s += '<ellipse cx="' + b[0] + '" cy="' + b[1] + '" rx="3.4" ry="2.2" fill="#1c140b" opacity="0.5"/>'
+      + hexC(b[0] + 5.2, b[1] + 1.4, 0.9, '#1c140b', 0.5) + hexC(b[0] - 4.4, b[1] - 2.2, 0.7, '#1c140b', 0.45);
+  });
+  (o.scuffs || []).forEach(function (c) {
+    s += '<ellipse cx="' + c[0] + '" cy="' + c[1] + '" rx="' + c[2] + '" ry="' + hidn(c[2] * 0.2) + '" fill="#a5813f" opacity="0.1"/>';
+  });
+  for (i = 0; i < (o.chips === undefined ? 5 : o.chips); i++) {
+    s += '<rect x="' + hidn(x0 + 16 + i * (x1 - x0 - 40) / 5 + r() * 30) + '" y="' + y0 + '" width="' + hidn(5 + r() * 9) + '" height="1.6" fill="#2a1f12" opacity="0.5"/>';
+  }
+  if (o.pool) {
+    s += '<ellipse cx="' + o.pool[0] + '" cy="' + o.pool[1] + '" rx="' + o.pool[2] + '" ry="' + o.pool[3] + '" fill="#ffe9a8" opacity="0.05">'
+      + hidAnim('opacity', '0.03;0.075;0.045;0.03', o.pool[4] || '5.3s') + '</ellipse>';
+  }
+  return s;
+}
+
+// ---- THE WRECK: THE WATER BEYOND THE RAIL ---------------------------------------
+// Cold light coming down through the water, each shaft breathing on its own
+// tempo. [x, wTop, lean, wBottom, yBottom, strength, dur]
+function hexShafts(list) {
+  var s = '';
+  list.forEach(function (f, i) {
+    var op = f[5] || 0.08;
+    s += '<path d="M' + f[0] + ',0 L' + (f[0] + f[1]) + ',0 L' + (f[0] + f[2] + f[3]) + ',' + f[4] + ' L' + (f[0] + f[2]) + ',' + f[4] + ' Z" fill="#2c6a74" opacity="' + op + '">'
+      + hidAnim('opacity', hidn(op * 0.45) + ';' + op + ';' + hidn(op * 0.45), f[6] || ['7.3s', '8.9s', '6.1s', '8.3s'][i % 4], { begin: '-' + hidn(i * 1.7) + 's' }) + '</path>';
+  });
+  return s;
+}
+// Silt hanging in the water: still specks, [x, y, r].
+function hexSpecks(pts, col, op) {
+  var s = '';
+  pts.forEach(function (p, i) { s += hexC(p[0], p[1], p[2] || 0.8, col || '#7fc4d8', (op || 0.16) * (i % 3 ? 1 : 0.7)); });
+  return s;
+}
+// The seabed far off: a ridge, a nearer bank, and the stones on it. Paths are
+// the scene's own (they have to sit behind its rail). o.stones [[x,y,rx,ry]].
+function hexFar(o) {
+  var s = '';
+  if (o.ridge) s += '<path d="' + o.ridge + '" fill="#030c11" opacity="' + (o.a || 0.5) + '"/>';
+  if (o.rim) s += '<path d="' + o.rim + '" fill="none" stroke="#1b3f48" stroke-width="1" opacity="0.5"/>';
+  if (o.bank) s += '<path d="' + o.bank + '" fill="#06161d" opacity="0.7"/>';
+  (o.stones || []).forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="' + k[2] + '" ry="' + k[3] + '" fill="#030c11" opacity="0.75"/>'
+      + '<path d="M' + hidn(k[0] - k[2] * 0.7) + ',' + hidn(k[1] - k[3] * 0.5) + ' Q' + k[0] + ',' + hidn(k[1] - k[3] * 1.2) + ' ' + hidn(k[0] + k[2] * 0.5) + ',' + hidn(k[1] - k[3] * 0.7)
+      + '" fill="none" stroke="#1b3f48" stroke-width="0.9" opacity="0.6"/>';
+  });
+  (o.spars || []).forEach(function (d) {     // old timbers lying out there
+    s += '<path d="' + d + '" fill="none" stroke="#030c11" stroke-width="3.4" opacity="0.7" stroke-linecap="round"/>';
+  });
+  return s;
+}
+// A SMALL FISH holding station in the current, far out: it hangs, drifts a
+// little and fans its tail. The one living thing out there. Faces left; flip
+// turns it. A silhouette in the water's own teal, no eye, no face.
+function hexFish(x, y, k, flip, d) {
+  d = d || ['6.7s', '3.3s'];
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -k : k) + ' ' + k + ')"><g>' + hdxT('translate', '0,0;4,-1.6;1.4,1;0,0', d[0])
+    + '<path d="M-9,0 Q-4,-4 4,-1.6 Q6,-0.8 7,0 Q6,0.8 4,1.6 Q-4,4 -9,0 Z" fill="#164450"/>'
+    + '<path d="M-2,-3 L1.4,-5.6 L3,-2.2 Z" fill="#164450"/>'
+    + '<path d="M-7,-0.8 Q-3,-2.6 2,-1.2" fill="none" stroke="#2c6a74" stroke-width="0.7" opacity="0.7"/>'
+    + '<g>' + hdxT('rotate', '-13 6.5 0;13 6.5 0;-13 6.5 0', d[1]) + '<path d="M6,0 L11.4,-3.6 L10,0 L11.4,3.6 Z" fill="#164450"/></g>'
+    + '</g></g>';
+}
+
+// ---- THE WRECK: ITS TIMBERS -----------------------------------------------------
+// Barnacles on the old ribs and posts, in threes. [x, y]
+function hexBarnacles(pts, a) {
+  var s = '';
+  pts.forEach(function (p, i) {
+    [[0, 0, 1.7], [3, 1.6, 1.3], [-1.4, 2.8, 1.1]].forEach(function (b, j) {
+      if (j === 2 && i % 2) return;
+      s += '<circle cx="' + hidn(p[0] + b[0]) + '" cy="' + hidn(p[1] + b[1]) + '" r="' + b[2] + '" fill="#3a2c19" stroke="#a49d8b" stroke-width="0.5" opacity="' + (a || 0.6) + '"/>';
+    });
+  });
+  return s;
+}
+// What is left of the hull planking low on a rib: a few strakes, broken off.
+// [x0, y0, x1, y1] each a plank from the rib outward, with its lit top edge.
+function hexStrakes(list, a) {
+  var s = '';
+  list.forEach(function (p) {
+    s += hexLn(p[0], p[1], p[2], p[3], '#2a1f12', 5, (a || 0.7)) + hexLn(p[0], p[1] - 1.8, p[2], p[3] - 1.8, '#4a3822', 1, (a || 0.7) * 0.7);
+  });
+  return s;
+}
+// THE RAIL, dressed: a cap and a bolt on each post, its foot on the deck, the
+// lit top edge of each rail and a scarf joint in it.
+//   posts [[x, yTop, yBottom, w]]   rails [[x0, x1, y, w]]
+function hexRail(posts, rails, a) {
+  var s = '';
+  a = a || 1;
+  posts.forEach(function (p) {
+    var w = p[3] || 5;
+    s += '<rect x="' + hidn(p[0] - w / 2 - 1.6) + '" y="' + hidn(p[1] - 3) + '" width="' + hidn(w + 3.2) + '" height="3" rx="1" fill="#4a3822" opacity="' + a + '"/>'
+      + hexLn(p[0] - w / 2 - 1, p[1] - 2.6, p[0] + w / 2 + 1, p[1] - 2.6, '#a5813f', 0.7, 0.4 * a)
+      + hexC(p[0], p[1] + 6, 1, '#2a1f12', 0.8 * a)
+      + hexLn(p[0] - w / 2 + 0.8, p[1] + 2, p[0] - w / 2 + 0.8, p[2] - 3, '#a5813f', 0.6, 0.22 * a)
+      + '<rect x="' + hidn(p[0] - w / 2 - 2) + '" y="' + hidn(p[2] - 3) + '" width="' + hidn(w + 4) + '" height="3" fill="#2a1f12" opacity="' + hidn(0.75 * a) + '"/>';
+  });
+  rails.forEach(function (q, i) {
+    var w = q[3] || 4, mx = q[0] + (q[1] - q[0]) * (i % 2 ? 0.36 : 0.62);
+    s += hexLn(q[0] + 2, q[2] - w / 2 + 0.7, q[1] - 2, q[2] - w / 2 + 0.7, '#a5813f', 0.7, 0.3 * a)
+      + hexLn(mx, q[2] - w / 2, mx + 5, q[2] + w / 2, '#2a1f12', 0.9, 0.6 * a)
+      + hexLn(q[0] + (q[1] - q[0]) * 0.2, q[2] + 0.4, q[0] + (q[1] - q[0]) * 0.2 + 22, q[2] + 0.4, '#2a1f12', 0.6, 0.4 * a)
+      + hexLn(q[0] + (q[1] - q[0]) * 0.78, q[2] + 0.2, q[0] + (q[1] - q[0]) * 0.78 + 18, q[2] + 0.2, '#2a1f12', 0.6, 0.4 * a);
+  });
+  return s;
+}
+// A hank of line hung over a rail, where a tidy man hangs it. (x, y) is the
+// top of the rail it hangs from.
+function hexHank(x, y, k) {
+  var d = 'M-4,0 Q-7,12 -3,22 Q0,28 4,22 Q8,12 4,0';
+  return hdxAt(x, y, k, '<path d="' + d + '" fill="none" stroke="#2f2c26" stroke-width="4.4" stroke-linecap="round"/>'
+    + '<path d="' + d + '" fill="none" stroke="#8d8778" stroke-width="2.8" stroke-linecap="round"/>'
+    + '<path d="M-5.4,14 L5.6,13" fill="none" stroke="#3b382f" stroke-width="2.2" stroke-linecap="round"/>'
+    + '<path d="M-4,7 l2,2 M3,6 l-2,2 M-2,19 l2,1.6" fill="none" stroke="#3b382f" stroke-width="0.8" opacity="0.7"/>');
+}
+// A LAMP's fittings, laid on a lamp that is already there (x, y, w, h is its
+// body): cap, carrying ring, the bar across the glass, the foot.
+//   o.foot  length of the stem down to what it stands on
+function hexLamp(x, y, w, h, o) {
+  o = o || {};
+  var cx = x + w / 2, s = '<path d="M' + (x - 1.6) + ',' + (y + 0.6) + ' L' + (x + w + 1.6) + ',' + (y + 0.6) + ' L' + (x + w - 2.4) + ',' + (y - 3.4) + ' L' + (x + 2.4) + ',' + (y - 3.4) + ' Z" fill="#3a2c19"/>'
+    + hexLn(x - 0.6, y + 0.4, x + w + 0.6, y + 0.4, '#a5813f', 0.7, 0.5)
+    + '<rect x="' + (x - 1.2) + '" y="' + hidn(y + h - 1.2) + '" width="' + (w + 2.4) + '" height="2.6" rx="0.8" fill="#3a2c19"/>'
+    + hexLn(cx, y + 3.4, cx, y + h - 3.4, '#5c4526', 0.8, 0.55);
+  if (o.ring) s += '<circle cx="' + cx + '" cy="' + (y - 5.4) + '" r="2.2" fill="none" stroke="#7d6031" stroke-width="1.1"/>';
+  if (o.foot) s += hexLn(cx, y + h + 1.4, cx, y + h + o.foot, '#3a2c19', 2.6);
+  return s;
+}
+
+// ---- THE WRECK: WHAT HE KEEPS TO HAND -------------------------------------------
+// A CRATE. o.fg draws it as the dark shape it is against the lamplight.
+function hexCrate(x, y, k, o) {
+  o = o || {};
+  var f = o.fg ? ['#1c140b', '#2a1f12', '#4a3822', '#0a0806'] : ['#5c4526', '#4a3822', '#9d7c40', '#2a1f12'];
+  var w = o.w || 46, h = o.h || 30, i;
+  var s = '<ellipse cx="2" cy="0.8" rx="' + hidn(w * 0.62) + '" ry="2.6" fill="#0a0806" opacity="0.42"/>'
+    + '<rect x="' + (-w / 2) + '" y="' + (-h) + '" width="' + w + '" height="' + h + '" fill="' + f[0] + '"/>'
+    + '<rect x="' + hidn(w / 2 - w * 0.24) + '" y="' + (-h) + '" width="' + hidn(w * 0.24) + '" height="' + h + '" fill="' + f[3] + '" opacity="0.3"/>';
+  for (i = 1; i < 3; i++) s += hexLn(-w / 2 + 5, -h * i / 3, w / 2 - 5, -h * i / 3, f[3], 1.2, 0.6);
+  s += '<rect x="' + (-w / 2) + '" y="' + (-h) + '" width="5" height="' + h + '" fill="' + f[1] + '"/>'
+    + '<rect x="' + (w / 2 - 5) + '" y="' + (-h) + '" width="5" height="' + h + '" fill="' + f[1] + '"/>'
+    + '<rect x="' + (-w / 2 - 1) + '" y="' + (-h - 1.4) + '" width="' + (w + 2) + '" height="2.4" rx="0.8" fill="' + f[2] + '" opacity="0.7"/>';
+  [-h + 4.4, -h / 2, -4.4].forEach(function (ny) { s += hexC(-w / 2 + 2.5, ny, 0.8, f[3], 0.85) + hexC(w / 2 - 2.5, ny, 0.8, f[3], 0.85); });
+  return hdxAt(x, y, k, s);
+}
+// A COIL OF LINE lying on the deck, flaked down the way he would leave it.
+function hexCoil(x, y, k, o) {
+  o = o || {};
+  var c = o.fg ? ['#0a0806', '#3b382f', '#1c140b'] : ['#2f2c26', '#8d8778', '#3b382f'];
+  var s = '<ellipse cx="2" cy="0.8" rx="24" ry="3" fill="#0a0806" opacity="0.42"/>';
+  for (var i = 0; i < 3; i++) {
+    var e = 'cx="0" cy="' + hidn(-3.4 - i * 3.6) + '" rx="' + hidn(19 - i * 1.6) + '" ry="' + hidn(5.4 - i * 0.4) + '" fill="none"';
+    s += '<ellipse ' + e + ' stroke="' + c[0] + '" stroke-width="5.6"/><ellipse ' + e + ' stroke="' + c[1] + '" stroke-width="3.6"/>';
+  }
+  s += '<path d="M17,-4 Q27,-3 31,-0.6" fill="none" stroke="' + c[0] + '" stroke-width="5.6" stroke-linecap="round"/>'
+    + '<path d="M17,-4 Q27,-3 31,-0.6" fill="none" stroke="' + c[1] + '" stroke-width="3.6" stroke-linecap="round"/>'
+    + '<path d="M-14,-6 l3,2.4 M-4,-5 l3,2.6 M7,-5.4 l3,2.4 M-9,-13 l3,2 M3,-13 l3,2" fill="none" stroke="' + c[2] + '" stroke-width="1" opacity="0.7"/>';
+  return hdxAt(x, y, k, s);
+}
+// A SEA CHEST: iron straps, a lock plate, a rope becket at the end.
+function hexChest(x, y, k, o) {
+  o = o || {};
+  var f = o.fg ? ['#1c140b', '#2a1f12', '#4a3822', '#0a0806', '#3a2c19'] : ['#4a3822', '#5c4526', '#9d7c40', '#2a1f12', '#8a6a35'];
+  var s = '<ellipse cx="2" cy="0.8" rx="34" ry="3" fill="#0a0806" opacity="0.42"/>'
+    + '<rect x="-28" y="-22" width="56" height="22" fill="' + f[0] + '"/>'
+    + '<path d="M-29,-22 Q-29,-33 -18,-34 L18,-34 Q29,-33 29,-22 Z" fill="' + f[1] + '"/>'
+    + '<path d="M-27,-24 Q-26,-32 -18,-33 L18,-33" fill="none" stroke="' + f[2] + '" stroke-width="1" opacity="0.6"/>'
+    + '<rect x="14" y="-22" width="14" height="22" fill="' + f[3] + '" opacity="0.3"/>'
+    + '<rect x="-19" y="-34" width="4" height="34" fill="' + f[3] + '" opacity="0.75"/><rect x="15" y="-34" width="4" height="34" fill="' + f[3] + '" opacity="0.75"/>'
+    + '<rect x="-29" y="-23" width="58" height="1.6" fill="' + f[3] + '" opacity="0.8"/>'
+    + '<rect x="-3.4" y="-22" width="6.8" height="7" rx="1" fill="' + f[4] + '"/>' + hexC(0, -18, 1, f[3], 0.9)
+    + '<path d="M-28,-15 q-6,4 0,9" fill="none" stroke="' + (o.fg ? '#3b382f' : '#8d8778') + '" stroke-width="1.8" stroke-linecap="round"/>';
+  return hdxAt(x, y, k, s);
+}
+// LEDGERS lying closed in a stack, spines to us, gilt bands catching the lamp.
+function hexBooks(x, y, k, o) {
+  o = o || {};
+  var cols = ['#7a4a30', '#5d5a3a', '#6a4028', '#4a5a4a'], n = o.n || 3, yy = 0;
+  var s = '<ellipse cx="2" cy="0.6" rx="29" ry="2.2" fill="#0a0806" opacity="0.4"/>';
+  for (var i = 0; i < n; i++) {
+    var w = 46 - (i * 5) % 9, off = ((i * 7) % 5) - 2, h = 7 + (i % 2), bx = off - w / 2;
+    s += '<rect x="' + bx + '" y="' + (yy - h) + '" width="' + w + '" height="' + h + '" rx="1.2" fill="' + cols[(i + (o.c || 0)) % 4] + '"/>'
+      + '<rect x="' + bx + '" y="' + (yy - h) + '" width="' + w + '" height="1.2" rx="0.6" fill="#d6b06a" opacity="0.32"/>'
+      + hexLn(bx + 6, yy - h + 1.6, bx + 6, yy - 1.6, '#d6b06a', 1, 0.5) + hexLn(bx + w - 6, yy - h + 1.6, bx + w - 6, yy - 1.6, '#d6b06a', 1, 0.5);
+    yy -= h + 0.4;
+  }
+  return hdxAt(x, y, k, s);
+}
+// THE INK: a squat bottle with its cork and a blank label, and the pen
+// lying beside it.
+function hexInk(x, y, k, o) {
+  o = o || {};
+  var s = '<ellipse cx="2" cy="0.5" rx="10" ry="1.7" fill="#0a0806" opacity="0.4"/>'
+    + '<path d="M-6,0 L-6,-8 Q-6,-10 -3,-10.6 L-3,-13 L3,-13 L3,-10.6 Q6,-10 6,-8 L6,0 Z" fill="#1c140b"/>'
+    + '<rect x="-3.4" y="-15.6" width="6.8" height="3" rx="1" fill="#8a6a35"/>'
+    + '<rect x="-4.7" y="-8" width="1.3" height="6.4" rx="0.6" fill="#b9d4de" opacity="0.45"/>'
+    + '<rect x="-6" y="-5.6" width="12" height="3.6" fill="#b8a882" opacity="0.55"/>';
+  if (o.pen !== false) {
+    s += '<path d="M10,-0.8 L33,-2.6" fill="none" stroke="#3a2c19" stroke-width="1.6" stroke-linecap="round"/>'
+      + '<path d="M33,-2.6 L38.6,-3" fill="none" stroke="#b8a882" stroke-width="1.2" stroke-linecap="round"/>';
+  }
+  return hdxAt(x, y, k, s);
+}
+// HIS CUP, the one that is on his table in hidden_end_3: the same cup and
+// saucer. o.steam: the tea is still warm (off where the beat holds still).
+function hexCup(x, y, k, o) {
+  o = o || {};
+  var s = '<ellipse cx="1" cy="0.6" rx="13" ry="2" fill="#0a0806" opacity="0.38"/>'
+    + '<g transform="translate(0,-13.4)"><path d="M-9,0 L9,0 L7,12 L-7,12 Z" fill="#d8cdb4"/>'
+    + '<path d="M3.4,0 L9,0 L7,12 L2.6,12 Z" fill="#b8a882" opacity="0.5"/>'
+    + '<ellipse cx="0" cy="0" rx="9" ry="3" fill="#7a5a34"/><path d="M9,3 Q15,5 12,9" fill="none" stroke="#d8cdb4" stroke-width="2" stroke-linecap="round"/>'
+    + '<ellipse cx="0" cy="13" rx="11" ry="3" fill="#c9bda2"/>';
+  if (o.steam) {
+    s += '<g>' + hdxT('translate', '0,0;0.8,-2.2;0,0', o.dur || '6.1s')
+      + '<path d="M-2,-4 Q1,-11 -1,-18" fill="none" stroke="#ffe9a8" stroke-width="1.4" stroke-linecap="round" opacity="0.26">' + hidAnim('opacity', '0.12;0.32;0.12', '4.9s') + '</path></g>';
+  }
+  return hdxAt(x, y, k, s + '</g>');
+}
+// SMALL THINGS lying flat on his table, seen from above as the pages are:
+// ['pen' | 'rule' | 'blotter' | 'twine' | 'wax', x, y, rot].
+function hexFlat(list) {
+  var s = '';
+  list.forEach(function (b) {
+    var g = '';
+    if (b[0] === 'pen') {
+      g = '<path d="M-21,2.2 L19,2.2" fill="none" stroke="#2a1f12" stroke-width="3" stroke-linecap="round" opacity="0.3"/>'
+        + '<path d="M-22,0 L12,0" fill="none" stroke="#3a2c19" stroke-width="3" stroke-linecap="round"/>'
+        + '<path d="M-20,-0.8 L10,-0.8" fill="none" stroke="#8a6a35" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/>'
+        + '<path d="M12,-1.6 L22,0 L12,1.6 Z" fill="#b8a882"/><path d="M16,0 L22,0" fill="none" stroke="#2a1f12" stroke-width="0.6"/>';
+    } else if (b[0] === 'rule') {
+      g = '<rect x="-32" y="-0.6" width="68" height="6" rx="1" fill="#2a1f12" opacity="0.3"/>'
+        + '<rect x="-34" y="-3" width="68" height="6" rx="1" fill="#8a6a35"/><rect x="-34" y="-3" width="68" height="1.6" rx="0.8" fill="#d6b06a" opacity="0.7"/>';
+      for (var i = 0; i < 6; i++) g += hexLn(-28 + i * 11, 0.4, -28 + i * 11, 3, '#2a1f12', 0.6, 0.6);
+    } else if (b[0] === 'blotter') {
+      g = '<rect x="-25" y="-15" width="56" height="36" fill="#2a1f12" opacity="0.3"/>'
+        + '<rect x="-28" y="-18" width="56" height="36" rx="1" fill="#c9bda2"/>'
+        + '<path d="M-28,-8 L-18,-18 M28,8 L18,18 M-28,8 L-18,18 M28,-8 L18,-18" fill="none" stroke="#7a4a30" stroke-width="3.4"/>'
+        + '<ellipse cx="4" cy="2" rx="6" ry="3.4" fill="#4a3d26" opacity="0.3"/><ellipse cx="-10" cy="-4" rx="2.6" ry="1.6" fill="#4a3d26" opacity="0.3"/>';
+    } else if (b[0] === 'twine') {
+      g = '<path d="M-14,2 Q-8,-9 2,-3 Q10,2 4,7 Q-4,11 -9,4 Q-12,-2 -2,-8 Q10,-13 18,-4" fill="none" stroke="#2f2c26" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>'
+        + '<path d="M-14,1 Q-8,-10 2,-4 Q10,1 4,6 Q-4,10 -9,3 Q-12,-3 -2,-9 Q10,-14 18,-5" fill="none" stroke="#a49d8b" stroke-width="1.3" stroke-linecap="round"/>';
+    } else {
+      g = '<ellipse cx="1" cy="1.6" rx="5.4" ry="4.4" fill="#2a1f12" opacity="0.35"/><ellipse cx="0" cy="0" rx="5" ry="4.2" fill="#7a4a30"/>'
+        + '<ellipse cx="-1" cy="-1" rx="2.4" ry="1.6" fill="#a3653f" opacity="0.7"/>';
+    }
+    s += '<g transform="translate(' + b[1] + ' ' + b[2] + ') rotate(' + (b[3] || 0) + ')' + (b[4] ? ' scale(' + b[4] + ')' : '') + '">' + g + '</g>';
+  });
+  return s;
+}
+// DUST IN THE LAMPLIGHT: the warm room's motes (the cold room's, in his colour).
+function hexMotes(pts, op) { return hdxMotes(pts, { fill: '#ffe9a8', op: op || 0.2 }); }
+
+// THE LETTER'S PAPER, at the edges of a sheet only (same placement as
+// hidEndPage): a turned corner, the nick of each fold at the two margins, a
+// soft curl of shadow along the foot. Nothing here crosses a line of writing.
+function hexPageEdge(x, y, rot, s, o) {
+  o = o || {};
+  var g = '<path d="M38,-47 L30,-47 L38,-39 Z" fill="#c9bd9c"/><path d="M30,-47 L38,-39" fill="none" stroke="#b8a882" stroke-width="0.6"/>'
+    + '<path d="M-38,-1 L-33,-1 M33,-1 L38,-1" fill="none" stroke="#b8a882" stroke-width="0.7" opacity="0.8"/>'
+    + '<rect x="-38" y="44.4" width="76" height="2.6" fill="#c9bd9c" opacity="0.45"/>';
+  if (o.worn) g += '<path d="M-38,47 L-38,41 Q-35,44 -31,47 Z" fill="#ddd2b0"/>';
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + s + ')">' + g + '</g>';
+}
+// Bare shapes, for the few one-off marks a scene lays down itself.
+function hexP(d, fill, op) { return '<path d="' + d + '" fill="' + fill + '"' + (op === undefined ? '' : ' opacity="' + op + '"') + '/>'; }
+function hexE(cx, cy, rx, ry, fill, op) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '"' + (op === undefined ? '' : ' opacity="' + op + '"') + '/>'; }
+function hexR(x, y, w, h, fill, op, rx) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"' + (rx ? ' rx="' + rx + '"' : '') + ' fill="' + fill + '"' + (op === undefined ? '' : ' opacity="' + op + '"') + '/>'; }
+function hexRing(cx, cy, rx, ry, col, w, op) {
+  return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (op === undefined ? '' : ' opacity="' + op + '"') + '/>';
+}
+// A group drawn through a filter the scene already owns (the water's blur).
+function hexFilt(id, body) { return '<g filter="url(#' + id + ')">' + body + '</g>'; }
+// A loose end of line hanging from a binding, stirring. (x, y) is where it is made fast.
+function hexThread(x, y, len, dur) {
+  return '<g>' + hdxT('rotate', '-5 ' + x + ' ' + y + ';6 ' + x + ' ' + y + ';-5 ' + x + ' ' + y, dur || '5.3s')
+    + '<path d="M' + x + ',' + y + ' q3,' + hidn(len * 0.5) + ' -1,' + len + '" fill="none" stroke="#dfe7f0" stroke-width="0.9" stroke-linecap="round" opacity="0.6"/></g>';
+}
+// A line of light on an edge that breathes with the lamp.
+function hexBreath(d, col, w, values, dur) {
+  return '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + w + '" stroke-linecap="round" opacity="' + values.split(';')[0] + '">' + hidAnim('opacity', values, dur) + '</path>';
+}
+// THE SHELF OF FINISHED LEDGERS (hidden_end_8), dressed: on each spine a
+// shade band down its far side, a second gilt band and the light along its
+// top. [x, y, w, h] are the spines as they are drawn.
+function hexSpines(list) {
+  var s = '';
+  list.forEach(function (b, i) {
+    s += hexR(hidn(b[0] + b[2] - 3.4), b[1], 3.4, b[3], '#2a1f12', 0.3) + hexLn(b[0] + 3, b[1] + b[3] - 9 - (i % 3), b[0] + b[2] - 3, b[1] + b[3] - 9 - (i % 3), '#d6b06a', 1.1, 0.4)
+      + hexR(b[0], b[1], b[2], 1.3, '#d6b06a', 0.22, 0.6);
+  });
+  return s;
+}
+// THE WRECK'S DECK SEEN FROM THE ROPE (hidden_end_12): two nails at each end
+// of every plank and a few butt joints, laid along the planks as drawn (they
+// run from 164 + 32 i at the far edge, y 205, to their near ends at y 236).
+function hexDeckAbove() {
+  var near = [140, 178, 216, 254, 292, 330, 368, 406, 444], s = '';
+  near.forEach(function (bx, i) {
+    var tx = 164 + 32 * i, at = function (y) { return tx + (bx - tx) * (y - 205) / 31; };
+    s += hexC(at(209) + 4, 209, 0.8, '#22180d', 0.75) + hexC(at(232) + 5, 232, 0.9, '#22180d', 0.75);
+    if (i % 2 === 0) s += hexLn(at(216 + (i % 3) * 5), 216 + (i % 3) * 5, at(216 + (i % 3) * 5) + 31 + i, 216 + (i % 3) * 5, '#22180d', 1, 0.6);
+  });
+  return s;
+}
+// A RAIL LAMP OUT OF FOCUS at the edge of a close shot: its glow (the scene's
+// own lantern gradient) and the soft core, flickering on its own tempo.
+function hexGlow(x, y, r, id, op, dur, begin) {
+  var v = [0.75, 1.2, 0.86, 1.1, 0.75].map(function (m) { return hidn(op * m); }).join(';');
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#' + id + ')" opacity="' + op + '">' + hidAnim('opacity', v, dur, { begin: begin }) + '</circle>'
+    + (x > 0 && x < 500 ? hexC(x, y, hidn(r * 0.11), '#ffe9a8', 0.45) : '');
+}
+// A point on a rib (a quadratic from a to c through control b), for placing
+// what grows on it.
+function hexOn(a, b, c, t) {
+  var u = 1 - t;
+  return [hidn(a[0] * u * u + 2 * b[0] * t * u + c[0] * t * t), hidn(a[1] * u * u + 2 * b[1] * t * u + c[1] * t * t)];
+}
+// THE SOFT ROOM BEHIND THE TABLE in the close shots (end_4, 6, 7): cold light
+// coming down, the seabed beyond the deck, the two ribs arching over, the
+// rail and two of its posts, silt hanging, and the rail lamps as soft lights
+// at the edges of frame. A step darker than the table, so it stays behind.
+//   yr rail height   yt table edge   o.posts [x, x]   o.glow [[x, y, r, op, dur, begin]]
+//   o.lant  the scene's lantern gradient id
+function hexBack(yr, yt, o) {
+  o = o || {};
+  var px = o.posts || [64, 436], s = '', a = [-14, yt], b = [6, hidn(yt * 0.3)], c = [92, -4];
+  var top = 'M0,' + (yr + 14) + ' Q70,' + (yr + 4) + ' 150,' + (yr + 10) + ' Q230,' + (yr + 16) + ' 300,' + (yr + 8) + ' Q380,' + (yr + 2) + ' 500,' + (yr + 12);
+  s += hexShafts(o.shafts || [[120, 26, -24, 34, yr + 12, 0.06, '7.9s'], [356, 30, 30, 40, yr + 10, 0.05, '8.7s']]);
+  s += hexFar({ ridge: top + ' L500,' + yt + ' L0,' + yt + ' Z', rim: top,
+    stones: [[176, yr + 12, 9, 3.6], [392, yr + 7, 11, 4.4], [236, yr + 17, 6, 2.6]], spars: ['M290,' + (yr + 13) + ' L334,' + (yr + 5)] });
+  s += hexSpecks(o.specks || [[40, 30, 0.9], [110, 62, 0.8], [168, 24, 0.8], [206, 70, 0.7], [300, 40, 0.8], [338, 78, 0.8], [392, 26, 0.9], [452, 58, 0.8], [476, 20, 0.7], [70, 84, 0.7], [150, 46, 0.7], [420, 80, 0.7]], '#7fc4d8', 0.15);
+  // the ribs, their cold outer edge, and what has grown on them
+  s += hexStrokes(['M' + a + ' Q' + b + ' ' + c, 'M' + (500 - a[0]) + ',' + a[1] + ' Q' + (500 - b[0]) + ',' + b[1] + ' ' + (500 - c[0]) + ',' + c[1]], '#132028', 13, 0.6)
+    + hexStrokes(['M' + (a[0] - 4) + ',' + (a[1] - 6) + ' Q' + (b[0] - 4) + ',' + (b[1] - 4) + ' ' + (c[0] - 5) + ',' + (c[1] - 5),
+      'M' + (504 - a[0]) + ',' + (a[1] - 6) + ' Q' + (504 - b[0]) + ',' + (b[1] - 4) + ' ' + (505 - c[0]) + ',' + (c[1] - 5)], '#3f8a92', 1.4, 0.22);
+  var bn = [];
+  [0.22, 0.42, 0.6, 0.8].forEach(function (t, i) {
+    var p = hexOn(a, b, c, t);
+    bn.push([p[0] + (i % 2 ? 2 : -1), p[1]]);
+    bn.push([500 - p[0] - (i % 2 ? 0 : 3), p[1] + 5]);
+  });
+  s += hexBarnacles(bn, 0.5);
+  // the rail and two posts
+  s += hexLn(-4, yr, 504, yr, '#4a3822', 4, 0.8) + hexLn(px[0], yr, px[0], yt, '#3a2c19', 5, 0.85) + hexLn(px[1], yr, px[1], yt, '#3a2c19', 5, 0.85)
+    + hexRail([[px[0], yr, yt + 3, 5], [px[1], yr, yt + 3, 5]], [[0, 500, yr, 4]], 0.7);
+  (o.glow || []).forEach(function (g) { s += hexGlow(g[0], g[1], g[2], o.lant, g[3], g[4], g[5]); });
+  return s;
+}
+// THE BULKHEAD behind the net (hidden_end_11): its planks, their seams, the
+// butt joints and trenails, grain and damp. Kept low, so the tool still reads.
+function hexBulkhead(o) {
+  var r = hdxRnd(o.seed || 6), s = '', ys = o.seams, i, j, per = o.per || 2;
+  ys.forEach(function (y) { s += hexLn(0, y, 500, y, '#06161d', 1.4, 0.5) + hexLn(0, y + 1.3, 500, y + 1.3, '#2c6a74', 0.6, 0.2); });
+  var rows = [0].concat(ys).concat([260]);
+  for (i = 0; i < rows.length - 1; i++) {
+    for (j = 0; j < per; j++) {
+      var jx = hidn(500 * (j + 0.15 + 0.7 * r()) / per), ya = rows[i] + 1.4, yb = rows[i + 1] - 0.6;
+      s += hexLn(jx, ya, jx, yb, '#06161d', 1.1, 0.45) + hexC(jx - 5, ya + 6, 1.1, '#06161d', 0.5) + hexC(jx + 5, ya + 6, 1.1, '#06161d', 0.5)
+        + hexC(jx - 5, yb - 6, 1.1, '#06161d', 0.5) + hexC(jx + 5, yb - 6, 1.1, '#06161d', 0.5);
+    }
+  }
+  for (i = 0; i < (o.grain || 18); i++) {
+    var w = 26 + r() * 70, gx = -10 + r() * 500, gy = hidn(6 + r() * 248);
+    s += '<path d="M' + hidn(gx) + ',' + gy + ' q' + hidn(w / 2) + ',' + hidn(r() * 1.6 - 0.8) + ' ' + hidn(w) + ',0" fill="none" stroke="' + (i % 3 ? '#06161d' : '#2c6a74') + '" stroke-width="0.7" opacity="' + (i % 3 ? 0.32 : 0.16) + '"/>';
+  }
+  (o.knots || []).forEach(function (k) {
+    s += '<ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="3.4" ry="1.5" fill="#06161d" opacity="0.5"/><ellipse cx="' + k[0] + '" cy="' + k[1] + '" rx="6.4" ry="3" fill="none" stroke="#06161d" stroke-width="0.7" opacity="0.4"/>';
+  });
+  (o.damp || []).forEach(function (d) {
+    s += '<path d="M' + d[0] + ',0 L' + (d[0] + 9) + ',0 Q' + (d[0] + 8) + ',' + hidn(d[1] * 0.6) + ' ' + (d[0] + 4.5) + ',' + d[1] + ' Q' + (d[0] + 1) + ',' + hidn(d[1] * 0.6) + ' ' + d[0] + ',0 Z" fill="#06161d" opacity="0.26"/>';
+  });
+  return s;
+}
+// THE MAKER'S THINGS on a peg rail beside it (hidden_end_11): a skein of the
+// net's own line, the netting needle he knots with, a coil of spare cane.
+// Hand-made like the catcher, and a step back into the shade.
+function hexPegs(x, y) {
+  var s = hexR(-4, 3.6, 150, 7, '#06161d', 0.3) + hexR(-6, 0, 150, 7, '#4a3720', undefined, 1.5) + hexR(-6, 0, 150, 1.4, '#a37f4e', 0.5, 0.7);
+  [14, 62, 112].forEach(function (px) { s += hexR(px - 2, 2, 4, 7, '#3a2c19', undefined, 1.5) + hexC(px, 4.4, 2.4, '#7a5c34'); });
+  // the skein, from the first peg
+  s += hexStrokes(['M11,6 Q5,30 12,52 Q16,58 19,52 Q25,30 17,6'], '#03100f', 4.6, 0.35)
+    + hexStrokes(['M11,6 Q5,30 12,52 Q16,58 19,52 Q25,30 17,6', 'M12.6,8 Q8,30 13.4,50', 'M15.6,8 Q21,30 16.6,50'], '#dfe7f0', 1.1, 0.5)
+    + hexStrokes(['M8,26 L22,25'], '#dfe7f0', 2, 0.6);
+  // the netting needle, hung by its eye from the second
+  s += hexP('M64,8 Q69,12 68.4,24 L67,58 Q64,64 61,58 L59.6,24 Q59,12 64,8 Z', '#03100f', 0.3)
+    + hexP('M62,6 Q67,10 66.4,22 L65,56 Q62,62 59,56 L57.6,22 Q57,10 62,6 Z', '#b8975c')
+    + hexP('M62,12 Q64.4,15 64,22 L63.6,34 L60.4,34 L60,22 Q59.6,15 62,12 Z', '#123039')
+    + hexStrokes(['M58.6,24 L58.2,54'], '#efdcaa', 0.8, 0.6) + hexStrokes(['M60.6,40 L63.4,40', 'M60.6,44 L63.4,44', 'M60.8,48 L63.2,48'], '#dfe7f0', 0.9, 0.55);
+  // spare cane, coiled, from the third
+  s += '<ellipse cx="114" cy="27" rx="15" ry="19" fill="none" stroke="#03100f" stroke-width="5" opacity="0.3"/>'
+    + '<ellipse cx="112" cy="25" rx="15" ry="19" fill="none" stroke="#7a6034" stroke-width="4.4"/>'
+    + '<ellipse cx="112" cy="25" rx="15" ry="19" fill="none" stroke="#b8975c" stroke-width="2.6"/>'
+    + '<ellipse cx="112" cy="26" rx="11.4" ry="15.4" fill="none" stroke="#7a6034" stroke-width="3"/>'
+    + '<ellipse cx="112" cy="26" rx="11.4" ry="15.4" fill="none" stroke="#b8975c" stroke-width="1.6"/>'
+    + hexStrokes(['M100,16 Q104,8 112,6.4'], '#efdcaa', 0.9, 0.55) + hexStrokes(['M108,5 L116,7.4'], '#dfe7f0', 1.6, 0.6);
+  return hdxAt(x, y, 1, s);
+}
+// A REEL of the net's own line, standing on its end. (x, y) is its foot.
+function hexReel(x, y, k) {
+  return hdxAt(x, y, k, hexE(1, 0.6, 10, 2.2, '#03100f', 0.35)
+    + hexR(-8, -2.6, 16, 2.6, '#7a5c34', undefined, 1) + hexR(-5.6, -15, 11.2, 12.6, '#c9bda2') + hexR(-5.6, -15, 3, 12.6, '#8d8778', 0.6)
+    + hexStrokes(['M-5.6,-12 L5.6,-11.4', 'M-5.6,-9 L5.6,-8.4', 'M-5.6,-6 L5.6,-5.4'], '#8d8778', 0.7, 0.8)
+    + hexR(-8, -17.4, 16, 2.6, '#a37f4e', undefined, 1) + hexStrokes(['M5.6,-5 q5,1 6,5'], '#dfe7f0', 0.8, 0.6));
+}
+// THE FRAME OF A RAIL LAMP round a light that is already there, and the stem
+// it stands on. Covers none of the light. (x, y) the light, k its size, foot
+// the length of stem down to the rail.
+function hexLantern(x, y, k, foot) {
+  return hdxAt(x, y, k, hexP('M-8,-9 L8,-9 L5,-13 L-5,-13 Z', '#3a2c19') + hexR(-7.6, -9, 2, 18, '#5c4526') + hexR(5.6, -9, 2, 18, '#5c4526')
+    + hexR(-8.4, 8.6, 16.8, 2.8, '#3a2c19', undefined, 0.8) + hexLn(-7.4, -8.6, 7.4, -8.6, '#a5813f', 0.7, 0.5)
+    + hexLn(0, 11.4, 0, 11.4 + foot, '#3a2c19', 2.6));
+}
+// A GLASS NET FLOAT in its rope sling, hung from a rail. (x, y) the rail.
+function hexFloat(x, y, k) {
+  return hdxAt(x, y, k, hexStrokes(['M0,0 L0,7'], '#8d8778', 1.2, 0.9) + hexC(0, 14, 7, '#164450', 0.85) + hexRing(0, 14, 7, 7, '#2c6a74', 1, 0.8)
+    + hexStrokes(['M-7,14 Q0,17 7,14', 'M0,7 Q-5,14 0,21', 'M0,7 Q5,14 0,21'], '#8d8778', 0.8, 0.8) + hexStrokes(['M-3.4,10 q1.6,-2 3.6,-2.2'], '#7fc4d8', 0.8, 0.5));
+}
+
 // E1: The five artifacts laid out in a row on Canon's table, in the order they
 // came: rope, lens, page, compass card, tin. Squared, because he squared them.
 STORY_SCENES['hidden_end_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
@@ -3137,7 +4340,7 @@ STORY_SCENES['hidden_end_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <clipPath id="hidBigClipE0"><rect x="164" y="10" width="172" height="62" rx="3"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomE0)"/>
-<!-- the big screen up top, the wreck still on it -->
+` + hexG('wall', hdxWall(0, 500, 0, 88, { off: 14, rows: [8, 64], damp: [[408, 38], [92, 30]] }) + hdxTrunk(79, 0, 500, { drops: [[250, 77]] })) + `<!-- the big screen up top, the wreck still on it -->
 <rect x="160" y="6" width="180" height="70" rx="3" fill="#1e2637" stroke="#4a5770" stroke-width="2"/>
 <g clip-path="url(#hidBigClipE0)">
   <rect x="164" y="10" width="172" height="62" fill="#1d3f49"/>
@@ -3147,10 +4350,10 @@ STORY_SCENES['hidden_end_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <circle cx="286" cy="60" r="2" fill="#F2C14E"><animate attributeName="opacity" values="0.74;1;0.74" dur="10.64s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
   <rect x="164" y="10" width="172" height="12" fill="url(#hidScanE0)" opacity="0"><animate attributeName="y" values="0;76" dur="5.72s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;1;1;0" dur="5.72s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></rect>
 </g>
-<!-- table, lit, filling the frame -->
+` + hexG('screen', hdxFeed(164, 10, 172, 62, { a: 0.26, n: 5 }) + hdxBezel(160, 6, 180, 70)) + `<!-- table, lit, filling the frame -->
 <rect x="0" y="88" width="500" height="172" fill="url(#hidTableE0)"/>
 <rect x="0" y="88" width="500" height="5" rx="2.5" fill="#7686a3" opacity="0.65"/>
-<!-- ONE ALIGNMENT LINE. He squared them, so they all sit on it. -->
+` + hexG('desk', hdxDeskTop(88, { seed: 14, joints: [124, 228], knots: [[206, 246], [470, 116]], rings: [[330, 242, 9]], crumbs: [[150, 116], [404, 246]], pool: [250, 176, 210, 70], poolDur: '6.7s' }) + hdxBits([['eraser', 300, 112, -14], ['clip', 196, 110, 30]]) + hdxDeskBack({ radio: [84, 101, 0.85], mug: [128, 100, 0.95], boxes: [434, 100, 0.78] })) + `<!-- ONE ALIGNMENT LINE. He squared them, so they all sit on it. -->
 <line x1="16" y1="196" x2="484" y2="196" stroke="#7fc4d8" stroke-width="0.6" opacity="0.12"/>
 <!-- 1. THE ROPE -->
 <g transform="translate(58,166)">` + HID_END_OBJ[0] + `</g>
@@ -3167,7 +4370,7 @@ STORY_SCENES['hidden_end_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <rect x="0" y="0" width="82" height="4.4" rx="2.2" fill="#F2C14E" opacity="0.88"/>
   <rect x="78" y="0" width="6" height="4.4" rx="1.6" fill="#525f79"/>
 </g>
-<!-- Canon from behind at the edge of frame, looking down the row -->
+` + hexG('dust', hdxMotes([[40, 60, 0.9], [120, 30, 0.8], [372, 40, 0.9], [470, 70, 0.8], [226, 124, 0.8], [440, 138, 0.8], [20, 150, 0.8], [318, 226, 0.8]])) + `<!-- Canon from behind at the edge of frame, looking down the row -->
 
 </svg>`;
 
@@ -3192,7 +4395,7 @@ STORY_SCENES['hidden_end_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <clipPath id="hidBigClipE1"><rect x="76" y="14" width="348" height="176" rx="4"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomE1)"/>
-<rect x="72" y="10" width="356" height="184" rx="5" fill="#1e2637" stroke="#4a5770" stroke-width="3"/>
+` + hexG('wall', hdxWall(0, 72, 0, 194, { off: 22, step: 30, damp: [[38, 64]] }) + hdxWall(428, 500, 0, 194, { off: 16, step: 30 }) + hdxPinboard(438, 30, 84, 52) + hdxJBox(20, 128) + hdxTrunk(184, 0, 500, { off: 12, step: 44, drops: [[35, 145], [468, 82]] }) + hdxLeds([[62, 176], [440, 176]])) + `<rect x="72" y="10" width="356" height="184" rx="5" fill="#1e2637" stroke="#4a5770" stroke-width="3"/>
 <g clip-path="url(#hidBigClipE1)">
   <rect x="76" y="14" width="348" height="176" fill="url(#hidBigE1)"/>
   <path d="M76,62 Q162,55 250,62 Q338,69 424,62 L424,78 Q338,85 250,78 Q162,71 76,78Z" fill="#2b6070" opacity="0.5">
@@ -3211,9 +4414,9 @@ STORY_SCENES['hidden_end_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
     <animate attributeName="opacity" values="0;1;1;0" dur="7.49s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- floor, lit by the screen -->
+` + hexG('screen', hexStrokes(['M128,176 Q166,158 214,154 L340,157', 'M118,186 Q160,172 218,167 L356,170'], '#1d3f49', 1.2, 0.32) + hexStrokes(['M150,150 L150,139', 'M176,144 L176,133', 'M204,142 L204,131', 'M276,144 L276,134', 'M304,145 L304,135', 'M146,139 L208,131', 'M272,134 L308,135'], '#061019', 2, 0.9) + hdxFeed(76, 14, 348, 176, { a: 0.24, n: 9, snow: [[104, 40, 0.9], [150, 96, 0.8], [96, 122, 0.9], [176, 34, 0.8], [386, 44, 0.9], [398, 108, 0.8], [130, 64, 0.8], [404, 150, 0.8], [300, 40, 0.8], [362, 84, 0.8]] }) + hdxBezel(72, 10, 356, 184)) + `<!-- floor, lit by the screen -->
 <rect x="0" y="194" width="500" height="66" fill="#101c2c"/>
-<path d="M72,194 L428,194 L500,260 L0,260 Z" fill="#16323a" opacity="0.4"/>
+` + hexG('floor', hdxFloor(194, { scuffs: [[150, 240, 28], [330, 232, 22]] }) + hexStrokes(['M36,196 Q44,214 30,230 Q20,244 34,258', 'M464,196 Q452,212 470,224 Q486,236 480,260'], '#05080f', 1.6, 0.7)) + `<path d="M72,194 L428,194 L500,260 L0,260 Z" fill="#16323a" opacity="0.4"/>
 <path d="M140,194 L360,194 L420,260 L80,260 Z" fill="#5fa0b8" opacity="0.07"/>
 <!-- CANON STANDING. He does not sit down for this. Full height, near-black
      against the bright screen. This is his biggest silhouette. -->
@@ -3221,7 +4424,7 @@ STORY_SCENES['hidden_end_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <!-- the empty second chair, pushed back, still there. Legs used to end at
      278.7 and 266.8 against a floor of 260: both of them through the deck. -->
 ` + hidChairLive(410, 218, -6, 258, { w: 52, d: 18, backH: 50 }) + `
-</svg>`;
+` + hexG('front', hdxBoxes(30, 259, 1.5, { fg: true }) + hdxBin(476, 258, 1.4) + hdxMotes([[120, 150, 1], [300, 110, 0.8], [330, 176, 0.9], [150, 80, 0.8], [392, 60, 0.9], [100, 214, 0.7], [280, 226, 0.8], [372, 214, 0.8]])) + `</svg>`;
 
 // E3: the choice. "You are going down there, because you are the one he makes
 // tea for, and I am the one he walks back to the rope." Reuses E2's frame.
@@ -3256,7 +4459,11 @@ STORY_SCENES['hidden_end_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <!-- silt drifting up -->
 <circle cx="60" cy="200" r="1.4" fill="#7fc4d8" opacity="0"><animate attributeName="cy" values="200;40" dur="24.96s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.16;0.16;0" dur="24.96s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
 <circle cx="440" cy="220" r="1.6" fill="#7fc4d8" opacity="0"><animate attributeName="cy" values="220;36" dur="39.9s" repeatCount="indefinite" begin="9s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.14;0.14;0" dur="39.9s" repeatCount="indefinite" begin="9s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
-<!-- the warm room the lamps make, which is the whole of Fredward's world -->
+` + hexG('water', hexShafts([[64, 26, -28, 34, 152, 0.07, '7.3s'], [316, 30, 44, 40, 152, 0.06, '8.9s'], [420, 18, 22, 26, 152, 0.05, '6.1s']])
+      + hexFar({ ridge: 'M0,178 Q60,166 130,172 Q200,178 260,170 Q340,162 410,170 Q460,174 500,168 L500,200 L0,200 Z', rim: 'M0,178 Q60,166 130,172 Q200,178 260,170 Q340,162 410,170 Q460,174 500,168',
+        stones: [[146, 180, 9, 4], [406, 178, 9, 3.8], [162, 186, 5, 2.4]] })
+      + hexFish(96, 112, 1, false, ['6.7s', '3.3s']) + hexFish(404, 96, 0.8, true, ['7.9s', '3.7s'])
+      + hexSpecks([[70, 70, 0.9], [140, 96, 0.8], [180, 60, 0.8], [330, 70, 0.8], [372, 110, 0.8], [430, 60, 0.9], [150, 130, 0.7], [352, 134, 0.7], [210, 24, 0.7], [292, 22, 0.7]])) + `<!-- the warm room the lamps make, which is the whole of Fredward's world -->
 <rect width="500" height="260" fill="url(#hidWarmE3)"/>
 <!-- hull ribs arching over, the old ship still around him -->
 <g fill="none" stroke="#2a1f12" stroke-width="9" opacity="0.85">
@@ -3265,18 +4472,20 @@ STORY_SCENES['hidden_end_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <g fill="none" stroke="#4a3822" stroke-width="3" opacity="0.5">
   <path d="M-6,206 Q34,92 122,62"/><path d="M506,206 Q466,92 378,62"/>
 </g>
-<!-- THE DECK -->
+` + hexG('ribs', hexBarnacles([[10, 170], [24, 138], [46, 108], [70, 86], [98, 68], [487, 170], [473, 138], [451, 108], [427, 86], [399, 68]])
+      + hexC(8, 164, 1.4, '#0a0806', 0.7) + hexC(30, 127, 1.4, '#0a0806', 0.7) + hexC(56, 97, 1.4, '#0a0806', 0.7) + hexC(86, 74, 1.4, '#0a0806', 0.7)
+      + hexC(492, 164, 1.4, '#0a0806', 0.7) + hexC(470, 127, 1.4, '#0a0806', 0.7) + hexC(444, 97, 1.4, '#0a0806', 0.7) + hexC(414, 74, 1.4, '#0a0806', 0.7)) + `<!-- THE DECK -->
 <rect x="0" y="198" width="500" height="62" fill="url(#hidDeckE3)"/>
 <g stroke="#2a1f12" stroke-width="1.4" opacity="0.6">
   <line x1="0" y1="212" x2="500" y2="212"/><line x1="0" y1="230" x2="500" y2="230"/><line x1="0" y1="248" x2="500" y2="248"/>
 </g>
-<!-- THE RAIL of what used to be a deck, behind him -->
+` + hexG('deck', hexWood(198, 260, { seams: [212, 230, 248], seed: 21, per: 3, grain: 16, lip: 0, chips: 0, knots: [[70, 222], [428, 255]], scuffs: [[250, 256, 44], [60, 242, 22]] })) + `<!-- THE RAIL of what used to be a deck, behind him -->
 <g stroke="#3a2c19" stroke-width="5" stroke-linecap="round">
   <line x1="40" y1="150" x2="40" y2="198"/><line x1="120" y1="150" x2="120" y2="198"/>
   <line x1="380" y1="150" x2="380" y2="198"/><line x1="460" y1="150" x2="460" y2="198"/>
 </g>
 <line x1="30" y1="152" x2="470" y2="152" stroke="#4a3822" stroke-width="4" stroke-linecap="round"/>
-<!-- THE COLD AT THE EDGES (decision 2026-10-25: keep the deck warm, add teal
+` + hexG('rail', hexRail([[40, 150, 198, 5], [120, 150, 198, 5], [380, 150, 198, 5], [460, 150, 198, 5]], [[30, 470, 152, 4]]) + hexHank(424, 153, 0.9)) + `<!-- THE COLD AT THE EDGES (decision 2026-10-25: keep the deck warm, add teal
      ambient at the edges). The wreck's own water teal (wreck.js #1a4a55 /
      #2c5450) creeps in round the frame and catches the outer edge of each
      rib; the lamps, drawn after it, are the only amber sources. -->
@@ -3293,12 +4502,13 @@ STORY_SCENES['hidden_end_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <rect x="456.5" y="131" width="8" height="12" fill="#ffe9a8" opacity="0.85"><animate attributeName="opacity" values="0.68;1;0.78;0.92;0.68" dur="4.41s" repeatCount="indefinite" begin="1.2s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
   <circle cx="460.5" cy="137" r="40" fill="url(#hidLantE3)" opacity="0.4"><animate attributeName="opacity" values="0.28;0.48;0.34;0.44;0.28" dur="3.55s" repeatCount="indefinite" begin="1.2s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 </g>
-<!-- the lamp over the table, the one Canon watches on a screen -->
+` + hexG('lamps', hexLamp(34, 128, 13, 18, { foot: 4 }) + hexLamp(454, 128, 13, 18, { foot: 4 })) + `<!-- the lamp over the table, the one Canon watches on a screen -->
 <line x1="250" y1="0" x2="250" y2="34" stroke="#3a2c19" stroke-width="2.4"/>
 <rect x="240" y="34" width="20" height="26" rx="3" fill="#5c4526" stroke="#8a6a35" stroke-width="1.6"/>
 <rect x="244" y="38" width="12" height="18" fill="#ffe9a8"><animate attributeName="opacity" values="0.78;1;0.86;0.96;0.78" dur="3.94s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
 <circle cx="250" cy="47" r="92" fill="url(#hidLantE3)" opacity="0.42"><animate attributeName="opacity" values="0.32;0.5;0.38;0.47;0.32" dur="2.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
-` + (function () {
+` + hexG('room', hexLamp(240, 34, 20, 26, { ring: true }) + hexCrate(72, 203, 0.8) + hexBooks(72, 179, 0.6, { n: 2 }) + hexCoil(438, 208, 0.8)
+      + hexMotes([[196, 92, 1], [306, 84, 0.8], [160, 128, 0.9], [344, 122, 0.8], [222, 62, 0.8], [288, 52, 0.9], [128, 100, 0.7], [372, 98, 0.8]])) + `` + (function () {
   // THE TABLE, and Fredward AT it. He stood in front of a table whose ledger
   // stood upright thirty units above the top, a straight edge floating beside
   // it, and none of the five things the text says you put down. Now: he is
@@ -3394,7 +4604,7 @@ STORY_SCENES['hidden_end_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <path d="M11,-4 Q18,-8 21,-3" fill="none" stroke="#8a3b2a" stroke-width="2.6" stroke-linecap="round"/>
   <circle cx="-3.4" cy="-5" r="1.4" fill="#1a0c08"/><circle cx="3.4" cy="-5" r="1.4" fill="#1a0c08"/>
 </g>
-<!-- (the tea is on the table now, seated with the rest) -->
+` + hexG('front', hexChest(36, 261, 1.25, { fg: true }) + hexCoil(96, 259, 0.9, { fg: true })) + `<!-- (the tea is on the table now, seated with the rest) -->
 </svg>`;
 
 // E5: He goes quiet in stages. Near the end of the third page he puts one hand
@@ -3417,7 +4627,7 @@ STORY_SCENES['hidden_end_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 </defs>
 <rect width="500" height="260" fill="url(#hidDeepE4)"/>
 <rect width="500" height="260" fill="url(#hidWarmE4)"/>
-<!-- the lamp above, the only thing in this frame that moves -->
+` + hexGStill('back', hexBack(98, 128, { posts: [60, 440], lant: 'hidLantE4', glow: [[-8, 86, 46, 0.22, '4.3s'], [508, 90, 42, 0.2, '3.5s', '1.1s']] })) + `<!-- the lamp above, the only thing in this frame that moves -->
 <line x1="250" y1="0" x2="250" y2="20" stroke="#3a2c19" stroke-width="2.4"/>
 <rect x="240" y="20" width="20" height="26" rx="3" fill="#5c4526" stroke="#8a6a35" stroke-width="1.6"/>
 <rect x="244" y="24" width="12" height="18" fill="#ffe9a8"><animate attributeName="opacity" values="0.8;1;0.88;0.97;0.8" dur="3.81s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
@@ -3426,17 +4636,18 @@ STORY_SCENES['hidden_end_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
      in round the frame, on the wall and hull only. Drawn before the table, so
      the wood, the pages and the props keep their warm colour. -->
 <rect width="500" height="260" fill="url(#hidTealE4)"/>
-<!-- THE TABLE, close, filling the lower frame. Warm wood. -->
+` + hexG('lamp', hexLamp(240, 20, 20, 26, { ring: true })) + `<!-- THE TABLE, close, filling the lower frame. Warm wood. -->
 <rect x="0" y="128" width="500" height="132" fill="#5c4526"/>
 <rect x="0" y="128" width="500" height="5" rx="2.5" fill="#a5813f" opacity="0.75"/>
 <g stroke="#3a2c19" stroke-width="1.4" opacity="0.5">
   <line x1="0" y1="160" x2="500" y2="160"/><line x1="0" y1="200" x2="500" y2="200"/><line x1="0" y1="240" x2="500" y2="240"/>
 </g>
-<!-- FOUR PAGES, in the same half familiar hand, spread in front of him -->
+` + hexGStill('table', hexWood(128, 260, { seams: [160, 200, 240], seed: 11, per: 2, grain: 26, knots: [[66, 186], [478, 172], [250, 252]], rings: [[474, 148, 9]], blots: [[466, 198]], scuffs: [[90, 250, 30]], pool: [250, 172, 180, 60, '4.9s'] })
+      + hexInk(78, 132, 1.1, { pen: false }) + hexFlat([['pen', 82, 172, 78], ['wax', 22, 178, 0], ['twine', 72, 204, 30, 0.9]])) + `<!-- FOUR PAGES, in the same half familiar hand, spread in front of him -->
 <!-- the third is where his hand went down, near its end. Shared sheet design
      (hidEndPage), the same four sheets every later frame squares and stacks. -->
 <g>` + hidEndPage(0,144,177,-6,1) + hidEndPage(1,232,173,2,1) + hidEndPage(2,320,177,-3,1) + hidEndPage(3,406,175,5,1) + `</g>
-<!-- the four other things, off to the left, already looked at -->
+` + hexG('paper', hexPageEdge(144, 177, -6, 1) + hexPageEdge(232, 173, 2, 1, { worn: true }) + hexPageEdge(320, 177, -3, 1) + hexPageEdge(406, 175, 5, 1, { worn: true })) + `<!-- the four other things, off to the left, already looked at -->
 <g opacity="0.85">
   <path d="M14,140 Q34,134 54,140" fill="none" stroke="#2f2c26" stroke-width="12" stroke-linecap="round"/>
   <path d="M14,140 Q34,134 54,140" fill="none" stroke="#a09878" stroke-width="8" stroke-linecap="round"/>
@@ -3449,7 +4660,7 @@ STORY_SCENES['hidden_end_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
   <rect x="446" y="112" width="46" height="16" rx="3" fill="#4f717c"/>
   <rect x="446" y="112" width="46" height="3" rx="1.5" fill="#b9d4de" opacity="0.6"/>
 </g>
-<!-- HIS HAND, FLAT ON THE TABLE. The way you do on a boat. Warm, lit, and
+` + `<!-- HIS HAND, FLAT ON THE TABLE. The way you do on a boat. Warm, lit, and
      absolutely still: no animation on this element at all. Palm down, lying
      on the lower half of the third page (near its end), the sleeve running
      back toward us off the bottom of the frame. -->
@@ -3489,7 +4700,16 @@ STORY_SCENES['hidden_end_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <g fill="none" stroke="#132028" stroke-width="14" opacity="0.6">
   <path d="M-10,240 Q20,110 110,64"/><path d="M510,240 Q480,110 390,64"/>
 </g>
-<!-- FREDWARD, CLOSE. The face is the shot. He has stopped mid sentence.
+` + hexG('back', '<filter id="hexSoftE5"><feGaussianBlur stdDeviation="1.3"/></filter>' + hexFilt('hexSoftE5',
+        hexFar({ ridge: 'M0,180 Q70,162 150,172 Q250,186 350,168 Q430,154 500,166 L500,262 L0,262 Z', rim: 'M0,180 Q70,162 150,172 Q250,186 350,168 Q430,154 500,166',
+          a: 0.36, stones: [[84, 178, 14, 5], [424, 170, 16, 6], [40, 198, 10, 4], [470, 196, 9, 3.6], [122, 206, 8, 3], [392, 208, 10, 3.6], [150, 240, 9, 3.4], [366, 244, 7, 2.8]], spars: ['M404,172 L470,148', 'M70,232 L112,222'] })
+        + hexStrokes(['M10,214 Q40,208 74,215', 'M398,226 Q430,220 468,226', 'M96,246 Q120,241 146,246', 'M410,246 Q436,241 462,247'], '#1b3f48', 1.2, 0.4)
+        + [0.25, 0.45, 0.65, 0.85].map(function (t) { var p = hexOn([-10, 240], [20, 110], [110, 64], t); return hexC(p[0], p[1], 2.2, '#0a0806', 0.6) + hexC(500 - p[0], p[1], 2.2, '#0a0806', 0.6); }).join('')
+        + hexBarnacles([[14, 172], [30, 140], [38, 126], [58, 100], [70, 92], [93, 74], [486, 172], [470, 140], [462, 126], [442, 100], [430, 92], [407, 74]], 0.5)
+        + hexSpecks([[20, 30, 1.2], [96, 20, 1], [132, 46, 1.1], [112, 130, 1], [24, 110, 1.1], [140, 150, 1], [380, 30, 1.1], [420, 20, 1], [480, 40, 1.2], [396, 140, 1], [480, 130, 1.1], [364, 52, 1], [100, 210, 1], [404, 220, 1], [20, 230, 1.1], [476, 236, 1], [150, 96, 1], [66, 20, 1], [350, 84, 1], [438, 52, 1.1], [126, 180, 1], [372, 190, 1]], '#7fc4d8', 0.16))
+      + hexShafts([[90, 30, -30, 40, 180, 0.06, '7.9s'], [372, 34, 36, 44, 170, 0.05, '8.7s'], [10, 20, 14, 26, 180, 0.045, '6.3s']])
+      + hexFish(140, 52, 1.2, false, ['6.9s', '3.5s']) + hexFish(390, 34, 1, true, ['8.1s', '3.1s'])
+      + hexMotes([[60, 150, 1.1], [150, 124, 1], [30, 190, 1], [380, 96, 1.1], [476, 160, 1], [436, 222, 1]], 0.16)) + `<!-- FREDWARD, CLOSE. The face is the shot. He has stopped mid sentence.
      "He is holding a thing in each hand that has never been in the same hand
      before": the rope with the double splice and the pages. The 'hold' pose
      has grip hands, and each object goes down between his figure and his
@@ -3531,18 +4751,23 @@ STORY_SCENES['hidden_end_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 </defs>
 <rect width="500" height="260" fill="url(#hidDeepE6)"/>
 <rect width="500" height="260" fill="url(#hidWarmE6)"/>
-<line x1="250" y1="0" x2="250" y2="16" stroke="#3a2c19" stroke-width="2.4"/>
+` + hexG('back', hexBack(90, 118, { posts: [70, 430], lant: 'hidLantE6', glow: [[-8, 78, 46, 0.22, '4.5s'], [508, 82, 42, 0.2, '3.9s', '0.9s']] })) + `<line x1="250" y1="0" x2="250" y2="16" stroke="#3a2c19" stroke-width="2.4"/>
 <rect x="240" y="16" width="20" height="26" rx="3" fill="#5c4526" stroke="#8a6a35" stroke-width="1.6"/>
 <rect x="244" y="20" width="12" height="18" fill="#ffe9a8"><animate attributeName="opacity" values="0.8;1;0.88;0.97;0.8" dur="3.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
 <circle cx="250" cy="29" r="106" fill="url(#hidLantE6)" opacity="0.38"><animate attributeName="opacity" values="0.28;0.46;0.34;0.43;0.28" dur="3.62s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- table -->
 <rect x="0" y="118" width="500" height="142" fill="#5c4526"/>
 <rect x="0" y="118" width="500" height="5" rx="2.5" fill="#a5813f" opacity="0.75"/>
-<!-- THE LETTER, still where E5 spread it: the same four sheets (hidEndPage),
+` + hexG('table', hexLamp(240, 16, 20, 26, { ring: true }) + hexStrokes(['M0,152 L500,152', 'M0,198 L500,198', 'M0,244 L500,244'], '#3a2c19', 1.4, 0.5)
+      + hexWood(118, 260, { seams: [152, 198, 244], seed: 13, per: 1, grain: 10, x1: 96, chips: 2, knots: [[40, 228]], blots: [[28, 182]], rings: [[30, 138, 8]], scuffs: [[52, 254, 26]] })
+      + hexWood(118, 128, { seed: 3, noJoints: true, grain: 0, chips: 5 })
+      + hexBooks(190, 124, 0.9, { n: 3 }) + hexInk(322, 124, 1.1) + hexCup(424, 124, 0.95, { steam: true })
+      + hexFlat([['twine', 40, 158, 10, 0.9], ['wax', 58, 214, 0]])) + `<!-- THE LETTER, still where E5 spread it: the same four sheets (hidEndPage),
      camera in closer. The owner cut the long ledger here; the beat is the
      letter, "it has his name on it now". -->
 <g>` + hidEndPage(0,132,190,-6,1.3) + hidEndPage(1,252,186,2,1.3) + hidEndPage(2,372,190,-3,1.3) + hidEndPage(3,486,188,5,1.3) + `</g>
-<!-- His hand, come to rest on page one with a fingertip at his own name. The
+` + hexG('paper', hexPageEdge(132, 190, -6, 1.3) + hexPageEdge(252, 186, 2, 1.3, { worn: true }) + hexPageEdge(372, 190, -3, 1.3)
+      + hexMotes([[150, 66, 0.9], [340, 56, 0.8], [206, 96, 0.8], [400, 92, 0.8], [96, 40, 0.7]], 0.16)) + `<!-- His hand, come to rest on page one with a fingertip at his own name. The
      sleeve runs out past the bottom edge (a camera crop, as in E5), so the
      hand is attached to a man on our side of the table, not floating. -->
 ` + hidFredPaw(106,194,1.1,-6) + `
@@ -3564,7 +4789,7 @@ STORY_SCENES['hidden_end_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 </defs>
 <rect width="500" height="260" fill="url(#hidDeepE7)"/>
 <rect width="500" height="260" fill="url(#hidWarmE7)"/>
-<rect x="240" y="10" width="20" height="26" rx="3" fill="#5c4526" stroke="#8a6a35" stroke-width="1.6"/>
+` + hexG('back', hexBack(92, 120, { posts: [64, 436], lant: 'hidLantE7', glow: [[-8, 80, 46, 0.22, '4.7s'], [508, 84, 42, 0.2, '3.3s', '1.3s']] })) + `<rect x="240" y="10" width="20" height="26" rx="3" fill="#5c4526" stroke="#8a6a35" stroke-width="1.6"/>
 <rect x="244" y="14" width="12" height="18" fill="#ffe9a8"><animate attributeName="opacity" values="0.8;1;0.88;0.97;0.8" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
 <circle cx="250" cy="23" r="104" fill="url(#hidLantE7)" opacity="0.38"><animate attributeName="opacity" values="0.28;0.46;0.34;0.43;0.28" dur="4.19s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <rect x="0" y="120" width="500" height="140" fill="#5c4526"/>
@@ -3572,7 +4797,10 @@ STORY_SCENES['hidden_end_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <g stroke="#3a2c19" stroke-width="1.4" opacity="0.5">
   <line x1="0" y1="164" x2="500" y2="164"/><line x1="0" y1="212" x2="500" y2="212"/>
 </g>
-<!-- THE FOUR PAGES, squared into one block. Perfectly true. -->
+` + hexG('table', hexLn(250, 0, 250, 6, '#3a2c19', 2.4) + hexLamp(240, 10, 20, 26, { ring: true })
+      + hexWood(120, 260, { seams: [164, 212], seed: 17, per: 2, grain: 26, knots: [[96, 236], [452, 150]], rings: [[424, 238, 10]], blots: [[116, 188]], scuffs: [[250, 256, 50]], pool: [250, 182, 190, 62, '5.7s'] })
+      + hexBooks(128, 125, 0.9, { n: 2, c: 1 }) + hexCup(380, 126, 1, { steam: true, dur: '6.9s' }) + hexInk(424, 126, 1.1, { pen: false })
+      + hexFlat([['rule', 430, 180, -10], ['pen', 440, 212, 14], ['twine', 62, 208, 20], ['wax', 396, 248, 0]])) + `<!-- THE FOUR PAGES, squared into one block. Perfectly true. -->
 <!-- the true edges are the bright lines on top and left (hidEndStack): that is
      what SQUARED looks like. His brother does this to index cards. Same sheets
      as E5 and E7, same scale as E7's close camera. -->
@@ -3581,7 +4809,7 @@ STORY_SCENES['hidden_end_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
      Sleeves run off the bottom of frame like E5/E7, so they belong to him. -->
 ` + hidFredPaw(166,206,1.1,8) + `
 <g transform="matrix(-1 0 0 1 668 0)">` + hidFredPaw(334,206,1.1,8) + `</g>
-<!-- the tin, open, empty now -->
+` + hexG('dust', hexMotes([[160, 70, 0.9], [336, 60, 0.8], [204, 100, 0.8], [392, 98, 0.8], [110, 44, 0.7]], 0.16)) + `<!-- the tin, open, empty now -->
 <g transform="translate(60,142) rotate(-6)">
   <rect x="-30" y="-14" width="60" height="34" rx="4" fill="#4f717c"/>
   <rect x="-30" y="-14" width="60" height="3.4" rx="1.6" fill="#b9d4de" opacity="0.6"/>
@@ -3606,7 +4834,13 @@ STORY_SCENES['hidden_end_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 </defs>
 <rect width="500" height="260" fill="url(#hidDeepE8)"/>
 <rect width="500" height="260" fill="url(#hidWarmE8)"/>
-<!-- the lamps along the rail, all lit, all of them always lit -->
+` + hexG('water', hexShafts([[196, 30, 40, 36, 108, 0.07, '7.7s'], [330, 26, -30, 30, 104, 0.06, '8.5s'], [420, 16, 10, 22, 102, 0.05, '6.3s']])
+      + hexFar({ ridge: 'M0,112 Q80,102 160,108 Q240,114 320,104 Q400,96 500,106 L500,142 L0,142 Z', rim: 'M0,112 Q80,102 160,108 Q240,114 320,104 Q400,96 500,106',
+        stones: [[212, 112, 9, 3.6], [398, 105, 10, 4]], spars: ['M300,111 L344,101'] })
+      + hexStrokes(['M-14,140 Q8,36 96,-4', 'M514,140 Q492,36 404,-4'], '#132028', 13, 0.6) + hexStrokes(['M-18,134 Q4,32 91,-9', 'M518,134 Q496,32 409,-9'], '#3f8a92', 1.4, 0.22)
+      + hexBarnacles([[2, 104], [10, 70], [32, 40], [64, 14], [495, 108], [488, 72], [466, 42], [436, 16]], 0.5)
+      + hexFish(250, 56, 0.9, false, ['6.9s', '3.5s']) + hexFish(392, 40, 0.7, true, ['8.1s', '3.1s'])
+      + hexSpecks([[120, 24, 0.9], [200, 70, 0.8], [226, 20, 0.8], [300, 60, 0.8], [350, 24, 0.9], [420, 58, 0.8], [150, 60, 0.7], [280, 84, 0.7], [444, 30, 0.7], [380, 80, 0.7]])) + `<!-- the lamps along the rail, all lit, all of them always lit -->
 <g>
   <rect x="30" y="70" width="12" height="17" rx="2.4" fill="#5c4526" stroke="#7d6031" stroke-width="1.4"/>
   <rect x="32.4" y="73" width="7.2" height="11" fill="#ffe9a8"><animate attributeName="opacity" values="0.74;1;0.84;0.96;0.74" dur="2.94s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
@@ -3619,12 +4853,13 @@ STORY_SCENES['hidden_end_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <g stroke="#3a2c19" stroke-width="5" stroke-linecap="round">
   <line x1="34" y1="94" x2="34" y2="140"/><line x1="466" y1="94" x2="466" y2="140"/>
 </g>
-<!-- deck -->
+` + hexG('rail', hexRail([[34, 94, 140, 5], [466, 94, 140, 5]], [[20, 480, 94, 4]]) + hexLamp(30, 70, 12, 17, { foot: 6 }) + hexLamp(458, 78, 12, 17) + hexHank(440, 95, 0.9)) + `<!-- deck -->
 <rect x="0" y="140" width="500" height="120" fill="#5c4526"/>
 <g stroke="#3a2c19" stroke-width="1.6" opacity="0.55">
   <line x1="0" y1="164" x2="500" y2="164"/><line x1="0" y1="196" x2="500" y2="196"/><line x1="0" y1="230" x2="500" y2="230"/>
 </g>
-<!-- THE LEDGERS. Hundreds of pages of it, and then all the years before it,
+` + hexG('table', hexWood(140, 260, { seams: [164, 196, 230], seed: 8, per: 2, grain: 22, knots: [[60, 182], [452, 250]], rings: [[76, 246, 10]], blots: [[446, 172]], pool: [300, 192, 170, 56, '5.9s'] })
+      + hexFlat([['pen', 456, 204, -64], ['blotter', 458, 238, 8, 0.9], ['twine', 44, 204, -20]])) + `<!-- THE LEDGERS. Hundreds of pages of it, and then all the years before it,
      stacked and shelved. This is the work that is his. -->
 <g transform="translate(96,140)">
   <!-- a shelf of finished volumes, spines out -->
@@ -3649,7 +4884,10 @@ STORY_SCENES['hidden_end_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
     <line x1="63" y1="-87" x2="73" y2="-87"/>
   </g>
 </g>
-<!-- the open ledger on the table, his hand flat on it -->
+` + hexG('shelf', hexR(18, 96, 4, 45, '#3a2c19') + hexR(170, 96, 4, 45, '#3a2c19') + hexE(20, 141, 6, 1.4, '#0a0806', 0.35) + hexE(172, 141, 6, 1.4, '#0a0806', 0.35)
+      + hexLn(13, 88.7, 179, 88.7, '#a5813f', 0.8, 0.4)
+      + hexSpines([[16, 42, 16, 46], [34, 38, 14, 50], [50, 44, 17, 44], [69, 36, 15, 52], [86, 41, 16, 47], [104, 39, 14, 49], [120, 45, 17, 43], [139, 37, 15, 51], [156, 43, 16, 45]])
+      + hexInk(58, 142, 1.1) + hexCup(132, 143, 0.95, { steam: true, dur: '6.7s' })) + `<!-- the open ledger on the table, his hand flat on it -->
 <g transform="translate(320,182)">
   <path d="M-96,28 Q-96,10 -88,6 L88,6 Q96,10 96,28 Z" fill="#c9b98e"/>
   <path d="M-94,6 Q-48,-2 -2,4 L-2,-44 Q-48,-50 -94,-42 Z" fill="#f2e9cd"/>
@@ -3677,7 +4915,7 @@ STORY_SCENES['hidden_end_8'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="h
 <!-- HIS HAND, touching the ledger: fingertips on the near page, the sleeve
      running off the bottom of frame like E5-E8 so it is his, not floating. -->
 ` + hidFredPaw(262,216,0.8,6) + `
-<!-- and nobody looking at him. The frame has no watcher in it and no screen. -->
+` + hexG('dust', hexMotes([[150, 52, 0.9], [236, 112, 0.8], [420, 60, 0.9], [340, 30, 0.8], [450, 120, 0.8], [206, 24, 0.7]])) + `<!-- and nobody looking at him. The frame has no watcher in it and no screen. -->
 </svg>`;
 
 // E10: "Perhaps it is the only cupboard in the world where the things they
@@ -3710,31 +4948,38 @@ STORY_SCENES['hidden_end_10'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 <circle cx="360" cy="200" r="1.4" fill="#7fc4d8" opacity="0"><animate attributeName="cy" values="200;24" dur="34.58s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.2;0.2;0" dur="34.58s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
 <circle cx="430" cy="220" r="1.6" fill="#7fc4d8" opacity="0"><animate attributeName="cy" values="220;30" dur="27.28s" repeatCount="indefinite" begin="8s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.16;0.16;0" dur="27.28s" repeatCount="indefinite" begin="8s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
 <circle cx="300" cy="240" r="1.2" fill="#7fc4d8" opacity="0"><animate attributeName="cy" values="240;40" dur="34s" repeatCount="indefinite" begin="15s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.14;0.14;0" dur="34s" repeatCount="indefinite" begin="15s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
-<!-- the warm half of the frame, behind him, where the table is -->
+` + hexG('water', hexShafts([[330, 30, 30, 44, 186, 0.07, '7.1s'], [420, 22, -20, 30, 186, 0.06, '8.3s'], [236, 18, 24, 24, 186, 0.045, '6.5s']])
+      + hexFar({ ridge: 'M214,188 Q270,170 330,174 Q380,178 420,166 Q460,158 500,164 L500,192 L214,192 Z', rim: 'M214,188 Q270,170 330,174 Q380,178 420,166 Q460,158 500,164',
+        stones: [[262, 183, 10, 4], [448, 170, 12, 5], [490, 174, 7, 3]], spars: ['M400,176 L444,162'] })
+      + hexFish(430, 100, 1, true, ['6.9s', '3.3s']) + hexFish(462, 60, 0.8, true, ['8.3s', '3.9s']) + hexFish(268, 86, 0.7, false, ['7.3s', '3.1s'])
+      + hexSpecks([[250, 40, 0.8], [290, 120, 0.8], [320, 60, 0.9], [410, 36, 0.8], [440, 134, 0.8], [480, 100, 0.8], [236, 150, 0.7], [404, 150, 0.7], [346, 24, 0.7], [470, 26, 0.7]])) + `<!-- the warm half of the frame, behind him, where the table is -->
 <rect width="500" height="260" fill="url(#hidWarmE10)"/>
-<!-- deck -->
+` + hexG('rib', hexStrokes(['M-12,200 Q10,70 100,8'], '#2a1f12', 9, 0.85) + hexStrokes(['M-8,198 Q14,72 102,12'], '#4a3822', 3, 0.5) + hexStrokes(['M-15,192 Q7,66 97,4'], '#3f8a92', 1.6, 0.3)
+      + hexBarnacles([[2, 152], [10, 114], [26, 82], [52, 50], [82, 26]], 0.6)
+      + hexC(-1, 170, 1.4, '#0a0806', 0.7) + hexC(16, 100, 1.4, '#0a0806', 0.7) + hexC(42, 60, 1.4, '#0a0806', 0.7) + hexC(72, 30, 1.4, '#0a0806', 0.7)) + `<!-- deck -->
 <rect x="0" y="196" width="500" height="64" fill="#5c4526"/>
 <g stroke="#3a2c19" stroke-width="1.6" opacity="0.55">
   <line x1="0" y1="216" x2="500" y2="216"/><line x1="0" y1="238" x2="500" y2="238"/>
 </g>
-<!-- and the deck ENDS. Past this there is only water. -->
+` + hexG('deck', hexWood(196, 260, { seams: [216, 238], seed: 5, per: 3, grain: 18, lip: 0, chips: 0, knots: [[250, 228], [440, 251]], scuffs: [[360, 206, 30], [150, 250, 36]] })) + `<!-- and the deck ENDS. Past this there is only water. -->
 <path d="M0,196 L500,196 L500,186 Q300,182 0,190 Z" fill="#3a2c19"/>
-<!-- THE RAIL -->
+` + hexG('edge', hexStrokes(['M0,190 Q300,182 500,186'], '#7d6031', 0.8, 0.5)
+      + hexStrokes(['M44,189.4 L44,196', 'M96,188.4 L96,196', 'M152,187.4 L152,196', 'M214,186.6 L214,196', 'M270,186 L270,196', 'M330,185.8 L330,196', 'M410,185.8 L410,196', 'M452,186 L452,196'], '#2a1f12', 1, 0.55)) + `<!-- THE RAIL -->
 <g stroke="#3a2c19" stroke-width="6" stroke-linecap="round">
   <line x1="300" y1="118" x2="300" y2="196"/><line x1="386" y1="118" x2="386" y2="196"/><line x1="472" y1="118" x2="472" y2="196"/>
 </g>
 <line x1="288" y1="120" x2="490" y2="120" stroke="#4a3822" stroke-width="5" stroke-linecap="round"/>
 <line x1="288" y1="152" x2="490" y2="152" stroke="#4a3822" stroke-width="3.4" stroke-linecap="round"/>
-<!-- one lamp, back on the warm side, doing its work without him -->
+` + hexG('rail', hexRail([[300, 118, 196, 6], [386, 118, 196, 6], [472, 118, 196, 6]], [[288, 490, 120, 5], [288, 490, 152, 3.4]]) + hexHank(432, 121, 1)) + `<!-- one lamp, back on the warm side, doing its work without him -->
 <rect x="60" y="86" width="13" height="18" rx="2.5" fill="#5c4526" stroke="#7d6031" stroke-width="1.4"/>
 <rect x="62.5" y="89" width="8" height="12" fill="#ffe9a8"><animate attributeName="opacity" values="0.76;1;0.86;0.96;0.76" dur="3.84s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
 <circle cx="66.5" cy="95" r="72" fill="url(#hidLantE10)" opacity="0.36"><animate attributeName="opacity" values="0.26;0.44;0.32;0.4;0.26" dur="3.09s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
-<!-- THE TABLE, behind him, with THE FOUR PAGES STILL ON IT -->
+` + hexG('lamp', hexStrokes(['M42,64 Q58,58 66.5,68 L66.5,80'], '#2a1f12', 2, 0.9) + hexLamp(60, 86, 13, 18, { ring: true })) + `<!-- THE TABLE, behind him, with THE FOUR PAGES STILL ON IT -->
 <rect x="24" y="164" width="196" height="9" rx="3" fill="#7d6031"/>
 <rect x="24" y="164" width="196" height="3" rx="1.5" fill="#a5813f" opacity="0.7"/>
 <rect x="42" y="173" width="8" height="34" fill="#3a2c19"/>
 <rect x="196" y="173" width="8" height="34" fill="#3a2c19"/>
-<!-- the four pages. Squared, left behind, not put away. -->
+` + hexG('table', hexE(122, 208, 98, 5, '#0a0806', 0.3) + hexCrate(128, 207, 0.8, { fg: true }) + hexCup(44, 164, 0.85) + hexInk(68, 164, 0.9, { pen: false })) + `<!-- the four pages. Squared, left behind, not put away. -->
 ` + hidEndStack(112,140,0,0.97,0.33) + `
 <!-- the ledger, closed, beside them -->
 <rect x="164" y="146" width="52" height="18" rx="2" fill="#7a4a30"/>
@@ -3744,7 +4989,8 @@ STORY_SCENES['hidden_end_10'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
      the rule is about Canon. Here it is because he is looking at the water and
      so are we. Hands on the rail, weight on them. -->
 <g transform="translate(360 81)">` + bcApprovedPlace('fredward','think',0,117.18,137.224,false) + `</g>
-<!-- the distance between the man and the table he left the pages on -->
+` + hexG('front', hexChest(42, 262, 1.3, { fg: true }) + hexCoil(112, 259, 1, { fg: true })
+      + hexMotes([[92, 122, 0.9], [124, 92, 0.8], [36, 134, 0.8], [152, 118, 0.8], [30, 64, 0.7], [178, 100, 0.8]])) + `<!-- the distance between the man and the table he left the pages on -->
 <line x1="150" y1="130" x2="300" y2="130" stroke="#F2C14E" stroke-width="0.5" opacity="0.07"/>
 </svg>`;
 
@@ -3768,7 +5014,9 @@ STORY_SCENES['hidden_end_11'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 <!-- PLAIN LIT WALL. The tool is the subject, so it gets a ground to read on. -->
 <rect width="500" height="260" fill="url(#hidWallE11)"/>
 <circle cx="120" cy="60" r="120" fill="url(#hidLantE11)" opacity="0.3"><animate attributeName="opacity" values="0.22;0.36;0.26;0.34;0.22" dur="4.57s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
-<!-- THE NET: fine line knotted by hand into uneven diamonds. Not strung taut:
+` + hexG('wall', hexBulkhead({ seams: [46, 98, 150, 202, 246], seed: 6, per: 2, grain: 18, knots: [[52, 72], [300, 128], [446, 168], [84, 224], [338, 228]] }) + hexPegs(340, 22)
+      + hexStrokes(['M20,60 q10,3 22,1', 'M284,176 q12,-2 26,1', 'M360,120 q14,2 30,-1', 'M36,170 q8,2 18,0'], '#2c6a74', 0.8, 0.22)
+      + hexRing(184, 131, 96, 94, '#06161d', 10, 0.2) + hexStrokes(['M268,182 L390,278'], '#06161d', 12, 0.18)) + `<!-- THE NET: fine line knotted by hand into uneven diamonds. Not strung taut:
      it is lashed to the rim and hangs slack, bellying down into a bag that drops
      below the hoop. Drawn BEFORE the hoop so the cane covers the cut ends. -->
 <g transform="translate(174,120)">
@@ -3841,7 +5089,19 @@ STORY_SCENES['hidden_end_11'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 <g stroke="#2a1f12" stroke-width="2.4" opacity="0.7">
   <line x1="424" y1="214" x2="500" y2="214"/><line x1="424" y1="238" x2="500" y2="238"/>
 </g>
-</svg>`;
+` + hexG('crate', hexR(424, 196, 7, 64, '#3a2c19') + hexR(423, 194.6, 77, 2.6, '#a37f4e', 0.6, 1) + hexR(431, 197, 69, 3, '#2a1f12', 0.35)
+      + hexC(427.5, 204, 0.9, '#2a1f12', 0.8) + hexC(427.5, 226, 0.9, '#2a1f12', 0.8) + hexC(427.5, 249, 0.9, '#2a1f12', 0.8)
+      + hexC(440, 205, 0.9, '#2a1f12', 0.7) + hexC(492, 205, 0.9, '#2a1f12', 0.7) + hexC(440, 227, 0.9, '#2a1f12', 0.7) + hexC(492, 227, 0.9, '#2a1f12', 0.7) + hexC(440, 250, 0.9, '#2a1f12', 0.7) + hexC(492, 250, 0.9, '#2a1f12', 0.7)
+      + hexStrokes(['M436,208 q14,-1 30,0', 'M452,222 q16,1 34,0', 'M438,232 q12,-1 26,0', 'M460,246 q14,1 30,0', 'M440,254 q10,-1 22,0'], '#2a1f12', 0.7, 0.5)
+      + hexR(452, 217, 8, 6, '#3a2c19', undefined, 1) + hexR(478, 217, 8, 6, '#3a2c19', undefined, 1)
+      + hexStrokes(['M456,221 Q469,238 482,221'], '#2f2c26', 4.4, 1) + hexStrokes(['M456,221 Q469,238 482,221'], '#8d8778', 2.6, 1)
+      + hexReel(468, 198, 1)
+      + hexStrokes(['M434,196 l-5,-7', 'M438,196 l3,-10', 'M443,196 l9,-6', 'M447,196 l-2,-9', 'M452,196 l12,-4', 'M486,196 l-9,-7', 'M490,196 l2,-10', 'M494,196 l6,-6', 'M483,196 l-12,-3', 'M497,196 l-3,-8'], '#b8975c', 1, 0.65)
+      + hexStrokes(['M436,196 l6,-4', 'M492,196 l-7,-4', 'M445,196 l-6,-5'], '#7a6034', 1, 0.7)
+      + hexP('M398,260 L404,206 L424,208 L424,260 Z', '#3a2c19') + hexP('M404,206 L424,208 L424,211 L404.4,209 Z', '#a37f4e', 0.5)
+      + hexStrokes(['M406.4,224 L424,226', 'M404.4,244 L424,246'], '#2a1f12', 1.2, 0.6) + hexC(409, 215, 0.9, '#2a1f12', 0.8) + hexC(408, 235, 0.9, '#2a1f12', 0.8) + hexC(406.6, 254, 0.9, '#2a1f12', 0.8)
+      + hexMotes([[60, 40, 1], [150, 24, 0.8], [40, 110, 0.9], [236, 30, 0.8], [300, 70, 0.8], [24, 180, 0.7]], 0.18)
+      + hexThread(262, 178, 19, '5.3s') + hexBreath('M83.8,87.9 A96,94 0 0 1 141.2,31.7', '#efdcaa', 1.6, '0.2;0.6;0.3;0.2', '6.4s')) + `</svg>`;
 
 STORY_SCENES['hidden_end_12'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -3871,12 +5131,17 @@ STORY_SCENES['hidden_end_12'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 <circle cx="380" cy="220" r="1.4" fill="#9fd4e4" opacity="0"><animate attributeName="cy" values="220;20" dur="11.77s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.26;0.26;0" dur="11.77s" repeatCount="indefinite" begin="3s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
 <circle cx="230" cy="240" r="1.8" fill="#9fd4e4" opacity="0"><animate attributeName="cy" values="240;30" dur="15.47s" repeatCount="indefinite" begin="6s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.22;0.22;0" dur="15.47s" repeatCount="indefinite" begin="6s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
 <circle cx="440" cy="200" r="1.2" fill="#9fd4e4" opacity="0"><animate attributeName="cy" values="200;16" dur="9.6s" repeatCount="indefinite" begin="8s" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/><animate attributeName="opacity" values="0;0.24;0.24;0" dur="9.6s" repeatCount="indefinite" begin="8s" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/></circle>
-<!-- THE WRECK BELOW: the seabed it sits on, then its deck seen from above as we
+` + hexG('water', hexShafts([[150, 40, -40, 60, 214, 0.06, '7.7s'], [300, 36, 30, 56, 214, 0.05, '8.9s'], [420, 24, 40, 40, 214, 0.045, '6.3s']])
+      + hexFar({ ridge: 'M0,204 Q70,186 140,194 Q210,202 260,190 Q330,178 400,188 Q450,194 500,184 L500,218 L0,218 Z', rim: 'M0,204 Q70,186 140,194 Q210,202 260,190 Q330,178 400,188 Q450,194 500,184' })
+      + hexFish(430, 70, 0.7, false, ['6.9s', '3.3s']) + hexFish(452, 84, 0.6, false, ['7.7s', '3.7s']) + hexFish(412, 92, 0.6, false, ['8.3s', '3.1s'])
+      + hexSpecks([[30, 40, 0.9], [130, 30, 0.8], [160, 96, 0.9], [200, 50, 0.8], [240, 140, 0.8], [350, 40, 0.9], [366, 120, 0.8], [470, 30, 0.8], [486, 130, 0.9], [20, 130, 0.8], [140, 160, 0.7], [330, 80, 0.7], [250, 20, 0.7], [36, 190, 0.7], [444, 150, 0.8], [112, 70, 0.7]], '#9fd4e4', 0.18)
+      + hexFilt('hidWaterTakeE12', hexStrokes(['M120,212 Q98,160 116,112', 'M460,212 Q484,160 466,116'], '#1a140c', 8, 0.75))) + `<!-- THE WRECK BELOW: the seabed it sits on, then its deck seen from above as we
      go up the rope. Planks run toward us; the lamps along the rail pool warm
      light on them. Everything goes soft: the water is taking it. -->
 <path d="M0,214 Q60,206 120,212 L460,212 Q490,208 500,212 L500,260 L0,260Z" fill="url(#hidSiltE12)"/>
 <path d="M0,238 Q50,232 96,240 M462,242 Q482,236 500,240" fill="none" stroke="#1b3f48" stroke-width="2" opacity="0.5" filter="url(#hidWaterTakeE12)"/>
-<g opacity="0.82">
+` + hexG('seabed', hexFar({ stones: [[26, 228, 12, 5], [490, 226, 10, 4.4], [10, 250, 10, 4], [486, 250, 12, 5], [44, 238, 5, 2.2], [472, 238, 6, 2.6], [30, 214, 7, 3]], spars: ['M18,246 L50,236', 'M452,246 L478,241'] })
+      + hexStrokes(['M8,222 Q30,218 54,223', 'M450,222 Q474,218 498,222', 'M470,256 Q484,252 500,255', 'M56,254 Q72,250 90,254', 'M4,236 Q14,233 24,236'], '#1b3f48', 1, 0.4)) + `<g opacity="0.82">
   <!-- hull side, dropping away out of the light -->
   <path d="M102,236 L478,236 L466,260 L114,260Z" fill="url(#hidHullE12)"/>
   <g stroke="#1a140c" stroke-width="1.4" opacity="0.6"><line x1="106" y1="244" x2="474" y2="244"/><line x1="110" y1="252" x2="470" y2="252"/></g>
@@ -3898,7 +5163,12 @@ STORY_SCENES['hidden_end_12'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
   </g>
   <line x1="150" y1="186" x2="440" y2="186" stroke="#4a3822" stroke-width="4" opacity="0.75" filter="url(#hidWaterTakeE12)"/>
 </g>
-<!-- the lamps' light pooling on the planks under them -->
+` + hexG('deck', hexDim(0.8, hexDeckAbove()
+      + hexC(150, 248, 1, '#0c1418', 0.9) + hexC(206, 248, 1, '#0c1418', 0.9) + hexC(262, 248, 1, '#0c1418', 0.9) + hexC(318, 248, 1, '#0c1418', 0.9) + hexC(374, 248, 1, '#0c1418', 0.9) + hexC(430, 248, 1, '#0c1418', 0.9)
+      + hexBarnacles([[136, 246], [232, 253], [336, 247], [440, 253]], 0.5) + hexStrokes(['M112,243 L468,243', 'M118,252 L462,252'], '#0c1418', 1, 0.5)
+      + hexFilt('hidWaterTakeE12', hexP('M208,213 L250,213 L254,221 L204,221 Z', '#5c4526') + hexR(208, 221, 3, 8, '#3a2c19') + hexR(247, 221, 3, 8, '#3a2c19')
+        + hexP('M222,214.2 L236,214.2 L237,219 L221,219 Z', '#f2e9cd', 0.8) + hexR(240, 214.6, 8, 3.4, '#7a4a30')
+        + hexCrate(158, 213, 0.5) + hexCoil(420, 231, 0.5)))) + `<!-- the lamps' light pooling on the planks under them -->
 <ellipse cx="190" cy="214" rx="52" ry="12" fill="url(#hidLantE12)" opacity="0.5"><animate attributeName="opacity" values="0.38;0.56;0.42;0.52;0.38" dur="4.79s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></ellipse>
 <ellipse cx="404" cy="214" rx="46" ry="11" fill="url(#hidLantE12)" opacity="0.44"><animate attributeName="opacity" values="0.32;0.5;0.38;0.46;0.32" dur="3.61s" repeatCount="indefinite" begin="1.4s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></ellipse>
 <!-- the water veiling the whole wreck back a plane -->
@@ -3911,7 +5181,9 @@ STORY_SCENES['hidden_end_12'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
   <line x1="72" y1="154" x2="82" y2="164"/><line x1="70" y1="114" x2="80" y2="124"/>
   <line x1="70" y1="74" x2="80" y2="84"/><line x1="74" y1="34" x2="84" y2="44"/>
 </g>
-<!-- the lamps, still lit, blurring out -->
+` + hexG('rope', hexStrokes(['M61.6,260 Q77.6,180 71.6,100 Q67.6,44 81.6,0'], '#a49d8b', 1.6, 0.4)
+      + hexStrokes(['M69.7,214 L79.7,224', 'M73.5,174 L83.5,184', 'M72.6,134 L82.6,144', 'M71,94 L81,104', 'M70.6,54 L80.6,64', 'M75.9,14 L85.9,24'], '#3b382f', 2, 0.55)
+      + hexStrokes(['M80,226 l5,-3', 'M68,206 l-5,-2', 'M84,166 l5,-4', 'M70,150 l-5,-3', 'M82,110 l5,-2', 'M68,84 l-5,-3', 'M84,40 l4,-4', 'M72,24 l-5,-2'], '#a49d8b', 0.8, 0.6)) + `<!-- the lamps, still lit, blurring out -->
 <circle cx="186" cy="170" r="34" fill="url(#hidLantE12)" opacity="0.35"><animate attributeName="opacity" values="0.24;0.4;0.28;0.38;0.24" dur="4.79s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <circle cx="186" cy="170" r="4" fill="#ffe9a8" opacity="0.6" filter="url(#hidWaterTakeE12)"/>
 <circle cx="404" cy="176" r="30" fill="url(#hidLantE12)" opacity="0.3"><animate attributeName="opacity" values="0.2;0.36;0.26;0.32;0.2" dur="3.61s" repeatCount="indefinite" begin="1.4s" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
@@ -3948,7 +5220,7 @@ STORY_SCENES['hidden_end_13'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
   <clipPath id="hidBigClipE13"><rect x="128" y="16" width="244" height="140" rx="4"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomE13)"/>
-<!-- nine smalls, all present, all indifferent, all on different horizons -->
+` + hexG('wall', hdxWall(0, 500, 0, 196, { off: 8, damp: [[100, 60], [398, 44]] }) + hdxTrunk(186, 0, 500, { drops: [[40, 49, 56], [40, 91, 98], [40, 133], [460, 49, 56], [460, 91, 98], [460, 133], [196, 161], [304, 161]] })) + `<!-- nine smalls, all present, all indifferent, all on different horizons -->
 <g>
   <rect x="14" y="14" width="52" height="34" rx="2" fill="#1e2637" stroke="#4a5770" stroke-width="1.4"/>
   <rect x="17" y="17" width="46" height="28" fill="#16323a"/><rect x="17" y="36" width="46" height="9" fill="#1d3f49"/><rect x="17" y="35" width="46" height="1.3" fill="#7fc4d8" opacity="0.5"/>
@@ -3993,13 +5265,13 @@ STORY_SCENES['hidden_end_13'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 </g>
 <!-- floor and screen spill -->
 <rect x="0" y="196" width="500" height="64" fill="#101c2c"/>
-<path d="M124,196 L376,196 L446,260 L54,260 Z" fill="#16323a" opacity="0.42"/>
+` + hexG('floor', hdxFloor(196, { scuffs: [[140, 240, 30], [392, 230, 24]] })) + `<path d="M124,196 L376,196 L446,260 L54,260 Z" fill="#16323a" opacity="0.42"/>
 <path d="M170,196 L330,196 L380,260 L120,260 Z" fill="#5fa0b8" opacity="0.07"/>
-<!-- table -->
+` + hexG('screens', hdxFeed(128, 16, 244, 140, { a: 0.26 }) + hdxLeds([[70, 45], [70, 87], [70, 129], [430, 45], [430, 87], [430, 129]])) + `<!-- table -->
 <!-- the table. It used to be this top and nothing else: no legs at all, so
      it floated on a void. hidTable() computes the legs down to the floor. -->
 ` + hidTable(250, 182, 356, 258, { th: 9 }) + `
-<!-- the cards, still in a stack, still unsquared since the tin -->
+` + hexG('desk', hdxRadio(94, 182, 0.55) + hdxMug(286, 182, 0.7) + hdxDeck(314, 182, 0.5)) + `<!-- the cards, still in a stack, still unsquared since the tin -->
 <g transform="translate(354,164)">
   <rect x="0" y="12" width="64" height="8" rx="1.3" fill="#5e6577" transform="rotate(3,32,16)"/>
   <rect x="4" y="3" width="64" height="8" rx="1.3" fill="#6d748a" transform="rotate(-6,36,7)"/>
@@ -4018,7 +5290,7 @@ STORY_SCENES['hidden_end_13'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
      The hidden_6 chair and the same human man, seated, at the hidden_6 size. -->
 ` + hidSeated(HID_HEAD, 238, 254, { view: 'front',
   chair: { w: 62, d: 18, backH: 52, seat: '#333e52', seatEdge: '#5b6a86' } }) + `
-</svg>`;
+` + hexG('front', hdxBoxes(26, 258, 1.6, { fg: true }) + hdxBin(470, 256, 1.5) + hdxMotes([[212, 172, 1], [300, 120, 0.8], [400, 150, 0.9], [120, 160, 0.8], [436, 176, 1], [100, 100, 0.7], [180, 60, 0.8], [330, 60, 0.9]])) + `</svg>`;
 
 // E15 / E16 / E17: "He read it. He put his hand on the table." He gathers the
 // index cards and then holds them without doing anything to them, and at the
@@ -4063,17 +5335,17 @@ STORY_SCENES['hidden_end_17'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
   <clipPath id="hidBigClipE16"><rect x="46" y="22" width="408" height="196" rx="4"/></clipPath>
 </defs>
 <rect width="500" height="260" fill="url(#hidRoomE16)"/>
-<!-- THE BIG SCREEN, almost the whole frame. Everything else is a dark border. -->
+` + hexG('wall', hdxWall(0, 500, 0, 236, { off: 20, step: 460, rows: [40, 100, 160, 214] }) + hdxTrunk(228, 0, 500, { off: 60, step: 95, drops: [[118, 226], [382, 226]] })) + `<!-- THE BIG SCREEN, almost the whole frame. Everything else is a dark border. -->
 <rect x="40" y="16" width="420" height="208" rx="6" fill="#1a2231" stroke="#3f4b63" stroke-width="4"/>
 <g clip-path="url(#hidBigClipE16)">
   <rect x="46" y="22" width="408" height="196" fill="url(#hidBigE16)"/>
   <!-- water strata: drawn, and STILL. No animate on either of these. -->
   <path d="M46,72 Q148,64 250,72 Q352,80 454,72 L454,88 Q352,96 250,88 Q148,80 46,88Z" fill="#2b6070" opacity="0.35"/>
   <path d="M46,126 Q148,119 250,126 Q352,133 454,126 L454,142 L46,142Z" fill="#153039" opacity="0.45"/>
-  <!-- the wreck, and the deck he is sitting on -->
+` + hexG('water', '<path d="M118,22 L150,22 L112,142 L92,142 Z" fill="#2b6070" opacity="0.07"/><path d="M286,22 L330,22 L372,126 L346,126 Z" fill="#2b6070" opacity="0.06"/><path d="M392,22 L412,22 L440,110 L426,110 Z" fill="#2b6070" opacity="0.05"/>' + hexSpecks([[84, 60, 0.9], [130, 104, 0.8], [176, 48, 0.8], [214, 96, 0.7], [300, 60, 0.9], [352, 100, 0.8], [404, 56, 0.8], [428, 120, 0.9], [66, 132, 0.8], [262, 38, 0.7], [330, 44, 0.7], [156, 126, 0.8], [96, 86, 0.7], [236, 70, 0.8], [372, 70, 0.7], [440, 84, 0.8], [200, 30, 0.7], [58, 40, 0.8]], '#7fc4d8', 0.14)) + `  <!-- the wreck, and the deck he is sitting on -->
   <path d="M60,218 Q84,168 156,156 L346,152 Q412,162 418,218 Z" fill="#050f16"/>
   <path d="M92,196 Q152,170 226,164 L352,164" fill="none" stroke="#1d3f49" stroke-width="1.4" opacity="0.4"/>
-  <!-- the rail -->
+` + hexG('wreck', hexStrokes(['M84,208 Q150,184 226,176 L372,174', 'M74,215 Q140,199 222,190 L398,190'], '#1d3f49', 1, 0.26) + hexStrokes(['M158,157 L158,133', 'M352,153 L352,131', 'M114,144 L392,144'], '#050f16', 1.6, 0.9) + hexFar({ stones: [[53, 215, 6, 3], [432, 214, 9, 4], [447, 216, 5, 2.6]] })) + `  <!-- the rail -->
   <g stroke="#050f16" stroke-width="4">
     <line x1="120" y1="156" x2="120" y2="132"/><line x1="196" y1="152" x2="196" y2="128"/>
     <line x1="316" y1="152" x2="316" y2="129"/><line x1="386" y1="156" x2="386" y2="134"/>
@@ -4120,11 +5392,11 @@ STORY_SCENES['hidden_end_17'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
     <animate attributeName="opacity" values="0;1;1;0" dur="11s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.18;0.82;1" keySplines="0 0 0.58 1;0.42 0 0.58 1;0.42 0 1 1"/>
   </rect>
 </g>
-<!-- the cold room around it. A table edge, and the amber pencil, and that is
+` + hexGStill('screen', hdxFeed(46, 22, 408, 196, { a: 0.2, n: 9 }) + hdxBezel(40, 16, 420, 208)) + `<!-- the cold room around it. A table edge, and the amber pencil, and that is
      all: no Canon in this frame. He has gone up, or he is behind us. -->
 <rect x="0" y="236" width="500" height="24" fill="#2c3849"/>
 <rect x="0" y="236" width="500" height="3" rx="1.5" fill="#5f6d88" opacity="0.6"/>
-<g transform="translate(64,244) rotate(6)">
+` + hexGStill('desk', hdxDeskTop(236, { seed: 9, grain: 10, scratches: 3, chips: 5, knots: [[212, 253]], crumbs: [[236, 250]], pool: [250, 248, 170, 9], poolDur: '8.4s' }) + hdxBits([['eraser', 176, 251, -8], ['clip', 346, 251, 30], ['sharp', 30, 249, 6]]) + hdxSheets(300, 262, -4, 0.9) + hexDim(0.9, hdxBoxes(452, 249, 0.8, { low: true }) + hdxMug(404, 248, 0.95, { steam: false }))) + `<g transform="translate(64,244) rotate(6)">
   <rect x="0" y="0" width="72" height="4" rx="2" fill="#F2C14E" opacity="0.8"/>
   <rect x="68" y="0" width="5" height="4" rx="1.4" fill="#525f79"/>
 </g>

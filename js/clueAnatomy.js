@@ -204,7 +204,9 @@ const BCWClueAnatomy = (() => {
     if (!line) return;
     const tip = document.createElement('div');
     tip.className = 'anatomy-teach';
-    tip.textContent = 'Nearly every cryptic clue is made up of three main parts: definition, fodder, and wordplay indicators. Tap each word to see which each is:';
+    // Joshua, 2026-11-17: never say a clue has a fixed number of parts. An
+    // indicator is optional, and a harder clue has several that work on each other.
+    tip.textContent = 'A cryptic clue has a definition and some wordplay. Indicators say what the wordplay does, and a harder clue can have several working on each other. Tap each word to see its job:';
     line.parentNode.insertBefore(tip, line);
     const first = line.querySelector('.anatomy-word');
     if (first) first.classList.add('anatomy-pulse');

@@ -20,6 +20,697 @@ var BC_BEACH = {
   accentSoftDeep: '#b95a7b', canvas: '#f2efe3'
 };
 
+// ====================================================================
+// THE SHORE KIT (levels pass, 2026-11-17). The palm, the umbrella and the
+// headland were built properly; the sea, the sky and the sand around them
+// were flat fills, so the shore read as a backdrop. Everything below is
+// shared by every beat on the sand (beach_0, the kneeling shots beach_1..3
+// and the headland in beach_4), so the three views dress as ONE beach:
+//
+//   bcShGlitter / bcShSwell   the sea: the sun's road and the swell
+//   bcShSurf                  the wash that slides up the sand and drains back
+//   bcShRipples / bcShWrack   the sand: wind ripples, and what the tide left
+//   bcShCloud / bcShGull      the far plane, and the one living thing
+//   bcShBoat, bcShBucket, bcShRope, bcShLog, bcShRock, bcShKelp, bcShStar,
+//   bcShWhelk, bcShMussel, bcShCockle, bcShPebble, bcShPrints
+//                             things that sit ON the sand, each with its own
+//                             contact shadow, origin at the contact point
+//   bcShWisp / bcShGlint      the air: blown sand, and sun on wet sand
+//
+// No gradients and no filters, so nothing here has an id to collide. Every
+// colour is one the beach already used. Every loop is eased and closed.
+// ====================================================================
+function bcSh2(v) { return Math.round(v * 100) / 100; }
+function bcShRng(seed) {
+  var s = seed >>> 0;
+  return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+// keyTimes and one ease per interval. `kt` (optional) is a list of key times;
+// `ks` (optional) one spline for every interval (default: ease in and out).
+function bcShSpl(n, kt, ks) {
+  var t = [], k = [], i;
+  for (i = 0; i < n; i++) t.push(kt ? kt[i] : Math.round(i / (n - 1) * 1000) / 1000);
+  for (i = 0; i < n - 1; i++) k.push(ks || '0.42 0 0.58 1');
+  return ' calcMode="spline" keyTimes="' + t.join(';') + '" keySplines="' + k.join(';') + '"';
+}
+function bcShEase(attr, values, dur, begin, kt, ks) {
+  return '<animate attributeName="' + attr + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') +
+    ' repeatCount="indefinite"' + bcShSpl(values.split(';').length, kt, ks) + '/>';
+}
+function bcShMove(type, values, dur, begin, kt, ks) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') +
+    ' repeatCount="indefinite" additive="sum"' + bcShSpl(values.split(';').length, kt, ks) + '/>';
+}
+// A soft line through a list of points.
+function bcShCurve(p) {
+  var d = 'M' + p[0][0] + ',' + p[0][1], i;
+  for (i = 1; i < p.length - 1; i++) d += ' Q' + p[i][0] + ',' + p[i][1] + ' ' + bcBn((p[i][0] + p[i + 1][0]) / 2) + ',' + bcBn((p[i][1] + p[i + 1][1]) / 2);
+  return d + ' L' + p[p.length - 1][0] + ',' + p[p.length - 1][1];
+}
+function bcShInside(x, y, boxes) {
+  var i;
+  for (i = 0; boxes && i < boxes.length; i++) if (x >= boxes[i][0] && x <= boxes[i][2] && y >= boxes[i][1] && y <= boxes[i][3]) return true;
+  return false;
+}
+function bcShShadow(x, y, rx, ry, op, tone) {
+  return '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + (tone || BC_BEACH.sandShadow) + '" opacity="' + (op || 0.4) + '"/>';
+}
+
+// THE SUN'S ROAD: short lights on the water under the sun, wider toward the
+// eye, each coming and going on its own count.
+function bcShGlitter(o) {
+  var r = bcShRng(o.seed), s = '', i;
+  for (i = 0; i < o.n; i++) {
+    var k = i / (o.n - 1), y = bcBn(o.y0 + k * (o.y1 - o.y0)), w = bcBn(4 + k * o.grow + r() * 4);
+    var x = bcBn(o.cx - w / 2 + (r() - 0.5) * o.spread * (0.4 + k)), lo = bcSh2(0.1 + k * 0.08), hi = bcSh2(0.5 + (1 - k) * 0.25);
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + bcBn(0.9 + k * 0.8) + '" rx="0.5" fill="' + BC_BEACH.sun + '" opacity="' + lo + '">' +
+      bcShEase('opacity', lo + ';' + hi + ';' + lo, bcSh2(3.1 + i * 0.47), bcSh2(i * 0.37)) + '</rect>';
+  }
+  return s;
+}
+
+// THE SWELL: rows of short crests, longer and further apart toward the eye,
+// each row sliding along the shore at its own pace.
+function bcShSwell(o) {
+  var r = bcShRng(o.seed), s = '', row, x;
+  for (row = 0; row < o.rows; row++) {
+    var k = o.rows > 1 ? row / (o.rows - 1) : 0, y = o.y0 + k * (o.y1 - o.y0), len = 5 + k * 13, gap = 26 + k * 46, d = '';
+    for (x = o.x0 - 12 + r() * gap; x < o.x1; x += gap * (0.6 + r() * 0.8)) {
+      d += 'M' + bcBn(x) + ',' + bcBn(y + (r() - 0.5) * 2.4) + ' q' + bcBn(len / 2) + ',' + bcBn(-1 - k * 1.6) + ' ' + bcBn(len) + ',0 ';
+    }
+    s += '<g>' + bcShMove('translate', '0,0;' + bcBn(o.slide * (0.5 + k)) + ',0;0,0', bcSh2(o.dur + row * 0.83), bcSh2(row * 0.4)) +
+      '<path d="' + d.trim() + '" fill="none" stroke="' + BC_BEACH.seaDeep + '" stroke-width="' + bcBn(0.8 + k * 0.8) + '" stroke-linecap="round" opacity="0.3" transform="translate(0,' + bcBn(1.2 + k) + ')"/>' +
+      '<path d="' + d.trim() + '" fill="none" stroke="' + (row % 2 ? BC_BEACH.swell : BC_BEACH.foam) + '" stroke-width="' + bcBn(0.7 + k * 0.8) + '" stroke-linecap="round" opacity="' + bcSh2(0.4 + k * 0.25) + '"/></g>';
+  }
+  return s;
+}
+
+// THE WASH. `p` is the water's edge, left to right. A thin sheet of water
+// slides up the sand and drains back, carrying its lace of foam; behind it
+// stays the line the last wave left, fizzing out, and a few bubbles.
+function bcShSurf(p, o) {
+  var d = bcShCurve(p), r = bcShRng(o.seed), s = '', i, dx = o.dx || 0, dy = o.dy, w = o.w;
+  var back = '';
+  for (i = p.length - 1; i >= 0; i--) back += ' L' + bcBn(p[i][0] - dx * 2) + ',' + bcBn(p[i][1] - o.back);
+  s += '<path d="' + d + '" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="' + bcBn(w * 0.55) + '" stroke-linecap="round" stroke-dasharray="' + bcBn(w * 5) + ' ' + bcBn(w * 3.4) + '" opacity="0.4" transform="translate(' + bcBn(dx * 1.5) + ',' + bcBn(dy * 1.5) + ')">' +
+    bcShEase('opacity', '0.5;0.14;0.5', o.dur) + '</path>';
+  for (i = 0; i < o.bubbles; i++) {
+    var q = p[1 + Math.floor(r() * (p.length - 2))];
+    s += '<circle cx="' + bcBn(q[0] + (r() - 0.5) * 46) + '" cy="' + bcBn(q[1] + dy * (0.9 + r() * 1.3)) + '" r="' + bcBn(w * (0.22 + r() * 0.28)) + '" fill="' + BC_BEACH.foam + '" opacity="' + bcSh2(0.4 + r() * 0.4) + '"/>';
+  }
+  s += '<g>' + bcShMove('translate', '0,0;' + dx + ',' + dy + ';0,0', o.dur) +
+    '<path d="' + d + back + ' Z" fill="' + BC_BEACH.seaShallow + '" opacity="0.3"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="' + w + '" stroke-linecap="round" opacity="0.85"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="' + bcBn(w * 0.6) + '" stroke-linecap="round" stroke-dasharray="' + bcBn(w * 3) + ' ' + bcBn(w * 4.4) + '" opacity="0.6" transform="translate(' + bcBn(-dx) + ',' + bcBn(-w * 1.5) + ')"/></g>';
+  return s;
+}
+
+// WIND RIPPLES in dry sand: rows of shallow marks, a shadowed crest with a
+// pale lip under it, wider toward the eye. `skip` keeps them off the clue.
+function bcShRipples(o) {
+  var r = bcShRng(o.seed), s = '', row, x;
+  for (row = 0; row < o.rows; row++) {
+    var k = o.rows > 1 ? row / (o.rows - 1) : 0, y = o.y0 + k * (o.y1 - o.y0), len = 8 + k * (o.grow || 8), gap = len * 3.4, d = '';
+    for (x = o.x0 + r() * gap; x < o.x1 - len; x += gap * (0.55 + r() * 0.9)) {
+      var yy = bcBn(y + (r() - 0.5) * (o.jit || 5));
+      if (bcShInside(x, yy, o.skip) || bcShInside(x + len, yy, o.skip)) continue;
+      d += 'M' + bcBn(x) + ',' + yy + ' q' + bcBn(len / 2) + ',' + bcBn(-1 - k * 0.8) + ' ' + bcBn(len) + ',0 ';
+    }
+    if (!d) continue;
+    s += '<path d="' + d.trim() + '" fill="none" stroke="' + (o.tone || BC_BEACH.sandShadow) + '" stroke-width="' + bcBn(0.8 + k * 0.5) + '" stroke-linecap="round" opacity="' + (o.op || 0.34) + '"/>' +
+      '<path d="' + d.trim() + '" fill="none" stroke="' + (o.lip || BC_BEACH.sandSheen) + '" stroke-width="' + bcBn(0.6 + k * 0.4) + '" stroke-linecap="round" opacity="' + bcSh2((o.op || 0.34) * 1.3) + '" transform="translate(0,' + bcBn(1.1 + k * 0.5) + ')"/>';
+  }
+  return s;
+}
+
+// WRACK along a tide line: scraps of weed, shell crumbs and twigs, strung
+// unevenly along the line `p` the way the last tide dropped them.
+function bcShWrack(p, o) {
+  var r = bcShRng(o.seed), s = '', i, sc = o.s || 1;
+  for (i = 0; i < o.n; i++) {
+    var j = Math.floor(r() * (p.length - 1)), f = r(), x = bcBn(p[j][0] + (p[j + 1][0] - p[j][0]) * f), y = bcBn(p[j][1] + (p[j + 1][1] - p[j][1]) * f + (r() - 0.5) * 3 * sc), kind = Math.floor(r() * 4), a = bcBn((r() - 0.5) * 30);
+    if (bcShInside(x, y, o.skip)) continue;
+    if (kind === 0) s += '<path d="M' + x + ',' + y + ' q' + bcBn(3 * sc) + ',' + bcBn(-2.4 * sc) + ' ' + bcBn(6 * sc) + ',0 q' + bcBn(2 * sc) + ',' + bcBn(1.8 * sc) + ' ' + bcBn(4.4 * sc) + ',' + bcBn(-0.6 * sc) + '" fill="none" stroke="' + BC_BEACH.foliageDeep + '" stroke-width="' + bcBn(1.1 * sc) + '" stroke-linecap="round" opacity="0.55"/>';
+    else if (kind === 1) s += '<path d="M' + x + ',' + y + ' l' + bcBn(5.5 * sc) + ',' + bcBn(-1.2 * sc) + '" stroke="#7a5a30" stroke-width="' + bcBn(0.9 * sc) + '" stroke-linecap="round" opacity="0.5" transform="rotate(' + a + ' ' + x + ' ' + y + ')"/>';
+    else if (kind === 2) s += '<circle cx="' + x + '" cy="' + y + '" r="' + bcBn((0.7 + r() * 0.5) * sc) + '" fill="#f0d0b8" opacity="0.8"/>';
+    else s += '<path d="M' + x + ',' + y + ' q' + bcBn(1.6 * sc) + ',' + bcBn(-2 * sc) + ' ' + bcBn(3.4 * sc) + ',' + bcBn(-0.4 * sc) + ' q' + bcBn(-1.2 * sc) + ',' + bcBn(1.6 * sc) + ' ' + bcBn(-3.4 * sc) + ',' + bcBn(0.4 * sc) + ' Z" fill="' + BC_BEACH.rockShade + '" opacity="0.6"/>';
+  }
+  return s;
+}
+
+// A flat cloud, low over the water: one shape, one shade band under it.
+function bcShCloud(x, y, w, h, drift, dur, begin) {
+  var d = 'M' + x + ',' + y + ' q' + bcBn(w * 0.04) + ',' + bcBn(-h * 0.5) + ' ' + bcBn(w * 0.16) + ',' + bcBn(-h * 0.45) + ' q' + bcBn(w * 0.1) + ',' + bcBn(-h * 0.65) + ' ' + bcBn(w * 0.26) + ',' + bcBn(-h * 0.4) +
+    ' q' + bcBn(w * 0.14) + ',' + bcBn(-h * 0.35) + ' ' + bcBn(w * 0.26) + ',' + bcBn(h * 0.2) + ' q' + bcBn(w * 0.16) + ',' + bcBn(-h * 0.2) + ' ' + bcBn(w * 0.22) + ',' + bcBn(h * 0.3) + ' q' + bcBn(w * 0.1) + ',' + bcBn(h * 0.1) + ' ' + bcBn(w * 0.1) + ',' + bcBn(h * 0.35) + ' Z';
+  return '<g>' + bcShMove('translate', '0,0;' + drift + ',0;0,0', dur, begin) +
+    '<path d="' + d + '" fill="' + BC_BEACH.foam + '" opacity="0.82"/>' +
+    '<path d="M' + bcBn(x + w * 0.04) + ',' + y + ' q' + bcBn(w * 0.46) + ',' + bcBn(-h * 0.42) + ' ' + bcBn(w * 0.92) + ',0 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.75"/></g>';
+}
+
+// A gull a long way off, wheeling: two wing strokes that rise and fall.
+function bcShGull(x, y, s, dur, begin) {
+  var up = 'M' + bcBn(-s) + ',' + bcBn(-s * 0.1) + ' Q' + bcBn(-s * 0.5) + ',' + bcBn(-s * 0.55) + ' 0,0 Q' + bcBn(s * 0.5) + ',' + bcBn(-s * 0.55) + ' ' + s + ',' + bcBn(-s * 0.1);
+  var dn = 'M' + bcBn(-s) + ',' + bcBn(s * 0.24) + ' Q' + bcBn(-s * 0.5) + ',' + bcBn(-s * 0.2) + ' 0,0 Q' + bcBn(s * 0.5) + ',' + bcBn(-s * 0.2) + ' ' + s + ',' + bcBn(s * 0.24);
+  return '<g transform="translate(' + x + ',' + y + ')"><g>' +
+    bcShMove('translate', '0,0;' + bcBn(s * 2.2) + ',' + bcBn(-s * 0.6) + ';' + bcBn(s * 4) + ',0;' + bcBn(s * 1.8) + ',' + bcBn(s * 0.7) + ';0,0', dur, begin) +
+    '<path d="' + up + '" fill="none" stroke="' + BC_BEACH.rockShade + '" stroke-width="' + bcBn(0.5 + s * 0.12) + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.75">' +
+    bcShEase('d', up + ';' + dn + ';' + up, bcSh2(dur * 0.47), begin) + '</path>' +
+    '<circle cx="0" cy="0" r="' + bcBn(s * 0.17) + '" fill="' + BC_BEACH.rockShade + '" opacity="0.75"/></g></g>';
+}
+
+// A gull standing, feet at (x,y), about 14 units tall at s=1. It looks round
+// now and then: the head turns about the neck and settles.
+function bcShGullPerch(x, y, s, flip) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + (flip ? -s : s) + ',' + s + ')">' +
+    '<path d="M-1,0 L-1,-4.4 M1.6,0 L1.6,-4.4" stroke="#c08a4a" stroke-width="0.8" stroke-linecap="round" fill="none"/>' +
+    '<ellipse cx="0.4" cy="-7" rx="6.2" ry="3.5" fill="' + BC_BEACH.canvas + '" transform="rotate(-9 0.4 -7)"/>' +
+    '<path d="M-4.6,-8.6 Q0.6,-11 6.4,-7.2 L9.4,-5.8 Q2.6,-4.6 -3.6,-6.4 Z" fill="' + BC_BEACH.headland + '"/>' +
+    '<path d="M5.4,-7.4 L9.4,-5.8 L5.6,-5.7 Z" fill="' + BC_BEACH.rockShade + '"/>' +
+    '<g>' + bcShMove('rotate', '0 -4.4 -9.4;0 -4.4 -9.4;-14 -4.4 -9.4;-14 -4.4 -9.4;0 -4.4 -9.4', 5.3, 0, [0, 0.5, 0.58, 0.86, 1]) +
+    '<circle cx="-5.4" cy="-11.4" r="2.4" fill="' + BC_BEACH.canvas + '"/>' +
+    '<path d="M-7.5,-11.6 L-10.6,-10.8 L-7.5,-10.3 Z" fill="#c08a4a"/>' +
+    '<circle cx="-6.2" cy="-11.9" r="0.45" fill="#0a1a1e"/></g></g>';
+}
+
+// SMALL THINGS ON THE SAND. Each draws its own contact shadow first.
+function bcShCockle(x, y, s, rot, tint) {
+  return bcShShadow(x, bcBn(y + s * 0.3), bcBn(s * 1.15), bcBn(s * 0.32), 0.42, '#b09660') +
+    '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ')">' +
+    '<path d="M0,0 L' + bcBn(-s) + ',' + bcBn(-s * 0.55) + ' Q' + bcBn(-s * 1.05) + ',' + bcBn(-s * 1.3) + ' 0,' + bcBn(-s * 1.45) + ' Q' + bcBn(s * 1.05) + ',' + bcBn(-s * 1.3) + ' ' + s + ',' + bcBn(-s * 0.55) + ' Z" fill="' + tint + '"/>' +
+    '<path d="M0,0 L' + bcBn(-s * 0.55) + ',' + bcBn(-s * 1.2) + ' M0,0 L0,' + bcBn(-s * 1.4) + ' M0,0 L' + bcBn(s * 0.55) + ',' + bcBn(-s * 1.2) + '" fill="none" stroke="#c4917a" stroke-width="0.6" opacity="0.7"/></g>';
+}
+function bcShWhelk(x, y, s, rot) {
+  return bcShShadow(x, bcBn(y + s * 0.5), bcBn(s * 1.3), bcBn(s * 0.34), 0.42, '#b09660') +
+    '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ')">' +
+    '<path d="M' + bcBn(-s) + ',0 Q' + bcBn(-s * 0.9) + ',' + bcBn(-s * 0.95) + ' 0,' + bcBn(-s * 0.6) + ' L' + bcBn(s * 1.5) + ',0 Q0,' + bcBn(s * 0.7) + ' ' + bcBn(-s) + ',0 Z" fill="#f0d0b8"/>' +
+    '<path d="M' + bcBn(-s * 0.2) + ',' + bcBn(-s * 0.6) + ' Q' + bcBn(s * 0.1) + ',0 ' + bcBn(-s * 0.1) + ',' + bcBn(s * 0.4) + ' M' + bcBn(s * 0.45) + ',' + bcBn(-s * 0.42) + ' Q' + bcBn(s * 0.65) + ',0 ' + bcBn(s * 0.5) + ',' + bcBn(s * 0.26) + ' M' + bcBn(s * 0.95) + ',' + bcBn(-s * 0.2) + ' L' + bcBn(s) + ',' + bcBn(s * 0.14) + '" fill="none" stroke="#c4917a" stroke-width="0.6" opacity="0.75"/>' +
+    '<ellipse cx="' + bcBn(-s * 0.55) + '" cy="' + bcBn(s * 0.05) + '" rx="' + bcBn(s * 0.3) + '" ry="' + bcBn(s * 0.42) + '" fill="#d8a890"/></g>';
+}
+function bcShMussel(x, y, s, rot) {
+  return bcShShadow(x, bcBn(y + s * 0.35), bcBn(s * 1.1), bcBn(s * 0.28), 0.4, '#b09660') +
+    '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ')">' +
+    '<path d="M' + bcBn(-s) + ',0 Q' + bcBn(-s * 0.6) + ',' + bcBn(-s * 0.95) + ' ' + bcBn(s * 0.6) + ',' + bcBn(-s * 0.5) + ' Q' + bcBn(s * 1.2) + ',' + bcBn(-s * 0.1) + ' ' + s + ',' + bcBn(s * 0.12) + ' Q0,' + bcBn(s * 0.4) + ' ' + bcBn(-s) + ',0 Z" fill="' + BC_BEACH.rockShade + '"/>' +
+    '<path d="M' + bcBn(-s * 0.6) + ',' + bcBn(-s * 0.3) + ' Q0,' + bcBn(-s * 0.62) + ' ' + bcBn(s * 0.6) + ',' + bcBn(-s * 0.3) + '" fill="none" stroke="' + BC_BEACH.headland + '" stroke-width="0.7" stroke-linecap="round" opacity="0.7"/></g>';
+}
+function bcShPebble(x, y, s, base, lit, shadow) {
+  return bcShShadow(bcBn(x + s * 0.15), bcBn(y + s * 0.3), bcBn(s * 1.2), bcBn(s * 0.3), 0.42, shadow) +
+    '<path d="M' + bcBn(x - s) + ',' + y + ' Q' + bcBn(x - s * 1.05) + ',' + bcBn(y - s * 0.75) + ' ' + bcBn(x - s * 0.2) + ',' + bcBn(y - s * 0.85) + ' Q' + bcBn(x + s * 0.9) + ',' + bcBn(y - s * 0.8) + ' ' + bcBn(x + s) + ',' + bcBn(y - s * 0.1) +
+    ' Q' + bcBn(x + s * 0.7) + ',' + bcBn(y + s * 0.3) + ' ' + bcBn(x - s * 0.3) + ',' + bcBn(y + s * 0.28) + ' Q' + bcBn(x - s * 0.95) + ',' + bcBn(y + s * 0.25) + ' ' + bcBn(x - s) + ',' + y + ' Z" fill="' + (base || '#a89a8b') + '"/>' +
+    '<path d="M' + bcBn(x - s * 0.7) + ',' + bcBn(y - s * 0.4) + ' Q' + bcBn(x - s * 0.2) + ',' + bcBn(y - s * 0.75) + ' ' + bcBn(x + s * 0.45) + ',' + bcBn(y - s * 0.55) + '" fill="none" stroke="' + (lit || '#c8bcae') + '" stroke-width="' + bcBn(Math.max(0.6, s * 0.22)) + '" stroke-linecap="round" opacity="0.65"/>';
+}
+// A starfish: five blunt arms, a ridge down each, drying on the wet sand.
+function bcShStar(x, y, s, rot) {
+  var d = '', ridge = '', i;
+  for (i = 0; i < 10; i++) {
+    var a = (rot + i * 36 - 90) * Math.PI / 180, rr = i % 2 ? s * 0.42 : s;
+    d += (i ? ' L' : 'M') + bcBn(Math.cos(a) * rr) + ',' + bcBn(Math.sin(a) * rr * 0.8);
+    if (!(i % 2)) ridge += 'M0,0 L' + bcBn(Math.cos(a) * rr * 0.78) + ',' + bcBn(Math.sin(a) * rr * 0.62) + ' ';
+  }
+  return bcShShadow(bcBn(x + s * 0.1), bcBn(y + s * 0.3), bcBn(s * 1.05), bcBn(s * 0.6), 0.36) +
+    '<g transform="translate(' + x + ',' + y + ')">' +
+    '<path d="' + d + ' Z" fill="' + BC_BEACH.accent + '" stroke="' + BC_BEACH.accent + '" stroke-width="' + bcBn(s * 0.24) + '" stroke-linejoin="round"/>' +
+    '<path d="' + ridge.trim() + '" fill="none" stroke="#d87a60" stroke-width="' + bcBn(Math.max(0.6, s * 0.12)) + '" stroke-linecap="round" opacity="0.85"/>' +
+    '<circle cx="0" cy="0" r="' + bcBn(s * 0.16) + '" fill="#f0c8b0" opacity="0.7"/></g>';
+}
+// A strand of kelp the tide dropped: a ribbon with a midrib and two bladders.
+function bcShKelp(x, y, s, rot) {
+  return '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ') scale(' + s + ')">' +
+    '<path d="M0,1.6 Q6,-3.4 14,-0.4 Q22,3.6 30,-1.4 Q38,-5.4 46,-0.4 L47,2 Q38,-1 31,3 Q22,8 14,4 Q6,1 0,4 Z" fill="' + BC_BEACH.sandShadow + '" opacity="0.5"/>' +
+    '<path d="M0,0 Q6,-5 14,-2 Q22,2 30,-3 Q38,-7 46,-2 L47,0 Q38,-3 31,1 Q22,6 14,2 Q6,-1 0,2 Z" fill="' + BC_BEACH.foliageDeep + '" opacity="0.9"/>' +
+    '<path d="M10,1 Q16,7 26,6.4 Q20,10 11,5.4 Z" fill="' + BC_BEACH.foliage + '" opacity="0.8"/>' +
+    '<path d="M2,1 Q8,-3 14,0 Q22,4 30,-1 Q38,-5 46,-1" fill="none" stroke="#8b9160" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>' +
+    '<circle cx="14" cy="-0.6" r="1.6" fill="#8b9160"/><circle cx="31" cy="-1.6" r="1.4" fill="#8b9160"/></g>';
+}
+// Footprints: `p` is a list of [x, y, size, turn in degrees]. A dark heel
+// and ball pressed into the sand with the pale lip the foot pushed up.
+function bcShPrints(p) {
+  var s = '', i;
+  for (i = 0; i < p.length; i++) {
+    var x = p[i][0], y = p[i][1], z = p[i][2];
+    s += '<g transform="translate(' + x + ',' + y + ') rotate(' + p[i][3] + ')">' +
+      '<ellipse cx="0" cy="' + bcBn(z * 0.22) + '" rx="' + bcBn(z * 1.08) + '" ry="' + bcBn(z * 0.5) + '" fill="' + BC_BEACH.sandSheen + '" opacity="0.6"/>' +
+      '<ellipse cx="0" cy="0" rx="' + z + '" ry="' + bcBn(z * 0.44) + '" fill="' + BC_BEACH.sandShadow + '" opacity="0.48"/></g>';
+  }
+  return s;
+}
+// A coil of rope lying flat, with its tail.
+function bcShRope(x, y, s) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' +
+    '<ellipse cx="1" cy="1.4" rx="11.5" ry="4.6" fill="' + BC_BEACH.sandShadow + '" opacity="0.45"/>' +
+    '<path d="M8.6,0.6 Q16,3.4 23,1 L25,2.2" fill="none" stroke="#8b6914" stroke-width="2.6" stroke-linecap="round" opacity="0.55"/>' +
+    '<path d="M8.6,0 Q16,2.8 23,0.4 L25,1.6" fill="none" stroke="#c4a870" stroke-width="1.9" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="9" ry="3.6" fill="none" stroke="#8b6914" stroke-width="3" opacity="0.55"/>' +
+    '<ellipse cx="0" cy="-0.5" rx="9" ry="3.6" fill="none" stroke="#c4a870" stroke-width="2.2"/>' +
+    '<ellipse cx="0" cy="-1.5" rx="6.2" ry="2.4" fill="none" stroke="#c9a86e" stroke-width="2"/>' +
+    '<ellipse cx="0" cy="-2.4" rx="3.4" ry="1.3" fill="none" stroke="#c4a870" stroke-width="1.8"/>' +
+    '<path d="M-8,-1.6 Q0,-5.4 8,-1.6 M-5.4,-2.6 Q0,-5 5.4,-2.6" fill="none" stroke="#8b6914" stroke-width="0.5" opacity="0.6"/></g>';
+}
+// A child's bucket and spade, and the sand pie turned out beside it.
+function bcShBucket(x, y, s) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')">' +
+    '<ellipse cx="-17" cy="0.8" rx="9.5" ry="2.2" fill="' + BC_BEACH.sandShadow + '" opacity="0.45"/>' +
+    '<path d="M-24.4,0 L-22.4,-9.6 Q-18.6,-11.2 -14.8,-9.6 L-12.8,0 Z" fill="' + BC_BEACH.sandDry + '"/>' +
+    '<path d="M-18,-10.6 Q-16,-10.4 -14.8,-9.6 L-12.8,0 L-16.6,0 Z" fill="' + BC_BEACH.sandShadow + '" opacity="0.6"/>' +
+    '<ellipse cx="-18.6" cy="-10" rx="3.8" ry="1.1" fill="' + BC_BEACH.sandSheen + '"/>' +
+    '<ellipse cx="2" cy="0.9" rx="11.5" ry="2.7" fill="' + BC_BEACH.sandShadow + '" opacity="0.48"/>' +
+    '<path d="M-9,-19 Q0,-33 9,-19" fill="none" stroke="' + BC_BEACH.rock + '" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<path d="M-9,-19 L-6.5,-1 Q0,1.8 6.5,-1 L9,-19 Z" fill="' + BC_BEACH.accent + '"/>' +
+    '<path d="M3,-19 L9,-19 L6.5,-1 Q4.4,0.5 2.4,0.9 Z" fill="' + BC_BEACH.accentDeep + '" opacity="0.7"/>' +
+    '<path d="M-8.2,-13.4 Q0,-10.6 8.2,-13.4 L7.8,-10.4 Q0,-7.6 -7.8,-10.4 Z" fill="' + BC_BEACH.canvas + '" opacity="0.9"/>' +
+    '<path d="M-7.7,-18 L-5.7,-2.4 L-4.3,-2 L-5.7,-18 Z" fill="' + BC_BEACH.canvas + '" opacity="0.4"/>' +
+    '<ellipse cx="0" cy="-19" rx="9" ry="2.6" fill="' + BC_BEACH.accentDeep + '"/>' +
+    '<ellipse cx="0" cy="-18.8" rx="7.4" ry="1.8" fill="' + BC_BEACH.sandWet + '"/>' +
+    '<ellipse cx="17" cy="1" rx="6" ry="1.5" fill="' + BC_BEACH.sandShadow + '" opacity="0.45"/>' +
+    '<path d="M14.6,-1 L18.6,-18" stroke="#8b6914" stroke-width="1.7" stroke-linecap="round" fill="none"/>' +
+    '<path d="M14.9,-2 L18.5,-17" stroke="#c4a870" stroke-width="0.6" stroke-linecap="round" fill="none" opacity="0.8"/>' +
+    '<path d="M16.2,-18.6 L21.2,-17.4" stroke="#8b6914" stroke-width="1.9" stroke-linecap="round" fill="none"/>' +
+    '<path d="M11.6,-7 L17.2,-8.2 L16.6,0.6 Q14.4,2 12.2,0.6 Z" fill="' + BC_BEACH.sea + '"/>' +
+    '<path d="M14.8,-7.7 L17.2,-8.2 L16.6,0.6 Q15.6,1.2 14.6,1.3 Z" fill="' + BC_BEACH.seaDeep + '" opacity="0.6"/>' +
+    '<path d="M9.4,1.2 Q14.4,-2.4 20.4,1.2 Z" fill="' + BC_BEACH.sandDry + '"/></g>';
+}
+// THE ROWING BOAT, pulled up above the wash. Origin under the keel, bow to
+// the left (flip turns her round). White hull with the umbrella's red at the
+// rail, an oar shipped over the transom, a net with cork floats hung over the
+// quarter to dry, and the painter run out from the bow.
+function bcShBoat(x, y, s, flip) {
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + (flip ? -s : s) + ',' + s + ')">' +
+    '<ellipse cx="-2" cy="1.6" rx="82" ry="5.6" fill="' + BC_BEACH.sandShadow + '" opacity="0.48"/>' +
+    '<path d="M-72,-21 Q-82,-6 -96,1.4 Q-104,4.4 -110,2.4" fill="none" stroke="#8b6914" stroke-width="2.2" stroke-linecap="round" opacity="0.5" transform="translate(0,1)"/>' +
+    '<path d="M-72,-21 Q-82,-6 -96,1.4 Q-104,4.4 -110,2.4" fill="none" stroke="#c4a870" stroke-width="1.6" stroke-linecap="round"/>' +
+    '<path d="M-76,-30 Q-20,-38 68,-27 Q-10,-19 -76,-30 Z" fill="#7a5a30"/>' +
+    '<path d="M-76,-30 Q-20,-38 68,-27" fill="none" stroke="#c4a870" stroke-width="1.5" stroke-linecap="round"/>' +
+    '<path d="M-36,-33.4 L-26,-34 L-23,-24 L-33,-24.6 Z" fill="#c4a870"/><path d="M-33,-24.6 L-23,-24 L-23.4,-22.4 L-33.2,-23 Z" fill="#5a4020" opacity="0.6"/>' +
+    '<path d="M14,-34.4 L24,-33.8 L27,-23.4 L17,-23.4 Z" fill="#c4a870"/><path d="M17,-23.4 L27,-23.4 L26.8,-21.8 L17,-21.8 Z" fill="#5a4020" opacity="0.6"/>' +
+    '<path d="M-30,-29 L96,-41" stroke="#8b6914" stroke-width="2.6" stroke-linecap="round" opacity="0.55" fill="none" transform="translate(0,1)"/>' +
+    '<path d="M-30,-29 L96,-41" stroke="#c4a870" stroke-width="2" stroke-linecap="round" fill="none"/>' +
+    '<path d="M92,-43.4 L113,-46.8 Q117,-44.6 114,-41.2 L93,-38 Z" fill="#c9a86e"/><path d="M106,-45.6 L113,-46.8 Q117,-44.6 114,-41.2 L107,-40.2 Z" fill="' + BC_BEACH.accent + '"/>' +
+    '<path d="M-80,-31 Q-74,-10 -52,-2 Q-40,0 40,0 Q56,-1 64,-8 L72,-27 Q-10,-18 -80,-31 Z" fill="' + BC_BEACH.canvas + '"/>' +
+    '<path d="M-71,-14 Q-62,-4 -50,-1.6 Q-40,0 40,0 Q56,-1 64,-8 L66,-13 Q0,-4 -71,-14 Z" fill="' + BC_BEACH.rockLit + '" opacity="0.5"/>' +
+    '<path d="M-77,-23 Q-8,-11 69,-19.6 M-72,-15 Q-6,-5 66.4,-12.6" fill="none" stroke="' + BC_BEACH.rockLit + '" stroke-width="0.8" opacity="0.75"/>' +
+    '<path d="M64,-8 L72,-27 L77,-25.6 L69,-7 Z" fill="' + BC_BEACH.sand + '"/><path d="M69,-7 L77,-25.6 L77.6,-22 L70.6,-6 Z" fill="' + BC_BEACH.sandShadow + '"/>' +
+    '<path d="M30,-21.6 Q46,-19.4 63,-23.6 L59,-7 Q52,-3.4 46,-8.4 Q39,-3.4 31,-7.4 Z" fill="#8b9160" opacity="0.4"/>' +
+    '<path d="M31,-18 L40,-6 M37,-20 L49,-7 M44,-20 L57,-8.4 M52,-21.4 L60,-13 M36,-6.4 L44,-20 M43,-7 L52,-21 M50,-6 L59,-21 M31,-11 L35,-19" fill="none" stroke="#5a4020" stroke-width="0.5" opacity="0.6"/>' +
+    '<circle cx="33" cy="-22.6" r="2.1" fill="#c08a4a"/><circle cx="45" cy="-21.6" r="2.1" fill="#c08a4a"/><circle cx="57" cy="-23.4" r="2.1" fill="#c08a4a"/>' +
+    '<path d="M-80,-31 Q-10,-18 72,-27" fill="none" stroke="' + BC_BEACH.accent + '" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<path d="M-78,-31.6 Q-10,-19 70,-27.8" fill="none" stroke="' + BC_BEACH.accentSoftLit + '" stroke-width="0.8" stroke-linecap="round" opacity="0.7"/>' +
+    '<path d="M-80,-31 Q-75,-11 -55,-3" fill="none" stroke="' + BC_BEACH.accentDeep + '" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M-6,-24.6 L-6,-29.4 M-8.2,-30 Q-6,-27 -3.8,-30" fill="none" stroke="' + BC_BEACH.rock + '" stroke-width="1.2" stroke-linecap="round"/>' +
+    '<circle cx="-72" cy="-21.6" r="1.7" fill="none" stroke="' + BC_BEACH.rock + '" stroke-width="0.9"/></g>';
+}
+// THE DRIFT LOG, the near thing: a trunk the sea has stripped, with a sawn
+// end, a snapped branch, barnacles, an old rope round it and weed caught on
+// it. Origin at the middle of its underside. `stub` draws the branch.
+function bcShLog(x, y, s, rot, flip, stub) {
+  var o = '<g transform="translate(' + x + ',' + y + ') rotate(' + rot + ') scale(' + (flip ? -s : s) + ',' + s + ')">' +
+    '<ellipse cx="0" cy="1.4" rx="57" ry="4.4" fill="' + BC_BEACH.sandShadow + '" opacity="0.48"/>';
+  if (stub) o += '<path d="M-23,-16 L-28,-30 Q-26,-33.4 -21.4,-31.4 L-14,-17 Z" fill="' + BC_BEACH.drift + '"/><path d="M-28,-30 Q-26,-33.4 -21.4,-31.4 L-23,-28.4 Z" fill="#c4a870"/><path d="M-19.6,-28 L-14,-17 L-17,-16.6 Z" fill="#7a5a30" opacity="0.5"/>';
+  o += '<path d="M-48,-2 Q-52,-10 -46,-17 L40,-19 Q48,-19 50,-10 Q50,-2 42,0 L-40,1 Q-46,1 -48,-2 Z" fill="' + BC_BEACH.drift + '"/>' +
+    '<path d="M-46,-17 L40,-19 Q45,-19 47.6,-15 L-48.4,-12.6 Z" fill="#c9a86e" opacity="0.85"/>' +
+    '<path d="M-50,-6 L50,-8 Q50,-2 42,0 L-40,1 Q-46,1 -48,-2 Z" fill="#7a5a30" opacity="0.45"/>' +
+    '<path d="M-40,-13.4 Q-10,-15 22,-13.6 M-32,-9 Q0,-10.6 36,-9.6 M-44,-4.6 Q-20,-6 8,-4.6" fill="none" stroke="#7a5a30" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>' +
+    '<ellipse cx="-12" cy="-10.4" rx="2.8" ry="1.9" fill="#9a7440" stroke="#5a4020" stroke-width="0.7"/>' +
+    '<ellipse cx="46" cy="-9.6" rx="5" ry="9.6" fill="#c4a870"/>' +
+    '<ellipse cx="46" cy="-9.6" rx="3.1" ry="6.2" fill="none" stroke="#8b6914" stroke-width="0.7" opacity="0.7"/>' +
+    '<ellipse cx="46.2" cy="-9.6" rx="1.2" ry="2.6" fill="#8b6914" opacity="0.7"/>' +
+    '<path d="M-39,-17.2 Q-41,-8 -37,1.6 Q-34,6 -31,1.6 Q-34,-8 -32,-17.4 Z" fill="' + BC_BEACH.foliageDeep + '" opacity="0.88"/>' +
+    '<path d="M-36,-15 Q-37.4,-6 -34.4,2" fill="none" stroke="#8b9160" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>' +
+    '<path d="M20.6,0.4 Q10,6 -3,4.4 Q-12,3.4 -18,7" fill="none" stroke="#8b6914" stroke-width="2.4" stroke-linecap="round" opacity="0.5" transform="translate(0,1)"/>' +
+    '<path d="M20.6,0.4 Q10,6 -3,4.4 Q-12,3.4 -18,7" fill="none" stroke="#c4a870" stroke-width="1.8" stroke-linecap="round"/>' +
+    '<path d="M17,-18.6 Q21.6,-9 18.6,0.4 M21.6,-18.8 Q26.2,-9 23.2,0.2" fill="none" stroke="#c4a870" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M19.4,-18.6 Q24,-9 21,0.4" fill="none" stroke="#8b6914" stroke-width="0.6" opacity="0.7"/>';
+  [[2, -4.4, 1.7], [5.4, -6.4, 1.4], [6.4, -3, 1.5], [9.6, -5, 1.2], [-2, -6, 1.3], [-24, -4, 1.4], [-27, -6.4, 1.1]].forEach(function (b) {
+    o += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="' + BC_BEACH.canvas + '" opacity="0.85"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + bcBn(b[2] * 0.36) + '" fill="' + BC_BEACH.rockShade + '"/>';
+  });
+  return o + '</g>';
+}
+// A ROCK WITH BARNACLES. Flat planes meeting at angles, the top lit and the
+// far side dark, a wet band at the foot and a colony on the near face.
+// `c` is the stone: {base, lit, shade, line, wet, barn, dot, shadow}.
+function bcShRock(x, y, s, flip, c) {
+  var o = '<g transform="translate(' + x + ',' + y + ') scale(' + (flip ? -s : s) + ',' + s + ')">' +
+    '<ellipse cx="2" cy="1" rx="29" ry="4.2" fill="' + c.shadow + '" opacity="0.45"/>' +
+    '<path d="M-24,0 L-22,-12 L-12,-22 L4,-24 L18,-17 L24,-6 L22,0 Z" fill="' + c.base + '"/>' +
+    '<path d="M-22,-12 L-12,-22 L4,-24 L18,-17 L6,-13 L-10,-11 Z" fill="' + c.lit + '" opacity="0.85"/>' +
+    '<path d="M6,-13 L18,-17 L24,-6 L22,0 L8,0 Z" fill="' + c.shade + '" opacity="0.6"/>' +
+    '<path d="M-12,-22 L-9,-17 L2,-19 L4,-24 Z" fill="' + c.lit + '" opacity="0.5"/>' +
+    '<path d="M-22.6,-7.4 L-8,-6 L6,-8.4 M8,-5 L22,-8" fill="none" stroke="' + c.line + '" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>' +
+    '<path d="M-10,-11 L-7.4,-4 L-9,0 M10,-14.4 L13,-8" fill="none" stroke="' + c.line + '" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>' +
+    '<path d="M-24,0 L-23.4,-3.2 L8,-2.4 L23.2,-3.4 L22,0 Z" fill="' + c.wet + '" opacity="0.45"/>';
+  [[-17, -5.4, 1.5], [-14, -8.4, 1.2], [-12.4, -4.4, 1.4], [-4, -4.2, 1.3], [1.6, -5.2, 1.5], [-1, -8, 1.1], [14, -4.4, 1.2]].forEach(function (b) {
+    o += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + b[2] + '" fill="' + c.barn + '" opacity="0.85"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + bcBn(b[2] * 0.36) + '" fill="' + c.dot + '"/>';
+  });
+  return o + '</g>';
+}
+var BC_SHORE_STONE = { base: BC_BEACH.rock, lit: BC_BEACH.rockLit, shade: BC_BEACH.rockShade, line: '#443b34', wet: '#5a6a62', barn: BC_BEACH.canvas, dot: BC_BEACH.rockShade, shadow: BC_BEACH.sandShadow };
+
+// THE AIR. A wisp of dry sand lifted along the beach and dropped again, and
+// a point of sun on wet sand. Both are born invisible and die invisible.
+function bcShWisp(x, y, len, travel, dur, begin) {
+  return '<g transform="translate(' + x + ',' + y + ')"><path d="M0,0 q' + bcBn(len / 2) + ',-1.4 ' + len + ',0" fill="none" stroke="' + BC_BEACH.sandSheen + '" stroke-width="1.1" stroke-linecap="round" opacity="0">' +
+    bcShMove('translate', '0,0;' + travel + ',-1.2', dur, begin) + bcShEase('opacity', '0;0.75;0', dur, begin) + '</path></g>';
+}
+function bcShGlint(x, y, s, dur, begin, tone) {
+  return '<path d="M' + bcBn(x - s) + ',' + y + ' L' + x + ',' + bcBn(y - s * 0.34) + ' L' + bcBn(x + s) + ',' + y + ' L' + x + ',' + bcBn(y + s * 0.34) + ' Z" fill="' + (tone || BC_BEACH.sun) + '" opacity="0">' +
+    bcShEase('opacity', '0;0.9;0;0', dur, begin, [0, 0.3, 0.6, 1]) + '</path>';
+}
+
+// --------------------------------------------------------------------
+// beach_0, the wide shot. Four calls, back to front. The clue letters and
+// the three shells that go with them are boxed out of everything.
+// --------------------------------------------------------------------
+var BC_SH0_KEEP = [[80, 210, 102, 229], [144, 244, 166, 260], [224, 201, 246, 218], [264, 238, 286, 254], [322, 207, 344, 224], [380, 236, 402, 253], [432, 209, 454, 226],
+  [163, 216, 187, 234], [308, 225, 332, 244], [388, 209, 412, 228], [98, 202, 220, 248], [398, 204, 454, 224]];
+// far plane: the headland across the water (the one beach_4 looks at), a
+// bank of cloud on the horizon, and gulls
+function bcSh0Far() {
+  return bcShCloud(206, 127, 128, 22, 4, 8.7) + bcShCloud(448, 92, 60, 11, -3, 7.9, 1.2) +
+    '<path d="M344,130 L360,124 L376,127 L392,117 L408,122 L426,113 L444,119 L462,110 L480,116 L500,109 L500,130 Z" fill="' + BC_BEACH.headland + '" opacity="0.7"/>' +
+    '<path d="M392,117 L408,122 L426,113 L434,116 L418,125 L402,122 Z" fill="#a6bcc8" opacity="0.4"/>' +
+    '<path d="M462,110 L480,116 L500,109 L500,115 L482,121 L468,116 Z" fill="#a6bcc8" opacity="0.35"/>' +
+    '<path d="M336,130 Q420,123 500,125 L500,130 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.55"/>' +
+    bcShGull(226, 60, 3.4, 8.3) + bcShGull(250, 72, 2.6, 7.1, 0.9) + bcShGull(470, 64, 2.2, 8.9, 2.1);
+}
+// the sea: where it meets the sky, the sun's road, the swell
+function bcSh0Sea() {
+  return '<rect x="0" y="129.4" width="500" height="1.4" fill="' + BC_BEACH.swell + '" opacity="0.5"/>' +
+    bcShSwell({ seed: 11, x0: 0, x1: 500, y0: 134, y1: 151, rows: 4, slide: 6, dur: 5.3 }) +
+    bcShGlitter({ seed: 5, cx: 300, y0: 132.5, y1: 157, n: 7, spread: 15, grow: 15 });
+}
+// the sand: the wash, the wet strip's shine, wind ripples, what the tide
+// left on the drift line, and the things people left on the beach
+function bcSh0Sand() {
+  var s = '';
+  // the sun on the wet strip, and two long ripples the last wave drew in it
+  s += '<ellipse cx="300" cy="176" rx="46" ry="4.4" fill="' + BC_BEACH.sun + '" opacity="0.3">' + bcShEase('opacity', '0.18;0.4;0.18', 5.7) + '</ellipse>';
+  s += '<path d="M0,180 Q130,185 250,181 Q380,177 500,183" fill="none" stroke="' + BC_BEACH.sandShadow + '" stroke-width="0.9" opacity="0.4"/>' +
+    '<path d="M0,184.6 Q120,189.6 250,185.6 Q380,181.6 500,187.4" fill="none" stroke="' + BC_BEACH.sandSheen + '" stroke-width="0.8" opacity="0.5"/>';
+  s += bcShSurf([[0, 168.4], [60, 167], [130, 169.4], [200, 167.4], [270, 169.8], [340, 167.4], [410, 169.4], [500, 167.8]], { seed: 3, dy: 3.4, back: 4.4, w: 1.5, dur: 6.1, bubbles: 9 });
+  s += bcShGlint(142, 173.4, 3, 4.3, 0.4) + bcShGlint(378, 172.6, 2.6, 5.1, 1.7) + bcShGlint(468, 174, 3, 3.7, 2.6) + bcShGlint(62, 173, 2.4, 6.3, 3.1);
+  s += bcShRipples({ seed: 21, x0: 0, x1: 500, y0: 204, y1: 256, rows: 5, grow: 9, skip: BC_SH0_KEEP });
+  s += bcShWrack([[0, 190], [90, 196], [180, 191], [270, 186], [360, 192], [430, 196], [500, 190]], { seed: 8, n: 18, skip: [[14, 180, 44, 200], [240, 176, 392, 200], [398, 180, 452, 200]] });
+  // someone walked from the towel down to the water
+  s += bcShPrints([[200, 203.4, 2.7, -58], [205.4, 198.6, 2.5, -52], [212.6, 194.6, 2.3, -58], [217.4, 190, 2.1, -52], [223.6, 186.4, 1.9, -58], [227.4, 182.6, 1.7, -52], [232.6, 179.6, 1.5, -58]]);
+  // the rowing boat, her painter run out to the driftwood, and a gull on her stem
+  s += bcShBoat(290, 185, 0.55, true);
+  s += bcShGullPerch(333.4, 168.6, 0.62, true);
+  s += bcShBucket(170, 207, 0.62);
+  s += bcShKelp(84, 187, 0.5, 5) + bcShKelp(366, 179.4, 0.42, -6);
+  s += bcShStar(152, 181, 3.6, 12) + bcShWhelk(66, 188, 2.6, -14) + bcShMussel(120, 193.4, 2.6, 10) + bcShMussel(463, 181, 2.2, -20) +
+    bcShPebble(24, 179, 2.6) + bcShPebble(108, 178, 2) + bcShPebble(388, 190, 2.2) + bcShPebble(206, 181, 1.7);
+  s += bcShWisp(246, 229, 12, 22, 4.7, 0.6) + bcShWisp(18, 216, 10, 20, 5.9, 2.4) + bcShWisp(344, 241, 10, 20, 6.7, 3.6);
+  return s;
+}
+// the near plane: a drift log across the bottom left corner, a rock with
+// barnacles in the bottom right. Both stand on the sand, in front of it all.
+function bcSh0Fore() {
+  return bcShLog(26, 259, 1, -5, false, true) + bcShRock(492, 263, 1.05, true, BC_SHORE_STONE);
+}
+
+// --------------------------------------------------------------------
+// beach_1, beach_2, beach_3: kneeling at the shells, looking down the sand
+// to the water. The same beach, nearer: the same wash, the same wrack, the
+// same bucket and the same drift log. Nothing goes where the shells, the
+// crab, the bottle or the player are (in either arrangement of the shells).
+// --------------------------------------------------------------------
+var BC_SHK_KEEP = [[10, 56, 176, 260], [150, 126, 376, 238], [326, 172, 500, 246], [400, 30, 456, 62], [432, 80, 500, 118], [432, 134, 470, 160]];
+function bcShKneelSea() {
+  return bcShSwell({ seed: 31, x0: 0, x1: 500, y0: 7, y1: 20, rows: 2, slide: 8, dur: 5.9 }) +
+    bcShGlitter({ seed: 9, cx: 296, y0: 5, y1: 23, n: 4, spread: 30, grow: 18 });
+}
+function bcShKneelSand() {
+  var s = '';
+  // the wash, and the sun on the wet sand it leaves
+  s += bcShSurf([[0, 43], [30, 39], [60, 42], [130, 51], [220, 43], [290, 35], [370, 41], [440, 47], [500, 39]], { seed: 13, dy: 4.6, back: 7, w: 2.2, dur: 6.7, bubbles: 11 });
+  s += bcShGlint(152, 57, 4.4, 4.9, 0.5) + bcShGlint(322, 50, 4, 5.7, 2.2) + bcShGlint(474, 60, 4.4, 3.9, 3.3);
+  // a rock at the water's edge, the wash working round it
+  s += '<ellipse cx="25" cy="52" rx="20" ry="3.6" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="1.3" opacity="0.5">' + bcShEase('opacity', '0.25;0.7;0.25', 6.7) + '</ellipse>';
+  s += bcShRock(24, 52, 0.62, false, BC_SHORE_STONE);
+  // an older tide line further up the sand, and the wrack on both
+  s += '<path d="M0,116 Q110,122 230,112 Q360,104 500,112" fill="none" stroke="' + BC_BEACH.sandShadow + '" stroke-width="1.3" opacity="0.32"/>' +
+    '<path d="M0,117.6 Q110,123.6 230,113.6 Q360,105.6 500,113.6" fill="none" stroke="' + BC_BEACH.sandSheen + '" stroke-width="0.9" opacity="0.45"/>';
+  s += bcShWrack([[0, 74], [110, 80], [230, 73], [360, 66], [500, 74]], { seed: 17, n: 16, s: 1.5, skip: [[70, 60, 140, 90], [220, 62, 300, 86]] });
+  s += bcShWrack([[176, 115], [230, 112], [360, 105], [430, 109]], { seed: 23, n: 7, s: 1.3 });
+  s += bcShRipples({ seed: 41, x0: 0, x1: 500, y0: 90, y1: 252, rows: 7, grow: 14, jit: 7, skip: BC_SHK_KEEP });
+  s += bcShKelp(226, 77, 1.1, -3) + bcShKelp(344, 92, 0.8, 9);
+  s += bcShWhelk(200, 98, 5, -18) + bcShMussel(302, 60, 4.6, 12) + bcShMussel(388, 122, 4, -24) + bcShMussel(64, 49, 3.6, 30) +
+    bcShPebble(410, 92, 4.4) + bcShPebble(186, 63, 3.4) + bcShPebble(286, 246, 3.6) + bcShPebble(356, 66, 2.6);
+  s += bcShStar(452, 148, 8, 20);
+  s += bcShBucket(474, 113, 1.15) + bcShRope(410, 115, 1.15);
+  // the player's own prints, coming down the sand to where he kneels
+  s += bcShBoot(27, 88, 7, 80) + bcShBoot(11, 118, 7.6, 86) + bcShBoot(30, 150, 8.2, 80) + bcShBoot(12, 184, 8.8, 86) + bcShBoot(32, 218, 9.4, 80);
+  s += bcShWisp(196, 124, 16, 30, 5.3, 0.8) + bcShWisp(196, 250, 18, 34, 6.1, 2.9) + bcShWisp(388, 138, 14, 26, 7.3, 4.2);
+  return s;
+}
+// the near plane: the drift log, across the bottom right corner
+function bcShKneelFore() {
+  return bcShLog(486, 266, 1.35, -9, true, false);
+}
+// A boot print: one sole pressed into the sand, the pale lip on its low side.
+// (bcShPrints above is the bare, far-off kind; this one is seen from close.)
+function bcShBoot(x, y, z, turn) {
+  var d = 'M' + bcBn(-z) + ',0 Q' + bcBn(-z) + ',' + bcBn(-z * 0.46) + ' ' + bcBn(-z * 0.3) + ',' + bcBn(-z * 0.42) + ' Q' + bcBn(z * 0.1) + ',' + bcBn(-z * 0.28) + ' ' + bcBn(z * 0.45) + ',' + bcBn(-z * 0.38) +
+    ' Q' + z + ',' + bcBn(-z * 0.4) + ' ' + z + ',0 Q' + z + ',' + bcBn(z * 0.4) + ' ' + bcBn(z * 0.45) + ',' + bcBn(z * 0.38) + ' Q' + bcBn(z * 0.1) + ',' + bcBn(z * 0.28) + ' ' + bcBn(-z * 0.3) + ',' + bcBn(z * 0.42) + ' Q' + bcBn(-z) + ',' + bcBn(z * 0.46) + ' ' + bcBn(-z) + ',0 Z';
+  return '<g transform="translate(' + x + ',' + y + ') rotate(' + turn + ')">' +
+    '<path d="' + d + '" fill="' + BC_BEACH.sandSheen + '" opacity="0.7" transform="translate(' + bcBn(z * 0.12) + ',' + bcBn(-z * 0.14) + ')"/>' +
+    '<path d="' + d + '" fill="' + BC_BEACH.sandShadow + '" opacity="0.5"/>' +
+    '<path d="M' + bcBn(z * 0.02) + ',' + bcBn(-z * 0.3) + ' L' + bcBn(z * 0.02) + ',' + bcBn(z * 0.3) + '" stroke="' + BC_BEACH.sand + '" stroke-width="' + bcBn(z * 0.12) + '" opacity="0.7" fill="none"/></g>';
+}
+
+// --------------------------------------------------------------------
+// beach_4, the headland end of the same beach. Same sea, same wash, same
+// wrack, and the same rowing boat seen from further along the sand.
+// --------------------------------------------------------------------
+function bcSh4Far() {
+  return bcShCloud(318, 101, 86, 15, 4, 8.3) + bcShCloud(436, 72, 56, 10, -3, 7.3, 1.5) +
+    bcShGull(350, 62, 3.2, 8.5) + bcShGull(374, 75, 2.4, 7.7, 1.1) + bcShGull(306, 46, 2.2, 6.9, 2.3);
+}
+function bcSh4Land() {
+  return '<path d="M378,128 L396,136 L392,150 L370,150 Z" fill="' + BC_BEACH.headland + '" opacity="0.35"/>' +
+    '<path d="M452,110 L470,120 L464,150 L440,150 L444,124 Z" fill="' + BC_BEACH.headland + '" opacity="0.3"/>' +
+    '<path d="M470,120 L488,108 L500,116 L500,123 L486,127 Z" fill="#a6bcc8" opacity="0.35"/>' +
+    '<path d="M350,150 Q430,141 500,143 L500,150 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.5"/>';
+}
+function bcSh4Sea() {
+  var s = '<rect x="156" y="149.4" width="344" height="1.4" fill="' + BC_BEACH.swell + '" opacity="0.5"/>';
+  s += bcShSwell({ seed: 51, x0: 290, x1: 500, y0: 158, y1: 190, rows: 4, slide: 6, dur: 5.5 });
+  s += bcShGlitter({ seed: 7, cx: 414, y0: 153, y1: 190, n: 7, spread: 18, grow: 16 });
+  // a skerry off the point, the swell breaking white round its foot
+  s += '<path d="M328,175 L350,175 L346,178.6 L332,178.6 Z" fill="' + BC_BEACH.seaDeep + '" opacity="0.4"/>' +
+    '<path d="M327,173.8 L330,166 L336,161.6 L343,163 L348,168 L350,173.8 Z" fill="' + BC_BEACH.rock + '"/>' +
+    '<path d="M330,166 L336,161.6 L343,163 L339,166.6 Z" fill="' + BC_BEACH.rockLit + '" opacity="0.85"/>' +
+    '<path d="M339,166.6 L343,163 L348,168 L350,173.8 L341,173.8 Z" fill="' + BC_BEACH.rockShade + '" opacity="0.6"/>' +
+    '<path d="M352,173.8 L354,169.6 L358,170.6 L359.6,173.8 Z" fill="' + BC_BEACH.rock + '"/>' +
+    '<ellipse cx="340" cy="174.2" rx="15" ry="2" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="1.2" opacity="0.55">' + bcShEase('opacity', '0.3;0.85;0.3', 4.9) + bcShEase('rx', '14;18;14', 4.9) + '</ellipse>';
+  // the shallows over the sand bar, and two lines of foam running in
+  s += '<path d="M290,196 L500,196 L500,198 L274,238 Z" fill="' + BC_BEACH.seaShallow + '" opacity="0.4"/>' +
+    '<path d="M294,207 Q400,199 500,196.6" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="1.2" stroke-linecap="round" opacity="0.5">' + bcShEase('opacity', '0.25;0.7;0.25', 5.9, 0.7) + '</path>' +
+    '<path d="M288,220 Q390,206 500,197.4" fill="none" stroke="' + BC_BEACH.foam + '" stroke-width="1.6" stroke-linecap="round" stroke-dasharray="26 9" opacity="0.5">' + bcShEase('opacity', '0.65;0.25;0.65', 6.9) + '</path>';
+  return s;
+}
+// the rock: finer beds between the big ones, chips and lichen, what lives in
+// the tide zone at its foot, and a gull on the top of it
+function bcSh4Cliff() {
+  var s = '';
+  s += '<path d="M-4,70 Q50,58 100,66 Q150,76 196,100 M-4,112 Q54,100 108,110 Q160,122 206,150 M-4,158 Q30,150 62,155 M196,187 Q232,197 272,197 M214,128 Q244,138 277,150" fill="none" stroke="#5c5249" stroke-width="0.9" stroke-linecap="round" opacity="0.38"/>' +
+    '<path d="M-4,71.4 Q50,59.4 100,67.4 Q150,77.4 196,101.4 M-4,113.4 Q54,101.4 108,111.4 Q160,123.4 206,151.4 M214,129.4 Q244,139.4 277,151.4" fill="none" stroke="#b0a290" stroke-width="0.7" stroke-linecap="round" opacity="0.3"/>';
+  // chips where a plane has broken: lit above, dark below
+  [[60, 96, 1.3, 1], [104, 74, 0.8, -1], [22, 104, 1, 1], [148, 84, 0.7, 1], [226, 104, 1.1, -1], [252, 140, 0.8, 1], [190, 138, 1.4, -1], [66, 128, 0.7, -1], [120, 120, 1, 1], [248, 186, 0.9, -1], [270, 176, 0.7, 1], [202, 224, 1.2, 1]].forEach(function (c, i) {
+    s += bcShChip(c[0], c[1], c[2], i % 3 ? BC_BEACH.rockLit : '#9c8f81', '#443b34', 0.32, c[3]);
+  });
+  // lichen, and the stain that runs down from a ledge
+  [[70, 60, 5], [140, 50, 4], [196, 62, 4.4], [230, 97, 3.6], [30, 84, 4.4], [259, 129, 3.4]].forEach(function (l) {
+    s += '<path d="M' + l[0] + ',' + l[1] + ' q' + bcBn(l[2] * 0.6) + ',' + bcBn(-l[2] * 0.7) + ' ' + bcBn(l[2] * 1.4) + ',' + bcBn(-l[2] * 0.2) + ' q' + bcBn(l[2] * 0.7) + ',' + bcBn(l[2] * 0.5) + ' ' + bcBn(-l[2] * 0.2) + ',' + bcBn(l[2] * 0.9) + ' q' + bcBn(-l[2] * 0.9) + ',' + bcBn(l[2] * 0.3) + ' ' + bcBn(-l[2] * 1.2) + ',' + bcBn(-l[2] * 0.7) + ' Z" fill="#8b9160" opacity="0.34"/>';
+  });
+  s += '<path d="M112,58 Q110,72 113,86 M182,70 Q185,84 183,98 M238,90 Q241,106 239,122 M52,60 Q50,74 53,84" fill="none" stroke="#443b34" stroke-width="1.6" stroke-linecap="round" opacity="0.2"/>';
+  // dry grass beside three of the tufts
+  s += '<path d="M30,57 l-3,-7 M32,57 l1,-8 M34,57 l4,-6 M104,45 l-3,-6 M106,45 l1,-7 M108,45 l3,-5 M160,59 l-2,-6 M162,59 l2,-7 M164,59 l4,-5" fill="none" stroke="#6a9a45" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>';
+  // the tide zone: barnacles on the wet rock, weed hanging off it
+  var r = bcShRng(77);
+  [[198, 231], [206, 227], [214, 233], [228, 229], [240, 232], [252, 227], [262, 231], [272, 226], [278, 232], [234, 225], [48, 240], [56, 235], [62, 242], [52, 229], [64, 231]].forEach(function (b) {
+    var rad = bcBn(1.1 + r() * 0.7);
+    s += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + rad + '" fill="' + BC_BEACH.rockLit + '" opacity="0.8"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + bcBn(rad * 0.38) + '" fill="#443b34"/>';
+  });
+  s += '<path d="M204,234 q-1.4,3 0.6,6 M222,233 q1.6,3.4 -0.4,6.4 M246,234 q-1.4,2.6 0.4,5 M268,232 q1.4,3 -0.6,5.4 M58,244 q-1.4,3 0.6,6.4" fill="none" stroke="' + BC_BEACH.foliageDeep + '" stroke-width="1.7" stroke-linecap="round" opacity="0.75"/>';
+  s += bcShGullPerch(205, 44.6, 0.8, false);
+  return s;
+}
+// four more leaves on the vines, the ones the wind off the sea can move
+function bcSh4Leaves() {
+  var s = '';
+  [[83, 232, -1, 4.3, 0], [175, 202, 1, 5.1, 0.7], [84, 197, 1, 5.9, 1.6], [172, 233, -1, 6.7, 2.4]].forEach(function (l) {
+    var x = l[0], y = l[1], a = l[2];
+    s += '<path d="M' + x + ',' + y + ' q' + (a * 8) + ',-3 ' + (a * 10) + ',4 q' + (-a * 7) + ',4 ' + (-a * 10) + ',-4 Z" fill="#3a8a30">' +
+      bcShMove('rotate', '0 ' + x + ' ' + y + ';' + (a * 9) + ' ' + x + ' ' + y + ';0 ' + x + ' ' + y + ';' + (-a * 5) + ' ' + x + ' ' + y + ';0 ' + x + ' ' + y, l[3], l[4]) + '</path>';
+  });
+  return s;
+}
+function bcSh4Sand() {
+  var s = '';
+  s += bcShSurf([[270, 234.6], [320, 226], [380, 215.8], [440, 205.4], [500, 195]], { seed: 19, dx: -1.2, dy: 2.8, back: 4.6, w: 1.6, dur: 6.3, bubbles: 8 });
+  s += bcShGlint(440, 211.6, 3, 4.5, 0.6) + bcShGlint(476, 207.4, 2.6, 5.3, 2) + bcShGlint(282, 241.6, 3, 3.9, 3);
+  s += bcShRipples({ seed: 61, x0: 58, x1: 284, y0: 248, y1: 257, rows: 2, grow: 8, jit: 3, skip: [[140, 238, 194, 260], [228, 250, 252, 260]] });
+  s += bcShRipples({ seed: 67, x0: 404, x1: 500, y0: 232, y1: 256, rows: 4, grow: 9, jit: 4, skip: [[428, 226, 450, 238], [460, 244, 482, 256], [404, 228, 440, 244]] });
+  s += bcShWrack([[212, 252], [300, 242], [390, 234], [446, 229], [500, 224]], { seed: 29, n: 14, skip: [[278, 224, 406, 258], [430, 226, 450, 238]] });
+  s += bcShBoat(495, 225, 0.5, false) + bcShRope(433, 226.6, 0.5);
+  s += bcShKelp(410, 248, 0.6, -5);
+  s += bcShCockle(452, 247, 3, 14, '#f0d0b8') + bcShWhelk(222, 248, 2.8, -12) + bcShMussel(463, 235, 2.4, 18) + bcShStar(488, 246, 4.2, 8);
+  s += bcShPebble(206, 247, 3.2, '#6f6459', '#9c8f81') + bcShPebble(264, 251, 2.4, '#6f6459', '#9c8f81') + bcShPebble(66, 254, 2.8, '#6f6459', '#9c8f81') + bcShPebble(104, 249, 1.8, '#6f6459', '#9c8f81');
+  s += bcShWisp(84, 255, 12, 22, 5.7, 0.9) + bcShWisp(418, 252, 12, 22, 6.5, 3.2);
+  return s;
+}
+// the near plane: a rock with barnacles at the foot of the cliff
+function bcSh4Fore() {
+  return bcShRock(18, 263, 1.1, false, { base: BC_BEACH.rock, lit: BC_BEACH.rockLit, shade: BC_BEACH.rockShade, line: '#443b34', wet: '#5a6a62', barn: BC_BEACH.canvas, dot: BC_BEACH.rockShade, shadow: '#332e27' });
+}
+
+// --------------------------------------------------------------------
+// THE PASSAGE (beach_5 at the door, beach_6 with the door lifted). One
+// room in two beats, so both are dressed by the same four things: daylight
+// or glow that breathes, motes in the air, water dripping, and rock that
+// carries its cracks and chips. Colours are each scene's own.
+// --------------------------------------------------------------------
+// A drop that swells on the rock, falls, and rings the floor where it lands.
+function bcShDrip(x, y0, y1, dur, begin, tone, ringTone) {
+  // One event, three loops on one count: the pair fades in and out together,
+  // the drop falls, the ring opens. Both go home while nothing can be seen.
+  return '<g opacity="0">' + bcShEase('opacity', '0;0.75;0.75;0.5;0', dur, begin, [0, 0.2, 0.72, 0.84, 1]) +
+    '<circle cx="' + x + '" cy="' + y0 + '" r="1.2" fill="' + tone + '">' +
+    bcShMove('translate', '0,0;0,0;0,' + (y1 - y0) + ';0,' + (y1 - y0) + ';0,0', dur, begin, [0, 0.5, 0.72, 0.99, 1], '0.6 0 0.9 0.5') + '</circle>' +
+    '<g transform="translate(' + x + ',' + (y1 + 1) + ')"><ellipse cx="0" cy="0" rx="12" ry="2.8" fill="none" stroke="' + ringTone + '" stroke-width="0.9">' +
+    bcShMove('scale', '0;0;0.66;1;0', dur, begin, [0, 0.72, 0.84, 0.99, 1]) + '</ellipse></g></g>';
+}
+// A mote: a speck that drifts round a small closed path and comes and goes.
+function bcShMote(x, y, r, tone, dur, begin, hi) {
+  return '<g transform="translate(' + x + ',' + y + ')"><circle cx="0" cy="0" r="' + r + '" fill="' + tone + '" opacity="0.06">' +
+    bcShMove('translate', '0,0;3.4,-5;-2,-9.4;-3,-3.6;0,0', dur, begin) + bcShEase('opacity', '0.06;' + hi + ';0.06', bcSh2(dur * 0.61), begin) + '</circle></g>';
+}
+// A broken plane in the rock: a lit chip and the dark under it.
+function bcShChip(x, y, s, lit, dark, op, m) {
+  var w = (m || 1) * s;
+  return '<path d="M' + x + ',' + y + ' l' + bcBn(6 * w) + ',' + bcBn(-3.4 * s) + ' l' + bcBn(5 * w) + ',' + bcBn(2.4 * s) + ' l' + bcBn(-4.4 * w) + ',' + bcBn(2.6 * s) + ' Z" fill="' + lit + '" opacity="' + op + '"/>' +
+    '<path d="M' + x + ',' + y + ' l' + bcBn(6.6 * w) + ',' + bcBn(1.6 * s) + ' l' + bcBn(4.4 * w) + ',' + bcBn(-2.6 * s) + ' l' + bcBn(-2 * w) + ',' + bcBn(5 * s) + ' l' + bcBn(-6 * w) + ',' + bcBn(0.6 * s) + ' Z" fill="' + dark + '" opacity="' + op + '"/>';
+}
+// beach_5, behind the door: the walls, the light from the mouth, the air
+function bcSh5Room() {
+  var s = '';
+  // daylight from the mouth behind, landing on the planes that face it
+  s += '<path d="M0,34 L24,30 L34,40 L22,66 L0,72 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.1">' + bcShEase('opacity', '0.05;0.14;0.05', 6.3) + '</path>' +
+    '<path d="M0,112 L30,108 L38,112 L24,150 L0,154 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.08">' + bcShEase('opacity', '0.04;0.12;0.04', 7.7, 1.1) + '</path>' +
+    '<path d="M40,24 Q150,8 250,11 Q350,8 460,22 Q350,14 250,17 Q150,14 40,24 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.1">' + bcShEase('opacity', '0.06;0.16;0.06', 8.9, 0.4) + '</path>';
+  // cracks, chips and damp: the rock carries its material
+  ['M30,96 l8,10 l-3,12', 'M78,56 l-6,12 l4,10', 'M18,186 l10,8 l-2,12', 'M84,122 l-8,14', 'M66,214 l-8,10'].forEach(function (d) {
+    s += '<path d="' + d + '" fill="none" stroke="#3a342c" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>';
+  });
+  ['M470,92 l-8,12 l4,10', 'M420,52 l6,12 l-3,12', 'M484,182 l-10,10 l3,10', 'M418,120 l8,14', 'M436,212 l8,10'].forEach(function (d) {
+    s += '<path d="' + d + '" fill="none" stroke="#332e27" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>';
+  });
+  [[50, 84, 1.1], [26, 128, 0.9], [70, 172, 1], [38, 222, 1.2], [84, 30, 0.9]].forEach(function (c) { s += bcShChip(c[0], c[1], c[2], '#8f877c', '#453f37', 0.4); });
+  [[456, 84, 1.1], [482, 126, 0.9], [438, 170, 1], [472, 220, 1.2], [418, 36, 0.9]].forEach(function (c) { s += bcShChip(c[0], c[1], c[2], '#7e7568', '#3f3931', 0.34, -1); });
+  [[90, 88, 5], [94, 140, 6], [90, 208, 5], [404, 84, 5], [404, 150, 6], [408, 214, 5]].forEach(function (l) {
+    s += '<path d="M' + l[0] + ',' + l[1] + ' q' + bcBn(l[2] * 0.6) + ',' + bcBn(-l[2] * 0.8) + ' ' + bcBn(l[2] * 1.3) + ',' + bcBn(-l[2] * 0.2) + ' q' + bcBn(l[2] * 0.6) + ',' + bcBn(l[2] * 0.7) + ' ' + bcBn(-l[2] * 0.2) + ',' + bcBn(l[2] * 1.2) + ' q' + bcBn(-l[2] * 0.9) + ',' + bcBn(l[2] * 0.3) + ' ' + bcBn(-l[2] * 1.1) + ',' + bcBn(-l[2]) + ' Z" fill="#2a6a28" opacity="0.24"/>';
+  });
+  s += '<path d="M60,26 Q58,38 61,52 M20,30 Q18,44 21,56 M440,24 Q443,36 441,48" fill="none" stroke="#3f3931" stroke-width="1.8" stroke-linecap="round" opacity="0.35"/>';
+  // a cobweb in the corner where the roof meets the right wall
+  s += '<g opacity="0.3">' + bcShEase('opacity', '0.2;0.36;0.2', 6.9) +
+    '<path d="M432,18 L404,25 M432,18 L409,40 M432,18 L422,50 M432,18 L437,52" fill="none" stroke="#cfcabd" stroke-width="0.5"/>' +
+    '<path d="M418,21.4 Q419,27 421.6,28.8 Q424,33 428,33.4 Q432,35 434,34 M409.6,23.6 Q411,31 415.4,33.6 Q419,40 425.4,41.6 Q431,44 435.6,43" fill="none" stroke="#cfcabd" stroke-width="0.4"/></g>';
+  // motes in the daylight
+  s += bcShMote(40, 62, 0.9, '#f4f2ea', 6.1, 0, 0.5) + bcShMote(80, 104, 0.8, '#f4f2ea', 7.3, 1.2, 0.42) + bcShMote(30, 142, 1, '#f4f2ea', 8.3, 2.4, 0.4) +
+    bcShMote(98, 46, 0.8, '#f4f2ea', 5.5, 0.7, 0.5) + bcShMote(64, 184, 0.9, '#f4f2ea', 6.7, 3.1, 0.36) + bcShMote(416, 78, 0.8, '#f4f2ea', 7.9, 1.8, 0.3) + bcShMote(458, 130, 0.9, '#f4f2ea', 8.7, 0.3, 0.28);
+  // two moths that came in after the light
+  s += '<g transform="translate(60,40)"><g>' + bcShMove('translate', '0,0;6,-4;11,1;5,6;0,0', 3.7) + '<path d="M0,0 l-2.6,-2 l0.4,2.6 Z M0,0 l2.6,-2 l-0.4,2.6 Z" fill="#e8e4d8" opacity="0.75"/></g></g>' +
+    '<g transform="translate(82,58)"><g>' + bcShMove('translate', '0,0;-5,3;-9,-2;-3,-6;0,0', 4.9, 1.3) + '<path d="M0,0 l-2.2,-1.8 l0.4,2.2 Z M0,0 l2.2,-1.8 l-0.4,2.2 Z" fill="#e8e4d8" opacity="0.65"/></g></g>';
+  return s;
+}
+// four more leaves on the hanging vines, turning a little in the draught
+function bcSh5Leaves() {
+  var s = '';
+  [[116, 108, -1, 0.5, 5.3, 0], [381, 116, 1, 0.5, 6.1, 0.8], [131, 110, 1, 0.4, 7.1, 1.7], [367, 118, -1, 0.38, 4.7, 2.5]].forEach(function (l) {
+    var x = l[0], y = l[1], a = l[2];
+    s += '<path d="M' + x + ',' + y + ' q' + (a * 4) + ',3 ' + (a * 8) + ',10 q' + a + ',8 ' + (-a * 5) + ',9 q' + (-a * 6) + ',-3 ' + (-a * 6) + ',-11 q0,-5 ' + (a * 3) + ',-8 Z" fill="#3a8a30" opacity="' + l[3] + '">' +
+      bcShMove('rotate', '0 ' + x + ' ' + y + ';' + (a * 7) + ' ' + x + ' ' + y + ';0 ' + x + ' ' + y + ';' + (-a * 4) + ' ' + x + ' ' + y + ';0 ' + x + ' ' + y, l[4], l[5]) + '</path>';
+  });
+  return s;
+}
+// the floor: the daylight that reaches it, ripples in the blown sand, grit, a drip
+function bcSh5Floor() {
+  var s = '<path d="M120,260 Q250,236 380,260 Z" fill="' + BC_BEACH.skyHorizon + '" opacity="0.07">' + bcShEase('opacity', '0.04;0.11;0.04', 6.3) + '</path>';
+  s += bcShRipples({ seed: 71, x0: 124, x1: 380, y0: 241.6, y1: 247, rows: 2, grow: 6, jit: 2, tone: '#3f3931', lip: BC_BEACH.sand, op: 0.28, skip: [[92, 236, 130, 256], [290, 236, 318, 252]] });
+  [[142, 250, 1.1], [188, 255, 0.9], [214, 243, 0.8], [276, 255, 1], [330, 252, 1.2], [348, 245, 0.8], [70, 252, 1.1], [432, 256, 1], [20, 250, 1.2], [476, 248, 1]].forEach(function (g, i) {
+    s += '<circle cx="' + g[0] + '" cy="' + g[1] + '" r="' + g[2] + '" fill="' + (i % 2 ? '#7e7568' : '#5c554c') + '" opacity="0.6"/>';
+  });
+  s += bcShDrip(458, 21, 243, 5.9, 0, '#cfcabd', '#cfcabd');
+  return s;
+}
+
+// beach_6, the door lifted: the walls and what grows on them
+function bcSh6Walls() {
+  var s = '', r = bcShRng(91), i;
+  [[38, 58, 1.2], [96, 44, 1], [22, 122, 1.1], [86, 180, 1], [44, 204, 1.3], [16, 176, 0.9], [60, 30, 1]].forEach(function (c) { s += bcShChip(c[0], c[1], c[2], '#38424c', '#151b21', 0.5); });
+  [[464, 54, 1.2], [408, 40, 1], [482, 118, 1.1], [420, 178, 1], [460, 204, 1.3], [488, 176, 0.9], [446, 28, 1]].forEach(function (c) { s += bcShChip(c[0], c[1], c[2], '#333c45', '#131920', 0.5, -1); });
+  ['M30,84 l10,12 l-4,14', 'M92,58 l-6,12', 'M20,206 l12,8', 'M100,160 l-6,18 l5,10', 'M470,80 l-10,12 l4,14', 'M408,56 l6,12', 'M482,204 l-12,8', 'M398,158 l6,18 l-5,10'].forEach(function (d) {
+    s += '<path d="' + d + '" fill="none" stroke="#131920" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>';
+  });
+  // where the sea stands at high water: a dark line, and barnacles under it
+  s += '<path d="M0,190 L30,182 L62,190 L122,212" fill="none" stroke="#143241" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.4"/>' +
+    '<path d="M500,186 L472,178 L440,188 L380,208" fill="none" stroke="#143241" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" opacity="0.36"/>';
+  [[12, 204], [22, 198], [34, 208], [48, 202], [62, 212], [76, 206], [92, 214], [30, 216], [106, 210], [488, 200], [478, 194], [466, 204], [452, 198], [438, 208], [424, 202], [408, 212], [470, 212], [394, 208]].forEach(function (b) {
+    var rad = bcBn(1.2 + r() * 0.8);
+    s += '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + rad + '" fill="#38424c" opacity="0.85"/><circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + bcBn(rad * 0.38) + '" fill="#131920"/>';
+  });
+  // wet seams that catch the glow
+  s += '<path d="M116,40 Q112,70 118,100" fill="none" stroke="#4af5e0" stroke-width="1" stroke-linecap="round" opacity="0.08">' + bcShEase('opacity', '0.04;0.13;0.04', 7.1, 0.5) + '</path>' +
+    '<path d="M52,100 q-3,20 2,40" fill="none" stroke="#4af5e0" stroke-width="0.9" stroke-linecap="round" opacity="0.08"/>' +
+    '<path d="M386,36 q4,30 -2,60" fill="none" stroke="#4af5e0" stroke-width="1" stroke-linecap="round" opacity="0.08">' + bcShEase('opacity', '0.04;0.12;0.04', 8.3, 1.9) + '</path>' +
+    '<path d="M448,96 q3,22 -2,42" fill="none" stroke="#7ac5e8" stroke-width="0.9" stroke-linecap="round" opacity="0.08"/>';
+  // the colonies seeding outward: specks along the seams, a few of them alive
+  var cols = ['#4af5e0', '#7af8e8', '#7ac5e8', '#a8ddf4'], homes = [[94, 92, 0], [70, 152, 0], [414, 86, 1], [434, 146, 1]], lit = 0;
+  for (i = 0; i < 44; i++) {
+    var h = homes[i % 4], a = r() * 6.283, d = 12 + r() * 34, x = bcBn(h[0] + Math.cos(a) * d * 0.8), y = bcBn(h[1] + Math.sin(a) * d * 1.25);
+    if (h[2] ? x < 384 : x > 120) continue;
+    if (x < 3 || x > 497 || y < 36 || y > 210) continue;
+    var rad = bcBn(0.5 + r() * 0.7), op = bcSh2(0.16 + r() * 0.3);
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + rad + '" fill="' + cols[i % 4] + '" opacity="' + op + '">' +
+      (i % 5 === 0 && lit < 8 ? bcShEase('opacity', bcSh2(op * 0.4) + ';' + bcSh2(Math.min(0.85, op * 2.2)) + ';' + bcSh2(op * 0.4), bcSh2(3.3 + lit * 0.57), bcSh2(lit++ * 0.6)) : '') + '</circle>';
+  }
+  return s;
+}
+// the roof: where the rock has dripped for long enough to grow, and the two
+// places it still drips from the lifted slab into the standing water
+function bcSh6Roof() {
+  var s = '';
+  [[22, 28, 5, 5], [47, 26, 9, 3], [84, 22, 4, 6], [101, 20, 10, 3.4], [131, 19, 5, 4], [370, 18, 6, 4], [393, 19, 10, 3.2], [431, 21, 4, 6], [452, 23, 8, 3], [480, 27, 5, 5]].forEach(function (n) {
+    s += '<path d="M' + bcBn(n[0] - n[3]) + ',' + (n[1] - 2) + ' L' + bcBn(n[0] + n[3]) + ',' + (n[1] - 2) + ' L' + bcBn(n[0] + 0.6) + ',' + (n[1] + n[2]) + ' Z" fill="#141b22"/>' +
+      '<path d="M' + bcBn(n[0] - n[3]) + ',' + (n[1] - 2) + ' L' + bcBn(n[0] + 0.6) + ',' + (n[1] + n[2]) + '" fill="none" stroke="#2e3740" stroke-width="0.7" stroke-linecap="round" opacity="0.7"/>';
+  });
+  s += '<path d="M20,10 Q60,6 110,10 M392,8 Q440,5 484,11" fill="none" stroke="#0a0f14" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>';
+  s += bcShDrip(214, 30, 241, 4.7, 0.4, '#7ac5e8', '#4af5e0') + bcShDrip(302, 30, 243, 6.1, 2.2, '#7ac5e8', '#4af5e0');
+  return s;
+}
+// the floor: ripples in the carried sand, more of the glow broken on the
+// water, stones, and the specks that hang in the air of the place
+function bcSh6Floor() {
+  var s = '';
+  s += '<path d="M150,227 q8,-1.6 16,0 M196,223.6 q9,-1.8 18,0 M262,224 q9,-1.8 18,0 M318,227.4 q8,-1.6 16,0 M228,229 q7,-1.4 14,0" fill="none" stroke="#e8d5a3" stroke-width="0.9" stroke-linecap="round" opacity="0.12"/>';
+  s += '<path d="M224,251.4 Q244,249.6 264,252 Q244,253.6 224,251.4 Z" fill="#7ac5e8" opacity="0.1"/>' +
+    '<path d="M300,247 Q318,245.4 338,247.6 Q318,249.4 300,247 Z" fill="#4af5e0" opacity="0.09"/>' +
+    '<path d="M168,246 Q182,244.6 198,246.4 Q182,247.8 168,246 Z" fill="#a8ddf4" opacity="0.09"/>';
+  s += bcShGlint(206, 243, 3.4, 5.1, 0.9, '#7af8e8') + bcShGlint(318, 245, 3, 6.5, 2.7, '#7af8e8') + bcShGlint(252, 251, 3.6, 7.7, 4.1, '#a8ddf4');
+  [[62, 240, 3.4], [150, 228, 2.2], [352, 227, 2.4], [440, 238, 3.2], [100, 252, 2.6], [398, 252, 2.8], [222, 258, 2.2], [286, 257, 1.8]].forEach(function (p) {
+    s += bcShPebble(p[0], p[1], p[2], '#131c24', '#333c45', '#050d12');
+  });
+  s += '<path d="M56,252 q5,-3 11,-0.6 q5,2.4 10,-0.4" fill="none" stroke="#143241" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>' +
+    '<path d="M420,250 q5,-2.6 10,-0.4 q4,2 8,0" fill="none" stroke="#143241" stroke-width="1.6" stroke-linecap="round" opacity="0.6"/>';
+  s += bcShMote(172, 150, 0.9, '#7af8e8', 6.3, 0, 0.5) + bcShMote(214, 96, 0.8, '#7af8e8', 7.5, 1.4, 0.42) + bcShMote(250, 182, 0.9, '#a8ddf4', 8.5, 2.6, 0.4) +
+    bcShMote(292, 122, 0.8, '#7af8e8', 5.7, 0.8, 0.46) + bcShMote(332, 162, 0.9, '#a8ddf4', 6.9, 3.4, 0.4) + bcShMote(250, 68, 0.7, '#7af8e8', 8.1, 2, 0.36);
+  return s;
+}
+// the near plane: rock at both bottom corners, in front of the floor
+function bcSh6Fore() {
+  var c = { base: '#0c1218', lit: '#1e2a34', shade: '#080d12', line: '#252d34', wet: '#143241', barn: '#333c45', dot: '#0a0f14', shadow: '#050d12' };
+  return bcShRock(30, 264, 1.3, false, c) + bcShRock(474, 265, 1.15, true, c);
+}
+
 // Scene 0: Sandy beach with scattered shell letters, waves, umbrella
 STORY_SCENES['beach_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -41,6 +732,8 @@ STORY_SCENES['beach_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <!-- Sun: high overhead at midday, mostly above the frame -->
 <circle cx="300" cy="-4" r="56" fill="url(#sunGlow)"/>
 <circle cx="300" cy="-4" r="22" fill="` + BC_BEACH.sun + `" opacity="0.95"/>
+<!-- far plane (levels pass): cloud on the horizon, the far headland, gulls -->
+` + bcSh0Far() + `
 <!-- Ocean -->
 <rect x="0" y="130" width="500" height="50" fill="url(#oceanGrad)" opacity="0.85"/>
 <!-- Waves -->
@@ -51,6 +744,8 @@ STORY_SCENES['beach_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <path d="M0,158 Q40,153 80,158 Q120,163 160,158 Q200,153 240,158 Q280,163 320,158 Q360,153 400,158 Q440,163 500,158 L500,165 L0,165 Z" fill="` + BC_BEACH.foam + `" opacity="0.3">
   <animate attributeName="d" values="M0,158 Q40,153 80,158 Q120,163 160,158 Q200,153 240,158 Q280,163 320,158 Q360,153 400,158 Q440,163 500,158 L500,165 L0,165 Z;M0,162 Q40,157 80,162 Q120,167 160,162 Q200,157 240,162 Q280,167 320,162 Q360,157 400,162 Q440,167 500,162 L500,168 L0,168 Z;M0,158 Q40,153 80,158 Q120,163 160,158 Q200,153 240,158 Q280,163 320,158 Q360,153 400,158 Q440,163 500,158 L500,165 L0,165 Z" dur="3.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </path>
+<!-- the horizon, the sun's road and the swell (levels pass) -->
+` + bcSh0Sea() + `
 <!-- ====================================================================
      THE SAND. It was one flat fill. A beach has a WET STRIP at the waterline
      that is darker and reflective, a drift line of weed and shell where the
@@ -80,6 +775,9 @@ STORY_SCENES['beach_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <circle cx="84" cy="230" r="1"/><circle cx="212" cy="246" r="1.2"/><circle cx="352" cy="234" r="1"/>
   <circle cx="428" cy="252" r="1.1"/><circle cx="152" cy="256" r="1"/><circle cx="298" cy="220" r="0.9"/>
 </g>
+<!-- the wash, wind ripples, the wrack on the drift line, and what people
+     left on the beach: a rowing boat, a bucket and spade (levels pass) -->
+` + bcSh0Sand() + `
 
 <!-- ====================================================================
      THE PALM, THE UMBRELLA AND THE TOWEL.
@@ -182,6 +880,8 @@ STORY_SCENES['beach_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <circle cx="80" cy="235" r="0.8" fill="#c4a870" opacity="0.25"/>
 <!-- Approved cast background appearance; story and clues are unchanged. -->
 ` + bcApprovedPlace('webby','ready',425,217,90,false) + `
+<!-- the near plane: a drift log and a barnacled rock at the frame corners -->
+` + bcSh0Fore() + `
 </svg>`;
 
 // ====================================================================
@@ -295,6 +995,8 @@ function bcBeachCloseup(v) {
   o += '<rect width="500" height="260" fill="url(#bcuSand' + v + ')"/>';
   // the edge of the sea at the top of the frame, and its foam
   o += '<path d="M0,0 L500,0 L500,30 Q440,38 370,32 Q290,26 220,34 Q130,42 60,33 Q30,30 0,34 Z" fill="url(#bcuSea' + v + ')" opacity="0.85"/>';
+  // the swell and the sun's road on that strip of sea (levels pass)
+  o += bcShKneelSea();
   o += '<path d="M0,34 Q30,30 60,33 Q130,42 220,34 Q290,26 370,32 Q440,38 500,30 L500,36 Q440,44 370,38 Q290,32 220,40 Q130,48 60,39 Q30,36 0,40 Z" fill="' + BC_BEACH.foam + '" opacity="0.6">' +
     '<animate attributeName="opacity" values="0.45;0.75;0.45" dur="4.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>';
   // wet sheen and the drift line
@@ -311,6 +1013,9 @@ function bcBeachCloseup(v) {
   // (the pebble sits clear of the player's heels, where it no longer merges with his shadow)
   o += '<path d="M150,236 Q156,226 168,230 Q176,236 168,242 Q156,244 150,236 Z" fill="#a89a8b"/><path d="M154,232 Q160,228 166,231" stroke="#c8bcae" stroke-width="1.4" fill="none" opacity="0.6"/>';
   o += '<path d="M456,184 l8,-6 l6,4 l-4,6 Z" fill="#f0d0b8" opacity="0.8"/>';
+  // the same beach as the wide shot, nearer: the wash, the wrack, wind
+  // ripples, the bucket, and the player's own prints (levels pass)
+  o += bcShKneelSand();
 
   if (v === 1) {
     // THE CLUSTER: arranged on purpose, a loose arc with one at the centre
@@ -376,6 +1081,8 @@ function bcBeachCloseup(v) {
   // cluster is placed so his fingertips land on its nearest shell. Drawn after
   // the shells so the hand closes over it.
   o += '<g transform="rotate(8 78 246)">' + bcApprovedPlace('webby', 'reach', 78, 246, 176, false) + '</g>';
+  // the near plane: the drift log across the bottom right corner
+  o += bcShKneelFore();
   return o + '</svg>';
 }
 
@@ -406,6 +1113,8 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#b4Sky)"/>
+<!-- far plane (levels pass): two flat clouds and the gulls off the point -->
+` + bcSh4Far() + `
 
 <!-- ====================================================================
      THE FAR HEADLAND, across the water. Distance eats contrast before it
@@ -414,6 +1123,7 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
      ==================================================================== -->
 <path d="M360,150 L378,128 L396,136 L414,116 L436,124 L452,110 L470,120 L488,108 L500,116 L500,152 Z" fill="` + BC_BEACH.headland + `" opacity="0.7"/>
 <path d="M414,116 L436,124 L452,110 L462,116 L440,130 L420,124 Z" fill="#a6bcc8" opacity="0.4"/>
+` + bcSh4Land() + `
 
 <!-- the sea, sitting between the two headlands -->
 <path d="M156,150 L500,150 L500,196 L172,196 Z" fill="url(#b4Sea)"/>
@@ -427,6 +1137,8 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 </path>
 <!-- foam where the sea lands on the sand -->
 <path d="M172,194 Q280,199 390,194 Q450,191 500,195 L500,201 Q400,205 280,204 Q210,202 172,199 Z" fill="` + BC_BEACH.foam + `" opacity="0.55"/>
+<!-- the sun's road, the swell, a skerry off the point, the shallows (levels pass) -->
+` + bcSh4Sea() + `
 
 <!-- ====================================================================
      THE HEADLAND. Rock is flat planes meeting at angles, so the mass is
@@ -461,6 +1173,8 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <path d="M214,80 q5,-7 11,-1 q5,-5 9,2 q-10,4 -20,-1 Z"/>
   <path d="M246,116 q5,-6 10,-1 q5,-5 8,2 q-9,4 -18,-1 Z"/>
 </g>
+<!-- finer beds, chips, lichen, the tide zone, a gull on the top (levels pass) -->
+` + bcSh4Cliff() + `
 
 <!-- ====================================================================
      THE PASSAGE. A narrow cut at the foot of the cliff, wide enough for one
@@ -528,6 +1242,7 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <path d="M177,186 q8,-3 10,4 q-7,4 -10,-4 Z"/>
   <path d="M171,216 q-8,-3 -10,4 q7,4 10,-4 Z"/>
 </g>
+` + bcSh4Leaves() + `
 
 <!-- ====================================================================
      THE SAND, running from the foot of the cliff to the near ground.
@@ -552,6 +1267,9 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
      at the foot of a headland actually comes from -->
 <path d="M148,252 L162,242 L182,246 L188,258 L146,260 Z" fill="#6f6459"/>
 <path d="M162,242 L182,246 L184,251 L164,248 Z" fill="#9c8f81" opacity="0.55"/>
+<!-- the wash, the wrack, wind ripples, and the rowing boat from the wide
+     shot, seen from this end of the beach (levels pass) -->
+` + bcSh4Sand() + `
 
 <!-- ====================================================================
      THE BOTTLE. This is what the scene is FOR: its own comment reads
@@ -572,6 +1290,8 @@ STORY_SCENES['beach_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <!-- the glint on the glass, and the shadow it drops in the sand -->
 <path d="M310,232 Q322,229 336,229" fill="none" stroke="#f4fffa" stroke-width="1.5" opacity="0.5" stroke-linecap="round"/>
 <path d="M300,244 Q340,249 392,241 Q344,252 300,248 Z" fill="#ab8f58" opacity="0.4"/>
+<!-- the near plane: a barnacled rock at the foot of the cliff -->
+` + bcSh4Fore() + `
 </svg>`;
 
 // Scene 5: inside the passage
@@ -626,6 +1346,9 @@ STORY_SCENES['beach_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <!-- the passage roof, closing in over the door -->
 <path d="M0,0 L500,0 L500,26 Q380,10 250,14 Q120,10 0,28 Z" fill="#3f3931"/>
 <path d="M0,20 Q120,4 250,8 Q380,4 500,20 Q380,18 250,22 Q120,18 0,32 Z" fill="#524b42" opacity="0.7"/>
+<!-- the room round the door (levels pass): daylight from the mouth, cracks
+     and chips in the rock, a cobweb, motes, two moths. Nothing on the slab. -->
+` + bcSh5Room() + `
 
 <!-- ====================================================================
      THE STONE DOOR. It was a rounded rect with a smaller rounded rect on
@@ -731,6 +1454,7 @@ STORY_SCENES['beach_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <path d="M366,74 q-5,3 -8,10 q-1,7 5,8 q6,-3 6,-11 q0,-4 -3,-7 Z" opacity="0.42"/>
   <path d="M365,154 q4,3 7,9 q1,7 -4,8 q-6,-3 -6,-10 q0,-4 3,-7 Z" opacity="0.38"/>
 </g>
+` + bcSh5Leaves() + `
 
 <!-- ====================================================================
      THE FLOOR. Rubble is flat planes meeting at angles, not ellipses, and
@@ -752,6 +1476,8 @@ STORY_SCENES['beach_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <path d="M234,252 L244,246 L256,249 L244,252 Z" fill="#8f877c" opacity="0.4"/>
 <path d="M296,244 L304,239 L314,242 L315,248 L303,250 L294,247 Z" fill="#5c554c" opacity="0.65"/>
 <path d="M160,254 L169,249 L179,252 L180,258 L168,260 L158,257 Z" fill="#5c554c" opacity="0.6"/>
+<!-- the floor (levels pass): the daylight that reaches it, ripples, grit, a drip -->
+` + bcSh5Floor() + `
 </svg>`;
 
 // Scene 6: Door slides up — dark mysterious passage, faint phosphorescent glow.
@@ -821,6 +1547,9 @@ STORY_SCENES['beach_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <!-- fractures following the fall of the rock -->
 <path d="M62,14 Q52,70 68,126 Q82,184 64,250" fill="none" stroke="#151b21" stroke-width="1.8" opacity="0.5"/>
 <path d="M438,10 Q450,68 432,124 Q418,182 436,252" fill="none" stroke="#131920" stroke-width="1.6" opacity="0.45"/>
+<!-- cracks and chips, the high-water line and its barnacles, wet seams, and
+     the colonies seeding outward (levels pass) -->
+` + bcSh6Walls() + `
 
 <!-- ====================================================================
      THE ROOF, and the SLAB RAISED INTO IT. The slab was a flat rect with
@@ -845,6 +1574,8 @@ STORY_SCENES['beach_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <path d="M144,0 L152,0 L152,58 L144,58 Z" fill="#0d1319" opacity="0.9"/>
 <path d="M348,0 L356,0 L356,58 L348,58 Z" fill="#0d1319" opacity="0.9"/>
 <path d="M150,0 L152,0 L152,58 L150,58 Z" fill="#4a5058" opacity="0.35"/>
+<!-- the roof's drip stone, and two drips off the lifted slab (levels pass) -->
+` + bcSh6Roof() + `
 
 <!-- ====================================================================
      PHOSPHORESCENCE. It was four soft circles on the walls, which read as
@@ -908,6 +1639,9 @@ STORY_SCENES['beach_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <animate attributeName="opacity" values="0.05;0.16;0.05" dur="5.4s" begin="0.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </path>
 <path d="M200,246 Q244,242 288,245 Q244,250 200,246 Z" fill="#7ac5e8" opacity="0.13"/>
+<!-- ripples in the carried sand, more of the glow on the water, stones, and
+     the specks that hang in the air (levels pass) -->
+` + bcSh6Floor() + `
 
 <!-- ====================================================================
      SHAPES DEEPER IN, in silhouette only. Nothing here is legible, and
@@ -933,6 +1667,8 @@ STORY_SCENES['beach_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <!-- and the veil that swallows the far end of it: distance eats contrast, and
      underwater or in the dark the ambient is DARK, so distance means darker -->
 <path d="M150,178 Q250,164 350,178 L360,232 Q250,244 140,232 Z" fill="#050d12" opacity="0.24"/>
+<!-- the near plane: rock at both bottom corners, in front of the floor -->
+` + bcSh6Fore() + `
 </svg>`;
 
 // Steps 6+7 merged into a single complete step (index 6): the dark opening above

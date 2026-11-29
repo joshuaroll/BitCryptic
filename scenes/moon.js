@@ -20,10 +20,27 @@ function moonHabitat(cx, gy, s, o) {
   o = o || {};
   const g = o.glow || [0.14, 0.26], d = o.door || [0.12, 0.22];
   const mid = (a) => ((a[0] + a[1]) / 2).toFixed(2);
+  const dot = (list, r, op, col) => list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col || MOON_FRAME}" opacity="${op}"/>`).join('');
   return `<g transform="translate(${cx},${gy}) scale(${s})">
 <ellipse cx="0" cy="0" rx="30" ry="5" fill="#4e4c46" opacity="0.55"/>
+<ellipse cx="42" cy="0.5" rx="15" ry="1.7" fill="#4e4c46" opacity="0.4"/>
+<path d="M-30,0.6 Q-22,4.4 -11,5 Q-22,6.3 -32,2.4 Z" fill="#8f8d84" opacity="0.32"/>
+<path d="M30,0.6 Q24,4 14,4.8 Q26,6 34,2.2 Z" fill="#8f8d84" opacity="0.26"/>
 <path d="M30,0 L30,-12 Q30,-16 34,-16 L46,-16 Q50,-16 50,-12 L50,0 Z" fill="#3a382f" stroke="${MOON_FRAME}" stroke-width="0.6" opacity="0.85"/>
 <path d="M32,-14 L48,-14 L48,-10 L32,-10 Z" fill="#8a8880" opacity="0.35"/>
+<path d="M48,-15.4 Q49.7,-14.6 50,-12 L50,0 L48,0 Z" fill="${MOON_FRAME}" opacity="0.16"/>
+<path d="M40,-9.6 L40,0" stroke="#1c1b17" stroke-width="0.4" opacity="0.6" fill="none"/>
+<path d="M33,-7.6 L38,-7.6 L38,-3.4 L33,-3.4 Z" fill="#1c1b17" opacity="0.7"/>
+<path d="M33.4,-6.6 L37.6,-6.6 M33.4,-5.5 L37.6,-5.5 M33.4,-4.4 L37.6,-4.4" stroke="#8a8880" stroke-width="0.3" opacity="0.6" fill="none"/>
+<path d="M42,-7.4 L46.4,-7.4 L46.4,-1 L42,-1 Z" fill="none" stroke="#8a8880" stroke-width="0.35" opacity="0.5"/>
+<circle cx="45.4" cy="-4.2" r="0.45" fill="#b0aea4" opacity="0.7"/>
+${dot([[31.4, -8.6], [48.6, -8.6], [31.4, -1.2], [48.6, -1.2]], 0.4, 0.5)}
+<ellipse cx="54.6" cy="0.4" rx="6" ry="1" fill="#33312a" opacity="0.4"/>
+<path d="M51.4,0 L51.4,-8 Q51.4,-10 53.2,-10 Q55,-10 55,-8 L55,0 Z" fill="#8a8880"/>
+<path d="M53.8,-9.8 Q55,-9.6 55,-8 L55,0 L53.8,0 Z" fill="#b0aea4" opacity="0.6"/>
+<path d="M55.4,0 L55.4,-6.6 Q55.4,-8.4 57.1,-8.4 Q58.8,-8.4 58.8,-6.6 L58.8,0 Z" fill="#8a8880"/>
+<path d="M57.7,-8.3 Q58.8,-8 58.8,-6.6 L58.8,0 L57.7,0 Z" fill="#b0aea4" opacity="0.6"/>
+<path d="M51.4,-5 L58.8,-5 M51.4,-2.4 L58.8,-2.4" stroke="#3a382f" stroke-width="0.5" opacity="0.8" fill="none"/>
 <path d="M38,-16 L39,-34" stroke="#9a9890" stroke-width="0.9" opacity="0.6" fill="none"/>
 <path d="M32,-30 A7,7 0 0 1 46,-36 L39,-33 Z" fill="#5a5850" stroke="#9a9890" stroke-width="0.7" opacity="0.75"/>
 <path d="M43,-35 A7,7 0 0 0 33,-31" fill="none" stroke="#b0aea4" stroke-width="0.5" opacity="0.4"/>
@@ -34,12 +51,25 @@ function moonHabitat(cx, gy, s, o) {
 <path d="M0,-29.3 L0,0 M-11.5,-28.5 Q-12.5,-14 -12.7,0 M11.5,-28.5 Q12.5,-14 12.7,0 M-21,-24.8 Q-23.4,-12.7 -23.9,0 M21,-24.8 Q23.4,-12.7 23.9,0" stroke="${MOON_FRAME}" stroke-width="0.6" opacity="0.4" fill="none"/>
 <path d="M-26.2,-16.8 Q0,-19.9 26.2,-16.8" stroke="${MOON_FRAME}" stroke-width="0.5" opacity="0.3" fill="none"/>
 <path d="M-19.5,-22.7 Q0,-25.5 19.5,-22.7" stroke="${MOON_FRAME}" stroke-width="0.4" opacity="0.22" fill="none"/>
+${dot([[0, -29.3], [0, -24.1], [0, -18.35], [-12, -23.6], [12, -23.6], [-12.4, -18], [12.4, -18], [-23, -17.2], [23, -17.2]], 0.55, 0.4)}
 <path d="M17.9,-24 Q28,-16.8 28,0 L21,0 Q21,-11.55 14.65,-17.05 Z" fill="${MOON_FRAME}" opacity="0.16"/>
 <path d="M-6,0 L-6,-10 A6,6 0 0,1 6,-10 L6,0 Z" fill="#2e2a1e" stroke="${MOON_FRAME}" stroke-width="0.7" opacity="0.9"/>
 <path d="M-4.2,0 L-4.2,-9.6 A4.2,4.2 0 0,1 4.2,-9.6 L4.2,0 Z" fill="#ffe880" opacity="${mid(d)}">${moonSpline(`${d[0]};${d[1]};${d[0]}`, o.doorDur || 5.3)}</path>
 <path d="M0,-13.8 L0,0" stroke="${MOON_FRAME}" stroke-width="0.4" opacity="0.35" fill="none"/>
+${dot([[-6, -10], [6, -10], [0, -16]], 0.42, 0.55)}
 <path d="M-30,0 A30,5 0 0,0 30,0" stroke="${MOON_FRAME}" stroke-width="0.7" opacity="0.55" fill="none"/>
+${dot([[28.2, 1.7], [23, 3.2], [15, 4.3], [-15, 4.3], [-23, 3.2], [-28.2, 1.7]], 0.45, 0.5)}
+<path d="M-6.6,0 L6.6,0 L7.6,1.6 L-7.6,1.6 Z" fill="#5a5850" opacity="0.85"/>
+<path d="M-7.6,1.6 L7.6,1.6" stroke="#b0aea4" stroke-width="0.3" opacity="0.5" fill="none"/>
 <path d="M-8,1 Q0,-1 8,1 Q2,8 -8,1 Z" fill="#ffe880" opacity="${(d[1] * 0.75).toFixed(2)}"/>
+<path d="M31,-0.4 Q25,4.8 19,3.4" fill="none" stroke="#33312a" stroke-width="0.5" opacity="0.8"/>
+<ellipse cx="13.6" cy="4.1" rx="5.6" ry="0.9" fill="#33312a" opacity="0.4"/>
+<path d="M12,-1.2 L18,-1.2 L18,4 L12,4 Z" fill="#5a5850"/>
+<path d="M12,-1.2 L13.4,-2.8 L19.4,-2.8 L18,-1.2 Z" fill="#9a9890"/>
+<path d="M18,-1.2 L19.4,-2.8 L19.4,2.5 L18,4 Z" fill="#b0aea4" opacity="0.7"/>
+<path d="M12,1.2 L18,1.2 L19.4,-0.3" fill="none" stroke="#33312a" stroke-width="0.4" opacity="0.7"/>
+<path d="M21.4,2.6 L25.8,2.6 Q26.8,3.4 25.8,4.2 L21.4,4.2 Q20.6,3.4 21.4,2.6 Z" fill="#8a8880"/>
+<path d="M21.4,2.6 L25.8,2.6" stroke="#b0aea4" stroke-width="0.35" opacity="0.7" fill="none"/>
 </g>`;
 }
 // Interior, back half: everything seen through the glass. Dark sky, stars,
@@ -65,9 +95,19 @@ function moonDomeRoom(p, o) {
   <circle cx="180" cy="60" r="0.3"/><circle cx="300" cy="55" r="0.6"/><circle cx="430" cy="75" r="0.4"/>
   <circle cx="40" cy="22" r="0.5"/><circle cx="470" cy="28" r="0.6"/><circle cx="230" cy="12" r="0.5"/>
 </g>
+<!-- four stars that twinkle, each at its own slow tempo -->
+<g fill="#f4f2ee" opacity="${o.stars || 0.4}">
+${moonStar(64, 84, 0.7, 0.3, 5.1, 0.7)}${moonStar(172, 24, 0.8, 0.35, 6.4, 2.1)}${moonStar(296, 76, 0.6, 0.3, 7.9)}${moonStar(456, 96, 0.7, 0.25, 3.7, 1.4)}
+</g>
 <circle cx="${ex}" cy="${ey}" r="${er}" fill="#1a4a6a" opacity="${eo}"/>
 <path d="M${E(-5, -6)} Q${E(-1, -3)} ${E(-4, 2)} Q${E(1, 5)} ${E(5, 0)} Q${E(2, -5)} ${E(-2, -7)}" fill="#2a8a5a" opacity="${(eo * 0.55).toFixed(2)}"/>
+${moonTerminator(ex, ey, er, '#0a0c14', (eo * 0.7).toFixed(2))}
+${moonClouds(ex, ey, er, (eo * 0.5).toFixed(2), 8.3)}
 <circle cx="${ex}" cy="${ey}" r="${er}" fill="none" stroke="#4a9aba" stroke-width="0.3" opacity="0.2"/>
+<!-- far highlands behind the horizon, and the relay light on the nearer one -->
+${moonMassif(14, 131, 80, 12, MOON_DIM_MASSIF)}
+${moonMassif(322, 127, 82, 10, MOON_DIM_MASSIF)}
+${moonBeacon(354.8, 117, 4.9, 0.8)}
 <defs>
   <linearGradient id="${p}Plain" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="#2e2c27"/><stop offset="100%" stop-color="#16150f"/>
@@ -75,6 +115,19 @@ function moonDomeRoom(p, o) {
 </defs>
 <path d="M0,128 Q90,122 180,126 Q280,119 380,125 Q450,121 500,127 L500,260 L0,260 Z" fill="url(#${p}Plain)"/>
 <path d="M0,128 Q90,122 180,126 Q280,119 380,125 Q450,121 500,127" stroke="#8f8d84" stroke-width="0.6" opacity="0.28" fill="none"/>
+<!-- the plain between the craters: low swells, small pits and fallen rock,
+     all as dim as the two craters so the outside stays behind the glass -->
+${moonRipples([[196, 146, 44], [398, 158, 52], [24, 171, 46], [300, 176, 40]], '#8f8d84', '#16150f', 0.16)}
+<g opacity="0.7">
+${moonPit(424, 150, 9, MOON_DIM_PIT)}
+${moonPit(40, 160, 8, MOON_DIM_PIT)}
+${moonPit(470, 172, 11, MOON_DIM_PIT)}
+</g>
+<g opacity="0.5">
+${moonRock(54, 146, 0.7, 0, MOON_DIM_ROCK)}
+${moonRock(472, 139, 0.6, 1, MOON_DIM_ROCK)}
+${moonRock(350, 150, 0.55, 0, MOON_DIM_ROCK)}
+</g>
 <g opacity="0.85">
   <ellipse cx="305" cy="134" rx="30" ry="4.6" fill="#55534c"/>
   <ellipse cx="305" cy="134" rx="26.5" ry="3.4" fill="#1c1b17"/>
@@ -98,7 +151,16 @@ function moonDomeShell(p, o) {
   const T = s === 1 ? '' : ` transform="translate(250,250) scale(${s}) translate(-250,-250)"`;
   const sc = o.sconce === undefined ? 0.22 : o.sconce;
   // a backplate clamped to the rib, a shallow shade, the bulb under it
-  const sconce = (x, dur, begin) => `<path d="M${x - 1.4},134 L${x + 1.4},134 L${x + 1.4},146 L${x - 1.4},146 Z" fill="#3a3324"/>
+  const dot = (list, r, op, col) => list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity="${op}"/>`).join('');
+  const hair = (d, col, w, op) => `<path d="${d}" stroke="${col}" stroke-width="${w}" opacity="${op}" fill="none" stroke-linecap="round"/>`;
+  // a bead of condensation that gathers, runs down the pane and is gone
+  const drip = (x, y0, y1, dur, begin) => `<circle cx="${x + 0.3}" cy="${y0}" r="0.9" fill="#e8eef0" opacity="0">
+  <animate attributeName="cy" values="${y0};${y1}" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/>
+  <animate attributeName="opacity" values="0;0.5;0" dur="${dur}s" begin="${begin}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+</circle>`;
+  const sconce = (x, dur, begin) => `${hair(`M${x},146 Q${x + (x < 250 ? -3.6 : 3.6)},176 ${x + (x < 250 ? -6 : 6)},203`, '#3a3324', 0.7, 0.7)}
+<path d="M${x - 1.4},134 L${x + 1.4},134 L${x + 1.4},146 L${x - 1.4},146 Z" fill="#3a3324"/>
+${dot([[x, 135.2], [x, 145]], 0.45, 0.6, '#8a7a60')}
 <path d="M${x - 6},141 Q${x},134 ${x + 6},141 Q${x},144 ${x - 6},141 Z" fill="#4a4030"/>
 <path d="M${x - 6},141 Q${x},134 ${x + 1},135.6 Q${x - 3},137 ${x - 4},141 Z" fill="#6a5c44" opacity="0.6"/>
 <ellipse cx="${x}" cy="142.4" rx="3" ry="1.4" fill="#ffe880" opacity="${sc}">${moonSpline(`${(sc * 0.7).toFixed(2)};${(sc * 1.25).toFixed(2)};${(sc * 0.7).toFixed(2)}`, dur, begin)}</ellipse>
@@ -116,6 +178,15 @@ function moonDomeShell(p, o) {
 <path d="M50,250 Q50,50 250,40 Q450,50 450,250" fill="none" stroke="${MOON_FRAME}" stroke-width="0.5" opacity="0.15"/>
 <path d="M250,20 L250,250 M160,26 Q152,140 150,250 M340,26 Q348,140 350,250 M85,55 Q66,150 62,250 M415,55 Q434,150 438,250" stroke="${MOON_FRAME}" stroke-width="0.5" opacity="0.13" fill="none"/>
 <path d="M44,118 Q250,94 456,118 M97,72 Q250,50 403,72" stroke="${MOON_FRAME}" stroke-width="0.5" opacity="0.11" fill="none"/>
+<!-- a cast boss wherever a meridian bar meets a ring, and one at the crown -->
+${dot([[250, 20], [250, 61], [250, 106], [157.4, 65], [342.6, 65], [155, 108.6], [345, 108.6], [74.6, 114.7], [425.4, 114.7]], 1.5, 0.2, MOON_FRAME)}
+<!-- the lamp caught in two panes, and the damp the cold glass collects low
+     down by the deck: beads, and one run on each side -->
+<path d="M178,41 Q168,90 166,128 L172,128 Q174,90 186,40 Z" fill="${MOON_FRAME}" opacity="0.035"/>
+<path d="M301,36 Q311,70 314,104 L318.5,104 Q315,70 307,35.5 Z" fill="${MOON_FRAME}" opacity="0.03"/>
+${dot([[56, 192], [444, 190]], 0.9, 0.22, '#e8eef0')}${dot([[52, 203], [448, 201]], 0.8, 0.22, '#e8eef0')}${dot([[61, 183], [439, 181], [66, 199], [434, 197]], 0.65, 0.2, '#e8eef0')}
+${drip(58, 168, 200, 7.3, 0.5)}
+${drip(442, 162, 196, 8.9, 2.4)}
 </g>
 <rect x="0" y="0" width="500" height="260" fill="url(#${p}WarmLight)"/>
 <g${T}>
@@ -123,8 +194,91 @@ function moonDomeShell(p, o) {
 <path d="M36,250 Q42,208 90,203 Q250,192 410,203 Q458,208 464,250 Z" fill="none" stroke="#4a3c26" stroke-width="0.8" opacity="0.5"/>
 <path d="M92,204 Q88,226 82,250 M170,199 Q168,224 164,250 M250,197 L250,250 M330,199 Q332,224 336,250 M408,204 Q412,226 418,250" stroke="#241e14" stroke-width="0.7" opacity="0.55" fill="none"/>
 <path d="M48,224 Q250,212 452,224" stroke="#241e14" stroke-width="0.6" opacity="0.4" fill="none"/>
+<!-- the deck's material: grain running with each plank (dark figure, then
+     the paler streak beside it), butt joints staggered from plank to plank,
+     a nail at each joint, three knots, and the two patches feet have worn.
+     The middle two planks are left clean where the close shots write on
+     them. -->
+${hair('M64,214 Q60,230 56,248 M78,208 Q74,226 70,246', '#241e14', 0.4, 0.4)}${hair('M52,226 Q49,238 47,250 M86,206 Q83,214 80,224', '#4a3c26', 0.5, 0.45)}
+${hair('M112,205 Q109,226 104,249 M138,203 Q136,216 134,230 M152,222 Q150,236 148,249', '#241e14', 0.4, 0.4)}${hair('M124,204 Q122,224 118,248 M160,201 Q159,210 158,220', '#4a3c26', 0.5, 0.45)}
+${hair('M190,237 Q189,243 188,250 M226,236 L225.6,250', '#241e14', 0.4, 0.4)}${hair('M208,238 L207.4,250 M240,240 L239.8,250', '#4a3c26', 0.5, 0.45)}
+${hair('M274,236 L274.4,250 M310,237 Q311,243 312,250', '#241e14', 0.4, 0.4)}${hair('M292,238 L292.6,250 M260,240 L260.2,250', '#4a3c26', 0.5, 0.45)}
+${hair('M388,205 Q391,226 396,249 M362,203 Q364,216 366,230 M348,222 Q350,236 352,249', '#241e14', 0.4, 0.4)}${hair('M376,204 Q378,224 382,248 M340,201 Q341,210 342,220', '#4a3c26', 0.5, 0.45)}
+${hair('M436,214 Q440,230 444,248 M422,208 Q426,226 430,246', '#241e14', 0.4, 0.4)}${hair('M448,226 Q451,238 453,250 M414,206 Q417,214 420,224', '#4a3c26', 0.5, 0.45)}
+${hair('M85.6,237 Q125,234.4 166.6,233.4', '#241e14', 0.6, 0.4)}${hair('M414.4,237 Q375,234.4 333.4,233.4', '#241e14', 0.6, 0.4)}
+${hair('M53,216.5 Q70,213.6 89.6,212.6', '#241e14', 0.6, 0.4)}${hair('M447,216.5 Q430,213.6 410.4,212.6', '#241e14', 0.6, 0.4)}${hair('M165.4,243.8 Q208,242.8 250,242.6', '#241e14', 0.6, 0.4)}
+${dot([[88, 236.2], [163.5, 234.4], [336.5, 234.4], [412, 236.2], [56, 215.4], [87, 213.6], [444, 215.4], [413, 213.6], [168.5, 244.6], [247, 243.6]], 0.7, 0.6, '#181208')}
+<ellipse cx="128" cy="241" rx="2.2" ry="1" fill="#241e14" opacity="0.5"/>${hair('M124.6,241 Q128,238.6 131.4,241 Q128,243.2 124.6,241', '#4a3c26', 0.4, 0.5)}
+<ellipse cx="372" cy="240" rx="2" ry="0.9" fill="#241e14" opacity="0.5"/>${hair('M369,240 Q372,237.8 375,240 Q372,242 369,240', '#4a3c26', 0.4, 0.5)}
+<ellipse cx="300" cy="246" rx="1.8" ry="0.8" fill="#241e14" opacity="0.5"/>${hair('M297.4,246 Q300,244.2 302.6,246', '#4a3c26', 0.4, 0.5)}
+<ellipse cx="150" cy="243" rx="30" ry="2.6" fill="#4a3c26" opacity="0.12"/>
+<ellipse cx="352" cy="244" rx="28" ry="2.4" fill="#4a3c26" opacity="0.11"/>
+<!-- the sill the glass stands in, bolted down round the deck -->
+<path d="M36,248.6 Q42,206.6 90,201.6 Q250,190.6 410,201.6 Q458,206.6 464,248.6" fill="none" stroke="#3a3324" stroke-width="2.2" opacity="0.85"/>
+<path d="M36,247.6 Q42,205.6 90,200.6 Q250,189.6 410,200.6 Q458,205.6 464,247.6" fill="none" stroke="#6a5c44" stroke-width="0.5" opacity="0.5"/>
+${dot([[43.4, 226.7], [58.3, 211.5], [80.8, 203], [138, 198.8], [194, 196.8], [250, 196.1], [306, 196.8], [362, 198.8], [419.2, 203], [441.7, 211.5], [456.6, 226.7]], 0.7, 0.55, '#8a7a60')}
 ${sc ? sconce(71, 5.4) + '\n' + sconce(429, 6.1, 1.4) : ''}
 </g>`;
+}
+// Interior, nearest plane: what stands at the front of the deck, by the
+// airlock we are looking in from, and so crosses the bottom corners of every
+// inside view. Left: the kit crate with Mark's helmet set down on it and his
+// boots beside it, still shedding dust. Right: the air scrubber, its gauge
+// needle breathing and its lamp on, a ribbed hose running off along the deck.
+// Draw it LAST. o.s is the shell's camera (1, or 1.25 in the close shots).
+function moonDomeFore(o) {
+  o = o || {};
+  const s = o.s || 1;
+  const T = s === 1 ? '' : ` transform="translate(250,250) scale(${s}) translate(-250,-250)"`;
+  const dot = (list, r, op, col) => list.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" opacity="${op}"/>`).join('');
+  return `<g${T}>
+<ellipse cx="68" cy="247.8" rx="25" ry="2.8" fill="#181208" opacity="0.45"/>
+<path d="M52,231 L88,231 L88,247.6 L52,247.6 Z" fill="#4a3820"/>
+<path d="M52,231 L57,225 L92,225 L88,231 Z" fill="#6a5330"/>
+<path d="M88,231 L92,225 L92,241.6 L88,247.6 Z" fill="#5a4526"/>
+<path d="M52,236.4 L88,236.4 M52,242 L88,242" stroke="#33260f" stroke-width="0.6" opacity="0.7" fill="none"/>
+<path d="M52,231 L88,231" stroke="#8a6e42" stroke-width="0.6" opacity="0.5" fill="none"/>
+<path d="M52,231 L55,231 L55,234 L52,234 Z M85,231 L88,231 L88,234 L85,234 Z M52,244.6 L55,244.6 L55,247.6 L52,247.6 Z M85,244.6 L88,244.6 L88,247.6 L85,247.6 Z" fill="#8a7a60" opacity="0.55"/>
+<path d="M64,238.4 Q70,242 76,238.4" stroke="#8a7a60" stroke-width="0.9" fill="none" opacity="0.8" stroke-linecap="round"/>
+<ellipse cx="70" cy="228.6" rx="12" ry="1.7" fill="#241a0b" opacity="0.45"/>
+<path d="M60.5,228 Q60,213 71,212.6 Q82,213 81.5,228 Z" fill="#8a8880"/>
+<path d="M60.5,228 Q60,213 71,212.6 Q64.5,216 64,228 Z" fill="#5a5850" opacity="0.6"/>
+<path d="M66,225.4 Q65.6,217.6 73,217.2 Q80,217.6 79.6,225.4 Q73,227 66,225.4 Z" fill="#2e2a1e"/>
+<path d="M74.6,218.6 Q78.2,219.4 78.4,223.6 Q76.6,220.4 74.6,218.6 Z" fill="#ffe880" opacity="0.35"/>
+<path d="M59.6,227 L82.4,227 L82.4,229.6 L59.6,229.6 Z" fill="#5a5850"/>
+<path d="M59.6,227 L82.4,227" stroke="#b0aea4" stroke-width="0.5" opacity="0.6" fill="none"/>
+<path d="M91,248.8 Q104,246.8 117,249 Q104,250 91,248.8 Z" fill="#a39f92" opacity="0.28"/>
+<ellipse cx="103" cy="248.4" rx="10" ry="1.4" fill="#181208" opacity="0.4"/>
+<path d="M95,236.6 L100.4,236.6 L100.6,243 Q105,243.6 105.6,246 L105.6,247.8 L95,247.8 Z" fill="#8a8880"/>
+<path d="M95,246.2 L105.6,246.2 L105.6,247.8 L95,247.8 Z" fill="#33312a"/>
+<path d="M101.6,238.4 L107,238.4 L107.2,244.2 Q111.4,244.8 112,247 L112,248.6 L101.6,248.6 Z" fill="#9a9890"/>
+<path d="M101.6,247 L112,247 L112,248.6 L101.6,248.6 Z" fill="#33312a"/>
+<path d="M95,238.6 L100.4,238.6 M101.6,240.4 L107,240.4" stroke="#5a5850" stroke-width="0.5" opacity="0.7" fill="none"/>
+<ellipse cx="432" cy="247.9" rx="24" ry="2.6" fill="#181208" opacity="0.45"/>
+<path d="M409.6,236.4 Q402,238.4 400.4,245 Q399.6,248.6 396,249.6" stroke="#5a5850" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+<path d="M409.6,236.4 Q402,238.4 400.4,245 Q399.6,248.6 396,249.6" stroke="#1c1b17" stroke-width="2.4" fill="none" stroke-dasharray="0.5 1.6" opacity="0.6"/>
+<path d="M414,227 L448,227 L448,246.6 L414,246.6 Z" fill="#3a382f"/>
+<path d="M414,227 L409.6,222 L443.6,222 L448,227 Z" fill="#8a8880" opacity="0.85"/>
+<path d="M414,227 L409.6,222 L409.6,241 L414,246.6 Z" fill="#5a5850"/>
+<path d="M414,227 L448,227" stroke="#b0aea4" stroke-width="0.5" opacity="0.5" fill="none"/>
+<path d="M417,230.6 L431,230.6 L431,243.4 L417,243.4 Z" fill="#1c1b17"/>
+<path d="M418,233 L430,233 M418,235.6 L430,235.6 M418,238.2 L430,238.2 M418,240.8 L430,240.8" stroke="#5a5850" stroke-width="0.7" fill="none"/>
+<circle cx="439.6" cy="233.6" r="3.4" fill="#2e2a1e" stroke="#9a9890" stroke-width="0.5"/>
+<path d="M437.2,232.2 L437.8,232.7 M439.6,231 L439.6,231.8 M442,232.2 L441.4,232.7" stroke="#b0aea4" stroke-width="0.35" opacity="0.7" fill="none"/>
+<g><animateTransform attributeName="transform" type="rotate" values="-16 439.6 234.2;14 439.6 234.2;-16 439.6 234.2" additive="sum" dur="6.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+<path d="M439.6,234.2 L439.6,231.4" stroke="#ffe880" stroke-width="0.5" stroke-linecap="round" fill="none"/></g>
+<circle cx="436.8" cy="241.6" r="2.4" fill="#ffe880" opacity="0.1"/>
+<circle cx="436.8" cy="241.6" r="1" fill="#ffe880" opacity="0.6">${moonSpline('0.3;0.85;0.3', 3.9, 0.9)}</circle>
+<circle cx="442.6" cy="241.6" r="1" fill="#5a5850"/>
+${dot([[415.4, 228.4], [446.6, 228.4], [415.4, 245.2], [446.6, 245.2]], 0.5, 0.6, '#9a9890')}
+<path d="M415,246.6 L419,246.6 L419,248 L415,248 Z M443,246.6 L447,246.6 L447,248 L443,248 Z" fill="#1c1b17"/>
+</g>`;
+}
+// Dust walked in on Mark's soles and left on the deck: one pale print per
+// [x, y, scale, rotate, opacity]. The opposite of moonPrints: nothing is
+// pressed in here, the dust sits on top of the wood.
+function moonDeckPrints(list) {
+  return list.map(([x, y, s, r, op]) => `<path transform="translate(${x},${y}) rotate(${r}) scale(${s})" d="M-2,-3 q4,-1 5,3 q0,4 -4,4 q-4,0 -4,-3 q0,-3 3,-4 Z M-3,4 q4,-1 5,2 q0,3 -4,3 q-3,0 -3,-2 Z" fill="#a39f92" opacity="${op}"/>`).join('\n');
 }
 
 // Boot prints pressed into the dust: one sole and heel for every trail, one per
@@ -158,6 +312,126 @@ ${arc(er * 1.096, -78, 38, 1.4, '#6abaee', 0.12)}
 ${arc(er * 1.192, -66, 26, 1.1, '#4a9ade', 0.06)}`;
 }
 
+// ============================================================================
+// THE GROUND AND THE SKY, shared by every moon scene (2026-11-17) so the two
+// outside views and the plain seen through the glass are one place. The sun
+// is high to the right in this file: lit faces look right and up, shadows
+// fall to the left. There is no air, so nothing out here drifts or blows;
+// the only motion is light (stars, a lamp, the relay) and the far cloud on
+// the World.
+// ============================================================================
+// An eased three-key loop on any attribute: there, peak, back.
+function moonLoop(attr, v, dur, begin) {
+  return `<animate attributeName="${attr}" values="${v}" dur="${dur}s"${begin ? ` begin="${begin}s"` : ''} repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>`;
+}
+// One star that twinkles between lo and full, slowly.
+function moonStar(x, y, r, lo, dur, begin) {
+  return `<circle cx="${x}" cy="${y}" r="${r}">${moonLoop('opacity', `${lo};1;${lo}`, dur, begin)}</circle>`;
+}
+// The night side of the World: a crescent of shade on the limb away from the sun.
+function moonTerminator(ex, ey, er, col, op) {
+  const k = er / 10, E = (dx, dy) => `${(ex + dx * k).toFixed(1)},${(ey + dy * k).toFixed(1)}`;
+  return `<path d="M${E(5, 8.66)} A${er},${er} 0 0 1 ${E(-8.66, -5)} A${(14 * k).toFixed(1)},${(14 * k).toFixed(1)} 0 0 0 ${E(5, 8.66)} Z" fill="${col}" opacity="${op}"/>`;
+}
+// Three streaks of cloud on the World, drifting a hair east and back. Drawn
+// well inside the disc so the drift never carries them over the limb.
+function moonClouds(ex, ey, er, op, dur) {
+  const k = er / 10, E = (dx, dy) => `${(ex + dx * k).toFixed(1)},${(ey + dy * k).toFixed(1)}`, w = (n) => (n * k).toFixed(2);
+  return `<g opacity="${op}" fill="none" stroke="#f4f2ee" stroke-linecap="round"><g>
+<animateTransform attributeName="transform" type="translate" values="0,0;${w(0.7)},${w(-0.15)};0,0" additive="sum" dur="${dur}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+<path d="M${E(-6, -1.5)} Q${E(-2, -3.6)} ${E(2.6, -2.2)}" stroke-width="${w(0.9)}"/>
+<path d="M${E(-2.5, 4.6)} Q${E(1.5, 3)} ${E(5.6, 4)}" stroke-width="${w(0.8)}"/>
+<path d="M${E(1, -6.6)} Q${E(3.6, -7.2)} ${E(5.2, -5.2)}" stroke-width="${w(0.7)}"/>
+</g></g>`;
+}
+// Far highlands standing behind the horizon. x, y is the left foot (set it
+// below the horizon line so the plain covers the base), w by h the block.
+// pal: [body, shaded face, lit crest, crest opacity].
+const MOON_DIM_MASSIF = ['#2e2c27', '#16150f', '#8f8d84', 0.3];
+function moonMassif(x, y, w, h, pal) {
+  const [body, shade, crest, co] = pal || ['#7a7870', '#56544e', '#a8a69c', 0.6];
+  const P = (fx, fy) => `${(x + w * fx).toFixed(1)},${(y - h * fy).toFixed(1)}`;
+  return `<path d="M${P(0, 0)} L${P(0.12, 0.45)} L${P(0.24, 0.3)} L${P(0.4, 1)} L${P(0.55, 0.5)} L${P(0.68, 0.72)} L${P(0.86, 0.25)} L${P(1, 0)} Z" fill="${body}"/>
+<path d="M${P(0, 0)} L${P(0.12, 0.45)} L${P(0.17, 0)} Z" fill="${shade}" opacity="0.5"/>
+<path d="M${P(0.2, 0)} L${P(0.24, 0.3)} L${P(0.4, 1)} L${P(0.44, 0.4)} L${P(0.4, 0)} Z" fill="${shade}" opacity="0.55"/>
+<path d="M${P(0.52, 0)} L${P(0.55, 0.5)} L${P(0.68, 0.72)} L${P(0.7, 0.3)} L${P(0.66, 0)} Z" fill="${shade}" opacity="0.5"/>
+<path d="M${P(0.4, 1)} L${P(0.55, 0.5)} M${P(0.68, 0.72)} L${P(0.86, 0.25)} L${P(1, 0)}" fill="none" stroke="${crest}" stroke-width="0.6" opacity="${co}" stroke-linejoin="round"/>`;
+}
+// The relay light on a far crest: a stub, the lamp and its halo. Not a mast.
+function moonBeacon(x, y, dur, begin) {
+  return `<path d="M${x},${y} L${x},${y - 1.6}" stroke="#9a9890" stroke-width="0.6" opacity="0.6" fill="none"/>
+<circle cx="${x}" cy="${y - 2.2}" r="2.6" fill="#ffe880" opacity="0.1"/>
+<circle cx="${x}" cy="${y - 2.2}" r="0.9" fill="#ffe880" opacity="0.6">${moonSpline('0.2;0.9;0.2', dur, begin)}</circle>`;
+}
+// A small crater, the construction the big ones use: rim, bowl, the far wall
+// lit, the near wall in shade. pal: [rim, bowl, lit, shade].
+const MOON_DIM_PIT = ['#55534c', '#1c1b17', '#848279', '#16150f'];
+const MOON_FAR_PIT = ['#7f7d75', '#67655e', '#98968e', '#56544e'];
+function moonPit(x, y, rx, pal) {
+  const [rim, bowl, lit, dark] = pal || ['#8f8d84', '#63615a', '#a8a69c', '#4e4c46'];
+  const ry = rx * 0.3, n = (v) => v.toFixed(1);
+  return `<ellipse cx="${x}" cy="${y}" rx="${n(rx + 2.4)}" ry="${n(ry + 1.3)}" fill="${rim}"/><ellipse cx="${x}" cy="${y}" rx="${n(rx)}" ry="${n(ry)}" fill="${bowl}"/>
+<path d="M${n(x - rx)},${y} A${n(rx)},${n(ry)} 0 0 1 ${n(x + rx)},${y} A${n(rx * 0.7)},${n(ry * 0.6)} 0 0 0 ${n(x - rx)},${y} Z" fill="${lit}" opacity="0.7"/>
+<path d="M${n(x - rx)},${y} A${n(rx)},${n(ry)} 0 0 0 ${n(x + rx)},${y} A${n(rx * 0.7)},${n(ry * 0.6)} 0 0 1 ${n(x - rx)},${y} Z" fill="${dark}" opacity="0.55"/>`;
+}
+// A fallen rock, placed by the point it rests on: shadow thrown left, body,
+// sunward face, shaded face. v picks one of two blocks. pal: [body, lit,
+// shade, shadow].
+const MOON_DIM_ROCK = ['#55534c', '#848279', '#1c1b17', '#16150f'];
+function moonRock(x, y, s, v, pal) {
+  const [body, lit, dark, sh] = pal || ['#6f6d65', '#8f8d84', '#46443d', '#4a4840'];
+  const d = v ? ['M-9,0 L-7,-4 L-1,-6.5 L6,-5 L10,0 Z', 'M-1,-6.5 L6,-5 L10,0 L3,-2.4 Z', 'M-9,0 L-7,-4 L-1,-6.5 L3,-2.4 L1,0 Z']
+    : ['M-7,0 L-6,-6 L-0.5,-10 L6,-7 L8,0 Z', 'M-0.5,-10 L6,-7 L8,0 L2.5,-4 Z', 'M-7,0 L-6,-6 L-0.5,-10 L2.5,-4 L1,0 Z'];
+  return `<g transform="translate(${x},${y}) scale(${s})"><ellipse cx="-3.5" cy="0.4" rx="11" ry="2.1" fill="${sh}" opacity="0.4"/><path d="${d[0]}" fill="${body}"/><path d="${d[1]}" fill="${lit}" opacity="0.66"/><path d="${d[2]}" fill="${dark}" opacity="0.5"/></g>`;
+}
+// Low swells in the regolith, one per [x, y, width]: the sunlit crest and the
+// shade lying in the hollow behind it.
+function moonRipples(list, lit, dark, op) {
+  const n = (v) => v.toFixed(1);
+  return list.map(([x, y, w]) => `<path d="M${x},${y} q${n(w * 0.25)},-2.2 ${n(w * 0.5)},-0.6 t${n(w * 0.5)},0.4" fill="none" stroke="${lit}" stroke-width="0.8" opacity="${op}" stroke-linecap="round"/>
+<path d="M${x - 1.5},${y + 1.7} q${n(w * 0.25)},-2 ${n(w * 0.5)},-0.4 t${n(w * 0.5)},0.6" fill="none" stroke="${dark}" stroke-width="1" opacity="${(op * 0.8).toFixed(2)}" stroke-linecap="round"/>`).join('\n');
+}
+// Wheel ruts, one per path: the pressed tread and the lip the sun catches.
+function moonTracks(ruts) {
+  return ruts.map((d) => `<path d="${d}" fill="none" stroke="#4e4c46" stroke-width="1" opacity="0.3" stroke-linecap="round"/>
+<path d="${d}" fill="none" stroke="#b0aea4" stroke-width="0.4" opacity="0.3" transform="translate(0.4,-0.9)"/>`).join('\n');
+}
+// Mark's rover, parked: six-wheeler seen side on, cab, a flat panel on the
+// roof, one lamp left on. Origin is the dust under its middle wheel.
+function moonRover(x, y, s, dur, begin) {
+  return `<g transform="translate(${x},${y}) scale(${s})">
+<ellipse cx="-4" cy="0.4" rx="15" ry="2.2" fill="#4a4840" opacity="0.42"/>
+<path d="M-11,-4.5 L11,-4.5 L12.5,-8 L-10,-8 Z" fill="#5a5850"/>
+<path d="M-11,-4.5 L11,-4.5 L11.4,-5.5 L-10.7,-5.5 Z" fill="#33312a" opacity="0.6"/>
+<circle cx="-8" cy="-2.6" r="2.6" fill="#33312a"/><circle cx="0" cy="-2.6" r="2.6" fill="#33312a"/><circle cx="8" cy="-2.6" r="2.6" fill="#33312a"/>
+<circle cx="-8" cy="-2.6" r="0.9" fill="#8a8880"/><circle cx="0" cy="-2.6" r="0.9" fill="#8a8880"/><circle cx="8" cy="-2.6" r="0.9" fill="#8a8880"/>
+<path d="M-7,-8 L6,-8 L6,-14 L-4,-14 Q-7,-13.6 -7,-11 Z" fill="#8a8880"/>
+<path d="M3.4,-14 L6,-14 L6,-8 L3.4,-8 Z" fill="#b0aea4" opacity="0.6"/>
+<path d="M-5.2,-12.6 L1.6,-12.6 L1.6,-9.8 L-5.2,-9.8 Z" fill="#2e2a1e"/>
+<path d="M-5.2,-12.6 L1.6,-12.6 L-0.4,-11.4 L-5.2,-11.4 Z" fill="#ffe880" opacity="0.14"/>
+<path d="M-9,-14.6 L4,-16.4 L4,-15.4 L-9,-13.6 Z" fill="#3a382f" stroke="#9a9890" stroke-width="0.3"/>
+<path d="M13,-6.6 L27,0.6 L15,0.6 Z" fill="#ffe880" opacity="0.1"/>
+<circle cx="12.6" cy="-6.6" r="1.1" fill="#ffe880" opacity="0.7">${moonSpline('0.45;0.95;0.45', dur, begin)}</circle>
+</g>`;
+}
+// The near outcrop that stands at the frame edge of both outside views, the
+// nearest thing in the shot and so the darkest. Origin is its foot.
+function moonOutcrop(x, y, s) {
+  return `<g transform="translate(${x},${y}) scale(${s})">
+<ellipse cx="34" cy="2" rx="18" ry="2.4" fill="#4a4840" opacity="0.4"/>
+<path d="M-8,2 L-8,-30 L2,-40 L14,-36 L24,-24 L34,-14 L38,2 Z" fill="#5e5c55"/>
+<path d="M2,-40 L14,-36 L24,-24 L16,-20 L8,-28 Z" fill="#8f8d84" opacity="0.7"/>
+<path d="M24,-24 L34,-14 L38,2 L28,2 L20,-10 Z" fill="#a8a69c" opacity="0.45"/>
+<path d="M-8,-30 L2,-40 L8,-28 L4,-12 L-8,-8 Z" fill="#46443d" opacity="0.6"/>
+<path d="M8,-28 L16,-20 L20,-10 L12,2 L4,2 L4,-12 Z" fill="#4e4c46" opacity="0.35"/>
+<path d="M8,-28 L6,-18 L10,-10 M16,-20 L14,-12 L18,-4" stroke="#33312a" stroke-width="0.7" opacity="0.6" fill="none"/>
+<path d="M2,-40 L14,-36 L24,-24 L34,-14" stroke="#b0aea4" stroke-width="0.7" opacity="0.5" fill="none" stroke-linejoin="round"/>
+<path d="M38,2 L41,-4 L48,-3 L50,2 Z" fill="#6f6d65"/>
+<path d="M41,-4 L48,-3 L50,2 L45,-1 Z" fill="#8f8d84" opacity="0.6"/>
+<circle cx="56" cy="1" r="1.1" fill="#5e5c55"/><circle cx="60.5" cy="-0.4" r="0.7" fill="#b2afa4" opacity="0.5"/>
+</g>`;
+}
+
 // Scene 0: Moon surface, silence, craters everywhere, starfield
 STORY_SCENES['moon_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -181,15 +455,24 @@ STORY_SCENES['moon_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <circle cx="460" cy="65" r="0.4"/><circle cx="70" cy="95" r="0.6"/><circle cx="150" cy="100" r="0.5"/>
   <circle cx="220" cy="90" r="0.7"/><circle cx="290" cy="95" r="0.4"/><circle cx="360" cy="88" r="0.6"/>
   <circle cx="430" cy="92" r="0.5"/><circle cx="15" cy="110" r="0.4"/><circle cx="485" cy="105" r="0.6"/>
-  <circle cx="120" cy="35" r="0.4"><animate attributeName="opacity" values="0.4;1;0.4" dur="4s" repeatCount="indefinite"/></circle>
-  <circle cx="300" cy="30" r="0.5"><animate attributeName="opacity" values="0.5;1;0.5" dur="3.5s" repeatCount="indefinite" begin="1s"/></circle>
-  <circle cx="450" cy="70" r="0.3"><animate attributeName="opacity" values="0.3;0.9;0.3" dur="5s" repeatCount="indefinite" begin="2s"/></circle>
+  <circle cx="120" cy="35" r="0.4"><animate attributeName="opacity" values="0.4;1;0.4" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="300" cy="30" r="0.5"><animate attributeName="opacity" values="0.5;1;0.5" dur="3.5s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+  <circle cx="450" cy="70" r="0.3"><animate attributeName="opacity" values="0.3;0.9;0.3" dur="5s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 </g>
 <!-- Earth in distance -->
 <circle cx="80" cy="60" r="14" fill="#1a4a6a"/>
 <path d="M72,54 Q78,58 74,64 Q80,68 86,62 Q82,56 76,52" fill="#2a8a5a" opacity="0.5"/>
 <circle cx="80" cy="60" r="14" fill="none" stroke="#4a9aba" stroke-width="0.5" opacity="0.3"/>
 <circle cx="80" cy="60" r="16" fill="none" stroke="#6abaee" stroke-width="0.3" opacity="0.15"/>
+<!-- its night side and its weather, and three more stars on their own tempos -->
+${moonTerminator(80, 60, 14, '#020408', 0.4)}
+${moonClouds(80, 60, 14, 0.42, 8.6)}
+<g fill="#f4f2ee">${moonStar(385, 58, 0.6, 0.3, 6.3, 1.7)}${moonStar(150, 42, 0.7, 0.35, 7.4, 0.9)}${moonStar(28, 48, 0.5, 0.3, 4.6, 2.6)}</g>
+<!-- far highlands behind the horizon, the relay light on the middle one -->
+${moonMassif(-10, 173, 85, 15)}
+${moonMassif(165, 173, 95, 16)}
+${moonMassif(455, 171, 62, 11)}
+${moonBeacon(203, 157, 4.4, 1.2)}
 <!-- Moon surface -->
 <path d="M0,170 Q50,165 100,168 Q150,160 200,170 Q250,165 300,172 Q350,162 400,168 Q450,170 500,166 L500,260 L0,260 Z" fill="#8a8880"/>
 <path d="M0,172 Q50,167 100,170 Q150,162 200,172 Q250,167 300,174 Q350,164 400,170 Q450,172 500,168 L500,260 L0,260 Z" fill="#7a7870"/>
@@ -222,8 +505,8 @@ STORY_SCENES['moon_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M462,246 L474,240 L479,244 L468,250 Z" fill="#a8a69c" opacity="0.4"/>
 
 <!-- Subtle dust particles -->
-<circle cx="150" cy="175" r="1" fill="#aaa8a0" opacity="0.15"><animate attributeName="opacity" values="0.05;0.2;0.05" dur="6s" repeatCount="indefinite"/></circle>
-<circle cx="320" cy="180" r="0.8" fill="#aaa8a0" opacity="0.1"><animate attributeName="opacity" values="0.05;0.15;0.05" dur="5s" repeatCount="indefinite" begin="2s"/></circle>
+<circle cx="150" cy="175" r="1" fill="#aaa8a0" opacity="0.15"><animate attributeName="opacity" values="0.05;0.2;0.05" dur="6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="320" cy="180" r="0.8" fill="#aaa8a0" opacity="0.1"><animate attributeName="opacity" values="0.05;0.15;0.05" dur="5s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- ====================================================================
      MARK'S DOME, far off on the horizon: the same moonHabitat as moon_7,
      small because it is distant. Habitat first, glow second.
@@ -237,6 +520,33 @@ ${moonPrints([[262, 252, 1, 38, 0.6], [278, 244, 0.95, 50, 0.58], [288, 235, 0.9
 <path d="M98 221L104 215L113 218L115 222L105 224Z M301 238L307 232L316 235L314 240Z M224 189L229 185L237 189Z" fill="#5e5c55"/>
 <path d="M98 221L104 215L108 218L105 221 M301 238L307 232L310 236 M224 189L229 185L232 188" fill="#aaa79c" opacity=".65"/>
 <g fill="#b2afa4" opacity=".35"><circle cx="117" cy="235" r=".8"/><circle cx="123" cy="233" r=".6"/><circle cx="310" cy="247" r=".9"/><circle cx="324" cy="237" r=".6"/><circle cx="232" cy="210" r=".7"/><circle cx="243" cy="213" r=".6"/></g>
+<!-- ====================================================================
+     THE GROUND BETWEEN THE CRATERS, from the shared pieces: low swells,
+     small pits, fallen rock with its shadow thrown left, loose stones.
+     Everything is placed in the gaps, clear of the craters and the trail.
+     ==================================================================== -->
+${moonRipples([[150, 213, 34], [372, 222, 30], [432, 234, 30], [250, 232, 26], [70, 230, 26]], '#b0ada3', '#63615a', 0.34)}
+${moonPit(28, 192, 8)}
+${moonPit(180, 186, 6, MOON_FAR_PIT)}
+${moonPit(478, 203, 6)}
+${moonPit(110, 247, 9)}
+${moonPit(322, 254, 7)}
+${moonPit(240, 253, 6)}
+${moonRock(76, 181, 0.6, 1)}
+${moonRock(296, 190, 0.5, 0)}
+${moonRock(128, 227, 0.8, 0)}
+${moonRock(436, 204, 0.6, 1)}
+${moonRock(352, 227, 0.7, 0)}
+${moonRock(412, 215, 0.5, 1)}
+${moonRock(70, 251, 0.9, 1)}
+<g fill="#5e5c55"><circle cx="138" cy="229" r="0.9"/><circle cx="361" cy="229.6" r="0.8"/><circle cx="84" cy="252.4" r="1"/><circle cx="443" cy="205.4" r="0.7"/></g>
+<g fill="#b2afa4" opacity="0.5"><circle cx="142" cy="230.6" r="0.6"/><circle cx="365" cy="228" r="0.6"/><circle cx="88" cy="250.6" r="0.7"/><circle cx="300" cy="192" r="0.5"/></g>
+<!-- Mark's rover, parked on the sunward side of the service module with a
+     lamp left on, and the ruts it made coming in from the east -->
+${moonTracks(['M449,172.6 Q470,176 500,183', 'M451,173.6 Q472,179.6 500,190'])}
+${moonRover(446, 172, 0.42, 6.7, 0.4)}
+<!-- the near outcrop at the frame edge, the nearest thing in the shot -->
+${moonOutcrop(0, 258, 1.05)}
 </svg>`;
 
 // Scene 1 (Mark at his desk, the dome interior) is defined after the study
@@ -341,6 +651,47 @@ const MOON_SHELVES_CHAIR = `<!-- ===============================================
   <path d="M120,213 L123,213 L124,222 L120,222 Z" fill="#33200f"/>
   <path d="M157,213 L160,213 L159,222 L156,222 Z" fill="#33200f"/>
   <path d="M129,212 L131,212 L131,219 L129,219 Z" fill="#2a1a0c" opacity="0.7"/>
+</g>
+<!-- ====================================================================
+     LIVED IN (2026-11-17). On the left case: two books laid flat and a desk
+     globe of the World on a brass foot. On the right case: a potted plant,
+     two of its leaves stirring in the air the scrubber moves, one stem
+     trailing down the side. On the chair seat: a book left open, face up,
+     with its ribbon. Nothing here is the puzzle.
+     ==================================================================== -->
+<g>
+  <path d="M88,129.4 L99,130.2 L99,132.8 L88,131.8 Z" fill="#5a6a80"/>
+  <path d="M89,126.9 L98,127.6 L98,130.1 L89,129.4 Z" fill="#8a7040"/>
+  <path d="M89,126.9 L98,127.6 L98,128.2 L89,127.5 Z" fill="#e8e0d0" opacity="0.5"/>
+  <path d="M101.2,133 L106.8,133.5 L106,131.6 L102,131.3 Z" fill="#8a7a60"/>
+  <path d="M104,131.4 L104,129.4" stroke="#8a7a60" stroke-width="0.8" fill="none"/>
+  <circle cx="104" cy="125.6" r="4" fill="#1a4a6a"/>
+  <path d="M102,123.2 Q103.6,124.4 102.4,126.4 Q104.4,127.6 106,125.6 Q104.8,123.6 103.2,122.8" fill="#2a8a5a" opacity="0.6"/>
+  <path d="M100.4,122.8 A4.7,4.7 0 0 0 104.8,130.3" fill="none" stroke="#8a7a60" stroke-width="0.5"/>
+  <path d="M105.4,122.6 Q107.2,124 107,126.4" stroke="#4a9aba" stroke-width="0.5" opacity="0.5" fill="none" stroke-linecap="round"/>
+</g>
+<g>
+  <path d="M407,127.4 Q413.4,128.4 414.8,134 Q415.6,139 413.8,143.4" stroke="#4a6a5a" stroke-width="0.7" fill="none" stroke-linecap="round"/>
+  <path d="M414.8,134 Q417.6,134.6 418,137 Q415.6,136.6 414.8,134 Z" fill="#6a8050"/>
+  <path d="M413.8,143.4 Q411.4,144.6 411.6,147 Q414,146 413.8,143.4 Z" fill="#4a6a5a"/>
+  <path d="M403,125.4 Q400,118 395.6,115.4 Q398.6,120.6 402.2,125.4 Z" fill="#4a6a5a"/>
+  <path d="M403,125.4 Q404.6,116 402.6,110.6 Q401,117.6 402.4,125.4 Z" fill="#6a8050"/>
+  <path d="M403.4,125.4 Q408.6,119.6 412.4,118.6 Q409,123 404.2,125.6 Z" fill="#4a6a5a"/>
+  <g><animateTransform attributeName="transform" type="rotate" values="0 403 125.4;5 403 125.4;0 403 125.4" additive="sum" dur="5.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+    <path d="M403,125.4 Q406.6,117 410.6,112.6 Q406.4,118.6 403.8,125.4 Z" fill="#6a8050"/></g>
+  <g><animateTransform attributeName="transform" type="rotate" values="0 403 125.4;-4 403 125.4;0 403 125.4" additive="sum" dur="7.1s" begin="1.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.45;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+    <path d="M402.8,125.4 Q398.6,119 397.4,112.4 Q401.4,118 403.4,125.2 Z" fill="#6a8050" opacity="0.85"/></g>
+  <path d="M398.6,126.4 L407.4,126.4 L406.4,132.9 L399.6,132.9 Z" fill="#8a5040"/>
+  <path d="M398.6,126.4 L401,126.4 L401.4,132.9 L399.6,132.9 Z" fill="#8a6040" opacity="0.8"/>
+  <path d="M405.4,126.4 L407.4,126.4 L406.4,132.9 L405,132.9 Z" fill="#4a2c1c" opacity="0.6"/>
+  <path d="M398,125.2 L408,125.2 L408,126.8 L398,126.8 Z" fill="#8a6040"/>
+</g>
+<g>
+  <path d="M131.4,205.6 L140,204.4 L148.6,205.6 L148.4,204.6 L140,203.4 L131.6,204.6 Z" fill="#3e2418" opacity="0.5"/>
+  <path d="M131,198.6 L139.6,197.6 L140,203.4 L131.6,204.6 Z" fill="#e8e0d0" opacity="0.85"/>
+  <path d="M140.4,197.6 L149,198.6 L148.4,204.6 L140,203.4 Z" fill="#ddd6c2" opacity="0.85"/>
+  <path d="M139.6,197.6 L140.4,197.6 L140,203.4 Z" fill="#7a746a" opacity="0.6"/>
+  <path d="M144,198 L144.5,206.4 L145.3,205.5 L146,206.6 L145.4,198.2 Z" fill="#8a5040"/>
 </g>`;
 const MOON_DESK = `<!-- ====================================================================
      DESK, drawn legs first then the top, so the top overlaps them. It was a
@@ -368,6 +719,32 @@ const MOON_DESK = `<!-- ========================================================
   <path d="M156,180 Q250,176 344,180 L346,184 Q250,180 154,184 Z" fill="#6a5330"/>
   <path d="M154,184 Q250,180 346,184 L346,188 Q250,184 154,188 Z" fill="#4a3820"/>
   <path d="M158,181 Q250,177.5 342,181 Q250,179 158,181 Z" fill="#8a6e42" opacity="0.5"/>
+  <!-- grain along the top and across the apron (2026-11-17) -->
+  <path d="M178,182.2 Q250,178.8 322,182.2" stroke="#4a3820" stroke-width="0.3" opacity="0.5" fill="none"/>
+  <path d="M254,190.6 L312,190.6 M258,195.4 L300,195.4 M192,193.6 L210,193.6" stroke="#33260f" stroke-width="0.3" opacity="0.5" fill="none"/>
+</g>
+<!-- ====================================================================
+     THE WASTE BASKET at the desk's right end, where the clues that did not
+     work go: wicker, tapered, a crumpled sheet showing over the rim and two
+     that missed lying on the deck. It stands with the desk in every shot
+     the desk is in.
+     ==================================================================== -->
+<g>
+  <ellipse cx="359" cy="219.4" rx="11" ry="2" fill="#181208" opacity="0.45"/>
+  <path d="M351,203 L367,203 L365,219 L353,219 Z" fill="#5a4526"/>
+  <path d="M351,203 L353.6,203 L354.8,219 L353,219 Z" fill="#8a6e42" opacity="0.5"/>
+  <path d="M363,203 L367,203 L365,219 L362.4,219 Z" fill="#33260f" opacity="0.6"/>
+  <path d="M351.6,207 L366.4,207 M352.2,211 L365.8,211 M352.8,215 L365.2,215" stroke="#33260f" stroke-width="0.5" opacity="0.6" fill="none"/>
+  <ellipse cx="359" cy="203" rx="8" ry="1.8" fill="#241a0b"/>
+  <path d="M354,203 L356.4,199.6 L359.6,201 L361,198.6 L364,201.4 L363.6,203.6 Q359,205 354,203 Z" fill="#ddd6c2" opacity="0.8"/>
+  <path d="M359.6,201 L361,198.6 L364,201.4 L361.4,202.6 Z" fill="#a8a294" opacity="0.6"/>
+  <path d="M351,203 A8,1.8 0 0 0 367,203" fill="none" stroke="#8a6e42" stroke-width="0.6" opacity="0.7"/>
+  <ellipse cx="375" cy="219" rx="3.8" ry="0.8" fill="#181208" opacity="0.4"/>
+  <path d="M372,216.4 L374,214.2 L376.8,214.8 L378,217 L376,218.8 L373,218.6 Z" fill="#ddd6c2" opacity="0.8"/>
+  <path d="M376.8,214.8 L378,217 L376,218.8 L375.4,216.6 Z" fill="#a8a294" opacity="0.6"/>
+  <ellipse cx="345.6" cy="224.8" rx="3.6" ry="0.8" fill="#181208" opacity="0.4"/>
+  <path d="M343,222.6 L345,220.6 L347.6,221.2 L348.6,223.4 L346.4,224.8 L343.8,224.4 Z" fill="#cfc8b4" opacity="0.8"/>
+  <path d="M347.6,221.2 L348.6,223.4 L346.4,224.8 L346.2,222.8 Z" fill="#a8a294" opacity="0.6"/>
 </g>`;
 const MOON_DESK_GRID = `<!-- ====================================================================
      CROSSWORDS on the desk. They were blank rects standing on edge like a
@@ -453,6 +830,8 @@ ${MOON_DESK_GRID}
   <path d="M154,182.6 Q166,185 180,182 Q166,186 154,184 Z" fill="#8e8878" opacity="0.4"/>
 </g>
 ${MOON_CEILING_LAMP}
+<!-- the front of the deck: kit crate, helmet and boots; the air scrubber -->
+${moonDomeFore()}
 </svg>`;
 
 STORY_SCENES['moon_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
@@ -523,6 +902,8 @@ ${MOON_DESK_GRID}
 </g>
 </g>
 ${MOON_CEILING_LAMP}
+<!-- the front of the deck: kit crate, helmet and boots; the air scrubber -->
+${moonDomeFore()}
 </svg>`;
 
 // Scene 3: Puzzle — "Blemish is also a target (4)" answer MARK — clue scratched in lunar dust
@@ -614,6 +995,9 @@ ${MOON_DESK_GRID}
 <!-- Mark standing on the dust's left rim, the drawing hand still lifted,
      moon_1's height under the 1.25 close camera. At x 166 (was 178) his
      boots stand clear of the clue's left bracket instead of on it. -->
+<!-- the dust he walked in on his soles, from the boots by the airlock to
+     where he stands: pale prints lying on the wood, fainter each step -->
+${moonDeckPrints([[84, 243, 1.1, 82, 0.3], [98, 238, 1.1, 96, 0.27], [112, 241.6, 1.1, 82, 0.24], [126, 236.6, 1.1, 96, 0.2]])}
 ${moonMark('explain', 166, 231, MOON_MARK_H * 1.25, false, 4.7, 0, 5)}
 <!-- regolith still on that fingertip, sifting back down onto the stroke it
      came from; each mote fades out before it restarts, so no seam. Shifted
@@ -642,6 +1026,9 @@ ${moonMark('explain', 166, 231, MOON_MARK_H * 1.25, false, 4.7, 0, 5)}
 ${MOON_LAMP_BODY}
 </g>
 <path d="M246,42 L170,212 Q250,226 330,212 L254,42 Z" fill="#ffe880" opacity="0.035"/>
+<!-- the front of the deck under the close camera: kit crate, helmet and
+     boots at the left corner, the air scrubber at the right -->
+${moonDomeFore({ s: 1.25 })}
 </svg>`;
 
 // Scene 4: Mark's character, warm dome interior
@@ -708,6 +1095,8 @@ ${MOON_DESK}
 </g>
 </g>
 ${MOON_CEILING_LAMP}
+<!-- the front of the deck: kit crate, helmet and boots; the air scrubber -->
+${moonDomeFore()}
 </svg>`;
 
 // Scene 5: Puzzle — "Lunar feature from confused tracer (6)" answer CRATER — clue traced on a fogged pane
@@ -751,6 +1140,20 @@ ${moonDomeShell('m5', { s: 1.25, light: [50, 50, 50, 0.08] })}
 </g>
 <g fill="#e8eef0" opacity="0.36">
   <circle cx="138.4" cy="124.6" r="0.9"/><circle cx="161.2" cy="126.5" r="0.8"/><circle cx="203.6" cy="127.6" r="0.9"/><circle cx="219.3" cy="119.6" r="0.7"/>
+</g>
+<!-- two beads still running: each gathers under the mist, slides down the
+     glass and is gone before the next one forms -->
+<g fill="#e8eef0">
+  <path d="M182,116 L182.2,121" stroke="#e8eef0" stroke-width="0.5" opacity="0.2" fill="none" stroke-linecap="round"/>
+  <circle cx="182.2" cy="121" r="0.9" opacity="0">
+    <animate attributeName="cy" values="121;133" dur="6.2s" begin="0.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/>
+    <animate attributeName="opacity" values="0;0.5;0" dur="6.2s" begin="0.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+  </circle>
+  <path d="M126,108.6 L126.2,113" stroke="#e8eef0" stroke-width="0.5" opacity="0.2" fill="none" stroke-linecap="round"/>
+  <circle cx="126.2" cy="113" r="0.8" opacity="0">
+    <animate attributeName="cy" values="113;124" dur="7.7s" begin="2.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;1" keySplines="0.42 0 1 1"/>
+    <animate attributeName="opacity" values="0;0.46;0" dur="7.7s" begin="2.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
+  </circle>
 </g>
 <!-- the fingertip's wipe under the clue, clear glass where the mist is gone -->
 <path d="M130,110 Q172,114 214,108" stroke="#0e1018" stroke-width="2" opacity="0.35" fill="none" stroke-linecap="round"/>
@@ -819,6 +1222,9 @@ ${moonMark('explain', 240, 230, MOON_MARK_H * 1.25, true, 4.3, 0.8)}
 <g transform="${MOON_CLOSE_CAM}">
 ${MOON_LAMP_BODY}
 </g>
+<!-- the front of the deck under the close camera: kit crate, helmet and
+     boots at the left corner, the air scrubber at the right -->
+${moonDomeFore({ s: 1.25 })}
 </svg>`;
 
 // Scene 6: Mark's final test (the eclipse clue), warm desk scene
@@ -933,6 +1339,8 @@ ${MOON_CEILING_LAMP}
   <animate attributeName="opacity" values="0.38;0.62;0.38" dur="4.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.4;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <path d="M190,178 Q250,166 310,178 Q250,190 190,178 Z" fill="#ffe880" opacity="0.04"/>
+<!-- the front of the deck: kit crate, helmet and boots; the air scrubber -->
+${moonDomeFore()}
 </svg>`;
 
 // Scene 7: Complete — dome glows, farewell, Bit Cryptic World over the horizon
@@ -978,8 +1386,16 @@ STORY_SCENES['moon_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
      ==================================================================== -->
 <circle cx="330" cy="82" r="46.8" fill="url(#m7EarthGlow)"/>
 ${moonWorld(330, 82, 26)}
+<!-- its weather, under the limb shading so the night side takes it too -->
+${moonClouds(330, 82, 26, 0.4, 8.6)}
 <circle cx="330" cy="82" r="26" fill="url(#m7Limb)"/>
 ${moonWorldRim(330, 82, 26)}
+<g fill="#f4f2ee">${moonStar(128, 38, 0.6, 0.3, 5.2, 0.6)}${moonStar(402, 62, 0.5, 0.3, 6.6, 2.2)}${moonStar(252, 28, 0.7, 0.35, 7.7, 1.1)}</g>
+<!-- far highlands behind the horizon, the relay light on the eastern one -->
+${moonMassif(-12, 188, 70, 13)}
+${moonMassif(236, 186, 84, 15)}
+${moonMassif(392, 187, 116, 17)}
+${moonBeacon(438.4, 170, 4.4, 1.2)}
 <!-- ====================================================================
      LUNAR HORIZON, three receding bands so the plain falls away rather than
      sitting as one flat wall of grey.
@@ -1043,4 +1459,30 @@ ${bcMissionPlace('mark', 'work', 92, 194, 18, false, { shadow: false })}
 </g>
 <path d="M88,199 Q108,196 128,199 Q112,216 88,199 Z" fill="#ffe880" opacity="0.08"/>
 <rect x="0" y="0" width="500" height="260" fill="url(#m7DomeGlow)"/>
+<!-- ====================================================================
+     THE GROUND BETWEEN THE CRATERS, from the pieces moon_0 uses: low swells,
+     small pits, fallen rock with its shadow thrown left, loose stones, all
+     placed in the gaps. Then the trail of boot prints from the airlock out
+     toward us, and the rover parked east of the service module with the
+     ruts it made coming in.
+     ==================================================================== -->
+${moonRipples([[140, 208, 26], [400, 250, 36], [290, 255, 30], [10, 196, 30], [196, 224, 24]], '#b0ada3', '#56544e', 0.32)}
+${moonPit(30, 207, 8)}
+${moonPit(170, 232, 8)}
+${moonPit(314, 235, 7)}
+${moonPit(478, 222, 6)}
+${moonPit(288, 194, 6, MOON_FAR_PIT)}
+${moonRock(60, 206, 0.6, 0)}
+${moonRock(228, 214, 0.5, 1)}
+${moonRock(378, 222, 0.6, 0)}
+${moonRock(440, 246, 0.8, 1)}
+${moonRock(98, 251, 0.9, 0)}
+${moonRock(404, 199, 0.45, 1)}
+<g fill="#5e5c55"><circle cx="108" cy="253" r="1"/><circle cx="386" cy="224" r="0.8"/><circle cx="450" cy="248" r="0.9"/><circle cx="236" cy="216" r="0.6"/></g>
+<g fill="#b2afa4" opacity="0.5"><circle cx="112" cy="251.4" r="0.7"/><circle cx="390" cy="222.6" r="0.6"/><circle cx="454" cy="246.6" r="0.6"/><circle cx="66" cy="207.4" r="0.5"/></g>
+${moonPrints([[111, 203, 0.46, 142, 0.34], [119, 206, 0.52, 154, 0.38], [120, 213, 0.6, 142, 0.42], [129, 218, 0.68, 154, 0.46], [130, 227, 0.76, 142, 0.5], [140, 234, 0.84, 154, 0.54], [141, 244, 0.92, 142, 0.58], [152, 252, 1, 154, 0.6]])}
+${moonTracks(['M500,211 Q420,207 372,204.4 Q310,201.4 252,196.4', 'M500,214 Q420,209.4 372,206.2 Q310,202.6 252,197.4'])}
+${moonRover(238, 196, 0.9, 6.7, 0.4)}
+<!-- the near outcrop at the frame edge, the nearest thing in the shot -->
+${moonOutcrop(0, 258, 1.05)}
 </svg>`;

@@ -1,0 +1,7 @@
+{
+  "$description": "Levels every story scene is held to. Read by scripts/scene-levels.cjs. The standard, set by Joshua on 2026-11-17: the look of the workshop, the detail of the house.",
+  "floor": { "shapes": 220, "colours": 24, "planes": 10, "moves": 6, "eased": 0.9, "tempos": 4 },
+  "closeupFloor": { "shapes": 40, "colours": 12, "planes": 3, "moves": 1, "eased": 0.9, "tempos": 1 },
+  "closeups": ["docks_4", "cafe_2", "house_2", "house_3", "forest_1", "town_3", "beach_5", "hidden_end_4", "hidden_end_5", "hidden_end_17"],
+  "held": ["house", "docks", "forest", "workshop", "yacht", "cafe", "town", "adventure", "library", "observatory", "beach", "cove", "pond", "moon", "lair", "airship", "wreck", "wreck_return", "hidden", "hidden_m1", "hidden_m2", "hidden_m3", "hidden_m4", "hidden_m5", "hidden_end"]
+}

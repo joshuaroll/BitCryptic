@@ -24,6 +24,435 @@ function coveSmallChest(o, glow, lit) {
   return bcArt.prop('chest', o).replace(/<\/g>$/, coveGlyphPlate(glow, lit, o.depth) + '</g>');
 }
 
+// ============================================================================
+// THE CAVE AROUND THE CHESTS (levels pass, 2026-11-17). The chests, the pool
+// and the ledges were drawn properly; the rock they sit in was flat fills, so
+// the cove read as a stage set. Everything below is shared dressing:
+//
+//   coveCavern(part)   cove_0, the big cavern: 'far', 'roof', 'ledges',
+//                      'floor', 'front'
+//   coveRoom(part)     the pool room at the back, which is ONE room in six
+//                      beats (cove_2 is cove_1; cove_4 to cove_6 are built
+//                      from cove_3): 'wall', 'roof', 'bank', 'floor', 'front'
+//
+// Both are built from the same small parts (coveStrata, coveCrack, coveTite,
+// coveMite, coveBarnacles, coveShell, coveKelp, coveRope, covePlank, coveOar,
+// coveCrab, coveDrip, coveEdgeRock), so a crack, a shell or a drip is drawn
+// one way in every beat. None of them defines a gradient or a filter, so
+// nothing here has an id and build() can suffix cove_3's ids without touching
+// any of it. Colours are the cove's own: rock greys, pool blues, chest oak
+// and paper tans already in this file. Kelp is the algae green laid thin over
+// dark rock, not a new colour.
+//
+// Kept clear on purpose: every chest and its lock, the glyph rows on the back
+// wall (cove_1 above the chest, cove_6 on the far left), and the right-hand
+// corner where cove_4 to cove_6 stand the outcrop.
+// ============================================================================
+function cvN(v) { return Math.round(v * 100) / 100; }
+function cvRng(seed) {
+  var s = seed >>> 0;
+  return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+// Ease-in-out on every interval. `times` overrides the even keyTimes.
+function cvSpline(n, times) {
+  var t = [], k = [], i;
+  for (i = 0; i < n; i++) t.push(cvN(i / (n - 1)));
+  for (i = 0; i < n - 1; i++) k.push('0.42 0 0.58 1');
+  return ' calcMode="spline" keyTimes="' + (times || t.join(';')) + '" keySplines="' + k.join(';') + '"';
+}
+function cvEase(attr, values, dur, begin, times) {
+  return '<animate attributeName="' + attr + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') +
+    ' repeatCount="indefinite"' + cvSpline(values.split(';').length, times) + '/>';
+}
+function cvMove(type, values, dur, begin, times) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') +
+    ' repeatCount="indefinite" additive="sum"' + cvSpline(values.split(';').length, times) + '/>';
+}
+function cvHit(boxes, x, y, x2, y2) {
+  for (var i = 0; boxes && i < boxes.length; i++) {
+    var b = boxes[i];
+    if (x2 > b[0] && x < b[2] && Math.max(y, y2) > b[1] && Math.min(y, y2) < b[3]) return true;
+  }
+  return false;
+}
+
+// Bedding lines in the rock: short runs that share one dip and break where
+// the face steps. `avoid` boxes [x0,y0,x1,y1] keep them off what a beat is about.
+function coveStrata(o) {
+  var r = cvRng(o.seed), s = '', i, x, y, x2, y2, bow, w, op, col;
+  for (i = 0; i < o.ys.length; i++) {
+    x = o.x0 + r() * 26;
+    while (x < o.x1 - 18) {
+      x2 = Math.min(x + 22 + r() * 44, o.x1);
+      y = o.ys[i] + (x - o.x0) * o.dip + (r() - 0.5) * 6;
+      y2 = y + (x2 - x) * o.dip + (r() - 0.5) * 3;
+      bow = (r() - 0.5) * 5; w = 0.7 + r() * 0.7; op = o.op * (0.6 + r() * 0.5); col = r() < 0.6 ? o.col : o.col2;
+      if (!cvHit(o.avoid, x, y, x2, y2))
+        s += '<path d="M' + cvN(x) + ',' + cvN(y) + ' Q' + cvN((x + x2) / 2) + ',' + cvN((y + y2) / 2 + bow) + ' ' + cvN(x2) + ',' + cvN(y2) +
+          '" fill="none" stroke="' + col + '" stroke-width="' + cvN(w) + '" stroke-linecap="round" opacity="' + cvN(op) + '"/>';
+      x = x2 + 8 + r() * 30;
+    }
+  }
+  return s;
+}
+
+// A crack: a jagged run down the face with one branch. A dark line, and a
+// thin lit lip beside it on the side the light comes from.
+function coveCrack(x, y, len, seed, dark, lit, op) {
+  var r = cvRng(seed), n = 3 + Math.floor(len / 14), px = x, py = y, d = 'M' + cvN(x) + ',' + cvN(y), bx = x, by = y, i;
+  for (i = 0; i < n; i++) {
+    px += (r() - 0.5) * 12; py += len / n * (0.7 + r() * 0.6);
+    d += ' L' + cvN(px) + ',' + cvN(py);
+    if (i === 1) { bx = px; by = py; }
+  }
+  d += ' M' + cvN(bx) + ',' + cvN(by) + ' l' + cvN((4 + r() * 6) * (r() < 0.5 ? -1 : 1)) + ',' + cvN(5 + r() * 6);
+  return '<path d="' + d + '" fill="none" stroke="' + dark + '" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="' + op + '"/>' +
+    '<path d="' + d + '" fill="none" stroke="' + lit + '" stroke-width="0.5" stroke-linejoin="round" opacity="' + cvN(op * 0.45) + '" transform="translate(-1.1 0.3)"/>';
+}
+
+// A stalactite, in the idiom of the ones already on the roof: a swollen
+// shoulder tapering to a needle, hanging from (x, y) down h.
+function coveTite(x, y, w, h, fill, op, lit) {
+  var a = w / 2;
+  return '<path d="M' + cvN(x - a) + ',' + y + ' Q' + x + ',' + cvN(y - 2) + ' ' + cvN(x + a) + ',' + y + ' Q' + cvN(x + a * 0.5) + ',' + cvN(y + h * 0.5) + ' ' + cvN(x + a * 0.1) + ',' + cvN(y + h) +
+    ' Q' + cvN(x - a * 0.4) + ',' + cvN(y + h * 0.5) + ' ' + cvN(x - a) + ',' + y + ' Z" fill="' + fill + '"' + (op < 1 ? ' opacity="' + op + '"' : '') + '/>' +
+    (lit ? '<path d="M' + cvN(x - a * 0.45) + ',' + cvN(y + h * 0.3) + ' Q' + cvN(x - a * 0.3) + ',' + cvN(y + h * 0.6) + ' ' + cvN(x) + ',' + cvN(y + h * 0.9) + '" fill="none" stroke="' + lit + '" stroke-width="0.8" stroke-linecap="round" opacity="0.4"/>' : '');
+}
+
+// A stalagmite standing on (x, y), rising h. With `shadow` it is seated: a
+// contact shadow, a lit side and a shade band. Without, it is a far silhouette.
+function coveMite(x, y, w, h, fill, op, lit, shade, shadow) {
+  var a = w / 2;
+  return (shadow ? '<ellipse cx="' + cvN(x + 1.2) + '" cy="' + cvN(y + 0.6) + '" rx="' + cvN(a * 1.35) + '" ry="' + cvN(Math.max(1.2, a * 0.3)) + '" fill="#061420" opacity="' + shadow + '"/>' : '') +
+    '<path d="M' + cvN(x - a) + ',' + y + ' Q' + cvN(x - a * 0.45) + ',' + cvN(y - h * 0.45) + ' ' + cvN(x - a * 0.1) + ',' + cvN(y - h) + ' Q' + cvN(x + a * 0.5) + ',' + cvN(y - h * 0.5) + ' ' + cvN(x + a) + ',' + y +
+    ' Q' + x + ',' + cvN(y + 1.4) + ' ' + cvN(x - a) + ',' + y + ' Z" fill="' + fill + '"' + (op < 1 ? ' opacity="' + op + '"' : '') + '/>' +
+    (shade ? '<path d="M' + cvN(x - a * 0.1) + ',' + cvN(y - h) + ' Q' + cvN(x + a * 0.5) + ',' + cvN(y - h * 0.5) + ' ' + cvN(x + a) + ',' + y + ' L' + cvN(x + a * 0.3) + ',' + cvN(y + 0.6) + ' Q' + cvN(x + a * 0.2) + ',' + cvN(y - h * 0.5) + ' ' + cvN(x - a * 0.1) + ',' + cvN(y - h) + ' Z" fill="' + shade + '" opacity="0.5"/>' : '') +
+    (lit ? '<path d="M' + cvN(x - a * 0.72) + ',' + cvN(y - 1.5) + ' Q' + cvN(x - a * 0.4) + ',' + cvN(y - h * 0.45) + ' ' + cvN(x - a * 0.14) + ',' + cvN(y - h * 0.86) + '" fill="none" stroke="' + lit + '" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>' : '');
+}
+
+// Barnacles: a crust of small pale knobs where the tide reaches.
+function coveBarnacles(x, y, n, seed, spread) {
+  var r = cvRng(seed), s = '', i;
+  for (i = 0; i < n; i++)
+    s += '<circle cx="' + cvN(x + (r() - 0.5) * spread) + '" cy="' + cvN(y + (r() - 0.5) * spread * 0.4) + '" r="' + cvN(0.55 + r() * 0.6) + '" fill="#8a8e9a" stroke="#22222e" stroke-width="0.3" opacity="' + cvN(0.4 + r() * 0.3) + '"/>';
+  return s;
+}
+
+// Loose stones on the floor: [x, y, size] each, a flat chip with a lit top.
+function covePebbles(list) {
+  var s = '', i, x, y, k;
+  for (i = 0; i < list.length; i++) {
+    x = list[i][0]; y = list[i][1]; k = list[i][2];
+    s += '<path d="M' + cvN(x - 2.6 * k) + ',' + y + ' L' + cvN(x - 1.2 * k) + ',' + cvN(y - 1.9 * k) + ' L' + cvN(x + 1.5 * k) + ',' + cvN(y - 1.7 * k) + ' L' + cvN(x + 2.7 * k) + ',' + y + ' Q' + x + ',' + cvN(y + 1.1 * k) + ' ' + cvN(x - 2.6 * k) + ',' + y + ' Z" fill="' + (i % 2 ? '#3a3a4c' : '#33333f') + '"/>';
+  }
+  return s;
+}
+
+// A shell on the ground with its contact shadow. kind 0 scallop, 1 limpet.
+function coveShell(x, y, k, rot, kind) {
+  var g = '<g transform="translate(' + x + ' ' + y + ')"><ellipse cx="0.6" cy="0.5" rx="' + cvN(3.8 * k) + '" ry="' + cvN(1.1 * k) + '" fill="#061420" opacity="0.4"/><g transform="rotate(' + rot + ') scale(' + k + ')" opacity="0.82">';
+  if (kind === 1) g += '<path d="M-3,0 L0,-3.4 L3,0 Q0,1 -3,0 Z" fill="#cdbd8c"/><path d="M0,-3.4 L3,0 Q1.6,0.6 0.6,0.6 Z" fill="#8a7a4c" opacity="0.6"/><path d="M0,-3.4 L-1.4,0.2 M0,-3.4 L0.2,0.5" fill="none" stroke="#8a7a4c" stroke-width="0.4" opacity="0.7"/>';
+  else g += '<path d="M0,0 L-3.6,-2.2 Q-3.4,-4.6 0,-5 Q3.4,-4.6 3.6,-2.2 Z" fill="#e2d4a6"/><path d="M0,0 L3.6,-2.2 Q3.5,-3.8 2.2,-4.5 Z" fill="#8a7a4c" opacity="0.45"/><path d="M0,-0.4 L-2.4,-3.4 M0,-0.4 L-0.8,-4.6 M0,-0.4 L0.9,-4.6 M0,-0.4 L2.4,-3.5" fill="none" stroke="#8a7a4c" stroke-width="0.4" opacity="0.75"/>';
+  return g + '</g></g>';
+}
+
+// Kelp washed up and left draped over rock: a ragged dark ribbon with the
+// algae green laid thin over it, and a midrib.
+function coveKelp(x, y, k, rot) {
+  var d = 'M0,0 Q4,-3 9,-1.5 Q14,0.5 19,-2 Q23,-3.6 27,-1 Q24,1.6 19.5,1 Q14,3.6 9,1.6 Q4,0.4 0,1.6 Z';
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + rot + ') scale(' + k + ')">' +
+    '<path d="' + d + '" fill="#1a2030"/><path d="' + d + '" fill="#4af5a0" opacity="0.2"/>' +
+    '<path d="M1,0.6 Q5,-1.4 9,0 Q14,2 19,-0.6 Q23,-2 26,-1" fill="none" stroke="#4af5a0" stroke-width="0.45" opacity="0.3"/></g>';
+}
+
+// A coil of old rope, three turns and a tail, sitting in its own shadow.
+function coveRope(x, y, k) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' +
+    '<ellipse cx="0.8" cy="1.2" rx="11" ry="3.2" fill="#061420" opacity="0.4"/>' +
+    '<path d="M7,-0.6 Q12,0.6 13,2 Q13.6,3 15.6,2.8" fill="none" stroke="#8a7a4c" stroke-width="1.7" stroke-linecap="round"/>' +
+    '<ellipse cx="0" cy="0" rx="9" ry="2.8" fill="none" stroke="#5e4614" stroke-width="2.4"/>' +
+    '<ellipse cx="0" cy="-1.6" rx="8" ry="2.5" fill="none" stroke="#8a7a4c" stroke-width="2.2"/>' +
+    '<ellipse cx="0" cy="-3.1" rx="7" ry="2.2" fill="none" stroke="#9a8a58" stroke-width="2"/>' +
+    '<ellipse cx="0" cy="-3.1" rx="7" ry="2.2" fill="none" stroke="#5e4614" stroke-width="1.6" stroke-dasharray="0.6 2.6" opacity="0.5"/>' +
+    '<ellipse cx="0" cy="-3.1" rx="5" ry="1.3" fill="#1c1c26" opacity="0.85"/>' +
+    '<path d="M-6,-3.9 Q0,-5.6 6,-3.9" fill="none" stroke="#c9b886" stroke-width="0.6" stroke-linecap="round" opacity="0.6"/></g>';
+}
+
+// A beached plank: weathered face, lit top edge, grain, and the iron band
+// that once held it to a hull. (x, y) is its middle on the ground.
+function covePlank(x, y, rot, len) {
+  var h = len / 2, b = cvN(h * 0.42);
+  return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cx="1" cy="3" rx="' + cvN(h * 0.98) + '" ry="2.2" fill="#061420" opacity="0.42"/><g transform="rotate(' + rot + ')">' +
+    '<path d="M' + (-h) + ',-3 L' + (h - 2) + ',-3.4 L' + h + ',-1 L' + (h - 1) + ',2.6 L' + (-h + 1) + ',3 L' + (-h - 1) + ',0.5 Z" fill="#8a7a4c"/>' +
+    '<path d="M' + (-h) + ',-3 L' + (h - 2) + ',-3.4 L' + (h - 1.2) + ',-2.2 L' + (-h + 0.4) + ',-1.8 Z" fill="#c9b886" opacity="0.5"/>' +
+    '<path d="M' + (-h + 1) + ',3 L' + (h - 1) + ',2.6 L' + (h - 0.6) + ',1.3 L' + (-h + 0.3) + ',1.7 Z" fill="#5e4614" opacity="0.6"/>' +
+    '<path d="M' + (-h + 3) + ',-0.6 Q' + cvN(-h / 2) + ',-1.4 0,-0.5 T' + (h - 4) + ',-0.8 M' + (-h + 5) + ',0.9 Q0,0.1 ' + (h - 6) + ',0.7" fill="none" stroke="#5e4614" stroke-width="0.45" opacity="0.7"/>' +
+    '<path d="M' + (-h - 1) + ',0.5 L' + (-h + 5) + ',-0.3" fill="none" stroke="#3a2c0c" stroke-width="0.6" opacity="0.7"/>' +
+    '<path d="M' + cvN(b - 1.7) + ',-3.5 L' + cvN(b + 1.7) + ',-3.5 L' + cvN(b + 1.7) + ',2.8 L' + cvN(b - 1.7) + ',2.8 Z" fill="#5a4e3a"/>' +
+    '<path d="M' + cvN(b - 1.1) + ',-3.2 L' + cvN(b - 1.1) + ',2.6" fill="none" stroke="#a89870" stroke-width="0.5" opacity="0.7"/>' +
+    '<circle cx="' + b + '" cy="-1.6" r="0.5" fill="#b8a878"/><circle cx="' + b + '" cy="1.2" r="0.5" fill="#b8a878"/></g></g>';
+}
+
+// An old oar LYING on the ground (never stood up: no poles at a frame edge).
+// (x, y) is the blade tip; `rot` near 90 lays the loom away to the right.
+function coveOar(x, y, rot, k) {
+  return '<g transform="translate(' + x + ' ' + y + ')"><g transform="rotate(' + rot + ') scale(' + k + ')" opacity="0.82">' +
+    '<path d="M3.2,-2 L3.4,-62 L5.2,-62 L5.6,-2 Z" fill="#061420" opacity="0.35"/>' +
+    '<path d="M-1,-16 L1,-16 L0.8,-62 L-0.8,-62 Z" fill="#8a6a20"/>' +
+    '<path d="M-0.5,-17 L-0.4,-61" fill="none" stroke="#c09a3c" stroke-width="0.5" opacity="0.55"/>' +
+    '<path d="M-3.4,0 Q-4,-9 -1.6,-17 L1.6,-17 Q4,-9 3.4,0 Q0,1.2 -3.4,0 Z" fill="#9a7526"/>' +
+    '<path d="M0.4,-17 L1.6,-17 Q4,-9 3.4,0 Q2,0.6 0.6,0.7 Z" fill="#5e4614" opacity="0.6"/>' +
+    '<path d="M0,-16 L0,-1" fill="none" stroke="#5e4614" stroke-width="0.5" opacity="0.6"/>' +
+    '<path d="M-1.3,-40 L1.3,-40 L1.3,-37.4 L-1.3,-37.4 Z" fill="#5a4e3a"/>' +
+    '<path d="M-1.3,-62 L1.3,-62 L1.3,-66 L-1.3,-66 Z" fill="#5e4614"/></g></g>';
+}
+
+// The one living thing in the cove: a small crab that sidles along its rock,
+// waits, and sidles back. (x, y) is where its feet touch; dx is how far it goes.
+function coveCrab(x, y, k, dx, dur, begin) {
+  return '<g transform="translate(' + x + ' ' + y + ')"><g>' + cvMove('translate', '0,0;0,0;' + dx + ',0;' + dx + ',0;0,0', dur, begin, '0;0.2;0.44;0.74;1') +
+    '<g transform="scale(' + k + ')">' +
+    '<ellipse cx="0" cy="0.4" rx="6.6" ry="1.3" fill="#061420" opacity="0.42"/>' +
+    '<path d="M-3.4,-2.2 L-6.4,-3.2 L-7.6,-0.2 M-3.8,-1.6 L-6.8,-1.7 L-7.4,0 M-3.4,-1 L-5.6,-0.5 L-6,0.2" fill="none" stroke="#a03a2a" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M3.4,-2.2 L6.4,-3.2 L7.6,-0.2 M3.8,-1.6 L6.8,-1.7 L7.4,0 M3.4,-1 L5.6,-0.5 L6,0.2" fill="none" stroke="#a03a2a" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<path d="M4,-3 L6.4,-5 Q8,-6.4 6.8,-7.8 Q5.4,-7.6 5.6,-6.2 Q4.6,-6.6 4.4,-5.4 Z" fill="#a03a2a"/>' +
+    '<g>' + cvMove('rotate', '0 -4 -3;-16 -4 -3;0 -4 -3;0 -4 -3', cvN(dur * 0.41), begin, '0;0.25;0.5;1') +
+    '<path d="M-4,-3 L-6.4,-5 Q-8,-6.4 -6.8,-7.8 Q-5.4,-7.6 -5.6,-6.2 Q-4.6,-6.6 -4.4,-5.4 Z" fill="#a03a2a"/></g>' +
+    '<path d="M-4.4,-2.4 Q-4,-5 0,-5.2 Q4,-5 4.4,-2.4 Q3.4,-0.6 0,-0.5 Q-3.4,-0.6 -4.4,-2.4 Z" fill="#a03a2a"/>' +
+    '<path d="M-4.4,-2.4 Q-3.4,-0.6 0,-0.5 Q3.4,-0.6 4.4,-2.4 Q2.6,-1.5 0,-1.5 Q-2.6,-1.5 -4.4,-2.4 Z" fill="#3a2c0c" opacity="0.45"/>' +
+    '<path d="M-2.6,-4.2 Q0,-4.8 2,-4.3" fill="none" stroke="#e2d098" stroke-width="0.5" stroke-linecap="round" opacity="0.55"/>' +
+    '<path d="M-1.4,-5 L-1.5,-6.3 M1.4,-5 L1.5,-6.3" fill="none" stroke="#a03a2a" stroke-width="0.5"/>' +
+    '<circle cx="-1.5" cy="-6.5" r="0.55" fill="#f4efe0"/><circle cx="1.5" cy="-6.5" r="0.55" fill="#f4efe0"/>' +
+    '</g></g></g>';
+}
+
+// A drip: it swells on the tip, lets go, falls faster as it goes, and where it
+// lands in water a ring spreads. The ring waits one fall before its first show,
+// so it never opens without a drop.
+function coveDrip(x, y0, y1, dur, begin) {
+  var b = begin || 0;
+  return '<circle cx="' + x + '" cy="' + y0 + '" r="1" fill="#9fd8ef" opacity="0">' +
+    '<animate attributeName="cy" values="' + y0 + ';' + y0 + ';' + y1 + '" dur="' + dur + 's"' + (b ? ' begin="' + b + 's"' : '') + ' repeatCount="indefinite" calcMode="spline" keyTimes="0;0.62;1" keySplines="0.42 0 0.58 1;0.6 0 1 0.55"/>' +
+    cvEase('opacity', '0;0.75;0.75;0', dur, b, '0;0.45;0.97;1') + '</circle>' +
+    '<g transform="translate(' + x + ' ' + y1 + ')"><ellipse cx="0" cy="0" rx="9" ry="2.2" fill="none" stroke="#9fd8ef" stroke-width="0.7" opacity="0">' +
+    cvMove('scale', '0.12;1;0.12', dur, cvN(b + dur), '0;0.42;1') + cvEase('opacity', '0.6;0;0', dur, cvN(b + dur), '0;0.42;1') + '</ellipse></g>';
+}
+
+// Light thrown up off moving water onto rock: one pale ribbon that comes and goes.
+function coveCaustic(d, dur, begin, hi) {
+  return '<path d="' + d + '" fill="none" stroke="#7ac5e8" stroke-width="1.2" stroke-linecap="round" opacity="0.08">' + cvEase('opacity', '0.03;' + (hi || 0.18) + ';0.03', dur, begin) + '</path>';
+}
+
+// The near rock: a boulder standing at a frame edge IN FRONT of the floor, the
+// one thing in each wide shot that is closer than the action. It stands on the
+// cave floor (base at y) and carries the tide's marks: barnacles, a wet line,
+// a strand of kelp. side 1 = left edge, -1 = right edge. Light is upper left
+// either way: only the geometry mirrors, so the shaded flank swaps sides.
+function coveEdgeRock(side, y, seed) {
+  var x = side > 0 ? 0 : 500, f = side > 0 ? '' : ' scale(-1 1)', lit = side > 0;
+  return '<g transform="translate(' + x + ' ' + y + ')' + f + '">' +
+    '<ellipse cx="34" cy="0.5" rx="16" ry="2.4" fill="#061420" opacity="0.45"/>' +
+    '<path d="M-2,2 L-2,-64 L10,-70 L22,-62 L29,-44 L37,-20 L42,2 Z" fill="#3a3a4c"/>' +
+    '<path d="M-2,-64 L10,-70 L22,-62 L16,-55 L4,-58 L-2,-53 Z" fill="#5c5c72" opacity="0.5"/>' +
+    '<path d="M22,-62 L29,-44 L37,-20 L42,2 L27,2 L24,-22 L16,-55 Z" fill="' + (lit ? '#2a2a3a' : '#4a4a5c') + '" opacity="' + (lit ? '0.8' : '0.35') + '"/>' +
+    (lit ? '' : '<path d="M-2,-53 L4,-58 L8,-34 L5,2 L-2,2 Z" fill="#2a2a3a" opacity="0.7"/>') +
+    '<path d="M4,-58 L8,-34 L5,-10 M16,-55 L24,-22 L27,2" fill="none" stroke="#2a2a3a" stroke-width="1.2" stroke-linejoin="round" opacity="0.6"/>' +
+    '<path d="M12,-50 L15,-38 L11,-27 L14,-14 M15,-38 L19,-32" fill="none" stroke="#1f1f2a" stroke-width="0.9" stroke-linejoin="round" opacity="0.7"/>' +
+    '<path d="M-2,-64 L10,-70 L22,-62 L29,-44 L37,-20 L42,2" fill="none" stroke="#1f1f2a" stroke-width="1" stroke-linejoin="round"/>' +
+    '<path d="M0,-9 Q14,-12 26,-8 Q34,-6 40,-7" fill="none" stroke="#1f1f2a" stroke-width="2.2" stroke-linecap="round" opacity="0.4"/>' +
+    '<path d="M2,-6.4 Q16,-9 30,-5.4" fill="none" stroke="#7ac5e8" stroke-width="0.6" stroke-linecap="round" opacity="0.2"/>' +
+    coveBarnacles(12, -4, 5, seed, 18) + coveBarnacles(31, -3.5, 4, seed + 7, 10) +
+    coveKelp(6, -19, 0.62, 24) +
+    '</g>';
+}
+
+// A storm lantern somebody carried in and set down: iron frame, brass cap,
+// one small flame. The warm light in the big cavern. Its glow is the scene's
+// own gradient (`glow`, an id the scene defines), so the lantern has no ids.
+function coveLantern(x, y, k, glow) {
+  return '<g transform="translate(' + x + ' ' + y + ')">' +
+    '<circle cx="0" cy="' + cvN(-8 * k) + '" r="' + cvN(30 * k) + '" fill="url(#' + glow + ')" opacity="0.55">' + cvEase('opacity', '0.42;0.62;0.46;0.6;0.42', 3.1) + '</circle>' +
+    '<ellipse cx="0.6" cy="0.6" rx="' + cvN(6.4 * k) + '" ry="' + cvN(1.5 * k) + '" fill="#061420" opacity="0.45"/>' +
+    '<g transform="scale(' + k + ')">' +
+    '<path d="M-5,0 L5,0 L4.4,-2.6 L-4.4,-2.6 Z" fill="#5a4e3a"/>' +
+    '<path d="M-3.6,-2.6 L3.6,-2.6 L3,-13 L-3,-13 Z" fill="#c09a3c" opacity="0.35"/>' +
+    '<path d="M0,-4 Q-1.9,-6.6 0,-11 Q1.9,-6.6 0,-4 Z" fill="#ffd700"><animate attributeName="opacity" values="0.8;1;0.85;1;0.8" dur="3.1s" repeatCount="indefinite"' + cvSpline(5) + '/></path>' +
+    '<path d="M0,-4.6 Q-0.9,-6.4 0,-8.8 Q0.9,-6.4 0,-4.6 Z" fill="#fff0a0" opacity="0.9"/>' +
+    '<path d="M-3.8,-2.6 L-3.2,-13 M3.8,-2.6 L3.2,-13" fill="none" stroke="#4e4434" stroke-width="0.9"/>' +
+    '<path d="M-3.4,-7.6 L3.4,-7.6" fill="none" stroke="#4e4434" stroke-width="0.6" opacity="0.8"/>' +
+    '<path d="M-4.6,-13 L4.6,-13 L2.6,-16.4 L-2.6,-16.4 Z" fill="#5a4e3a"/>' +
+    '<path d="M-4.6,-13 L-2.6,-16.4 L-1.4,-16.4 L-3,-13 Z" fill="#a89870" opacity="0.7"/>' +
+    '<path d="M-2.4,-16.6 Q0,-22.4 2.4,-16.6" fill="none" stroke="#4e4434" stroke-width="0.9" stroke-linecap="round"/>' +
+    '</g></g>';
+}
+
+// ---------------------------------------------------------------------------
+// cove_0, the big cavern. Parts go in back to front: 'far' behind the roof,
+// 'roof' among the stalactites, 'ledges' on the two wall shelves, 'floor'
+// over the cave floor, 'front' last.
+// ---------------------------------------------------------------------------
+function coveCavern(part) {
+  var s = '';
+  if (part === 'far') {
+    // the cavern goes on: a far wall with a darker passage in it, a far floor
+    // with stalagmites standing on it, and a thread of water light
+    s += '<path d="M124,222 L146,166 L174,136 L210,118 L252,112 L294,118 L328,134 L354,160 L374,194 L388,222 Z" fill="#122839" opacity="0.32"/>' +
+      '<path d="M222,222 L228,178 L244,158 L262,153 L282,159 L296,180 L302,222 Z" fill="#0e1e30" opacity="0.5"/>' +
+      '<path d="M146,166 L174,136 L210,118 L252,112 L294,118" fill="none" stroke="#506073" stroke-width="1" stroke-linejoin="round" opacity="0.16"/>' +
+      coveTite(204, 58, 6, 40, '#122839', 0.5) + coveTite(264, 62, 5, 30, '#122839', 0.45) + coveTite(338, 56, 6, 36, '#122839', 0.5) +
+      coveMite(274, 218, 9, 22, '#122839', 0.6) + coveMite(322, 219, 11, 30, '#122839', 0.6) + coveMite(352, 220, 8, 17, '#122839', 0.55) + coveMite(254, 217, 6, 12, '#122839', 0.5) +
+      '<path d="M250,214 Q290,211 344,215" fill="none" stroke="#7ac5e8" stroke-width="0.7" stroke-linecap="round" opacity="0.14"/>' +
+      // bedding and cracks on the two receding faces
+      coveStrata({ seed: 5, x0: 4, x1: 118, ys: [58, 74, 96, 118, 204], dip: 0.07, col: '#506073', col2: '#122839', op: 0.34 }) +
+      coveStrata({ seed: 9, x0: 392, x1: 498, ys: [62, 84, 104, 186, 204], dip: -0.07, col: '#506073', col2: '#122839', op: 0.34 }) +
+      coveCrack(98, 92, 44, 3, '#122839', '#506073', 0.6) + coveCrack(406, 176, 34, 8, '#122839', '#506073', 0.55);
+  } else if (part === 'roof') {
+    // more of the roof hangs: small ones off the lumps, in the roof's own dark
+    s += coveTite(30, 44, 7, 22, '#0e1828', 1, '#2c405a') + coveTite(130, 50, 6, 20, '#0e1828', 1, '#2c405a') + coveTite(182, 52, 7, 23, '#0e1828', 1, '#2c405a') +
+      coveTite(280, 52, 6, 22, '#0e1828', 1, '#2c405a') + coveTite(332, 50, 7, 21, '#0e1828', 1, '#2c405a') + coveTite(382, 48, 6, 20, '#0e1828', 1, '#2c405a') +
+      '<path d="M26,12 Q80,19 134,11 M190,17 Q250,24 312,15 M362,11 Q420,19 482,13" fill="none" stroke="#1a2a3a" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>' +
+      '<path d="M64,5 Q130,10 204,4 M270,7 Q350,12 444,5" fill="none" stroke="#1a2a3a" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>';
+  } else if (part === 'ledges') {
+    // side walls: a crack each, and the tide's crust at their feet
+    s += coveCrack(12, 190, 30, 21, '#1c1c26', '#4a4a5c', 0.7) + coveCrack(488, 176, 34, 24, '#1c1c26', '#4a4a5c', 0.7) +
+      // left shelf: bedding on its face, loose stones, and a coil of rope
+      '<path d="M8,171 Q50,175 98,179 M30,176 Q62,180 92,182" fill="none" stroke="#1c1c26" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>' +
+      '<path d="M46,172 L50,178 L45,183" fill="none" stroke="#1c1c26" stroke-width="0.9" stroke-linejoin="round" opacity="0.8"/>' +
+      covePebbles([[14, 161, 0.8], [112, 171, 0.9], [124, 174.5, 0.7], [56, 166, 0.6]]) +
+      coveRope(36, 164.5, 0.66) +
+      coveKelp(104, 172, 0.5, 14) +
+      // right shelf: the same, with a shell where the rope would be
+      '<path d="M398,162 Q450,158 494,155 M410,166 Q446,164 480,160" fill="none" stroke="#1c1c26" stroke-width="0.9" stroke-linecap="round" opacity="0.7"/>' +
+      '<path d="M448,159 L452,164 L447,168" fill="none" stroke="#1c1c26" stroke-width="0.9" stroke-linejoin="round" opacity="0.8"/>' +
+      covePebbles([[384, 159.5, 0.7], [470, 147, 0.8], [486, 146, 0.6], [438, 152, 0.6]]) +
+      coveShell(454, 151, 0.7, -12, 0) +
+      coveBarnacles(392, 165.5, 4, 31, 14) + coveBarnacles(118, 180.5, 4, 33, 14);
+  } else if (part === 'floor') {
+    // the floor's own grain: wet lines along the rock, loose stones
+    s += '<path d="M0,233 Q54,227 122,231 M132,229 Q160,232 174,230" fill="none" stroke="#3a3a4c" stroke-width="1" stroke-linecap="round" opacity="0.7"/>' +
+      '<path d="M326,226 Q372,221 414,225 M440,229 Q470,232 500,228" fill="none" stroke="#3a3a4c" stroke-width="1" stroke-linecap="round" opacity="0.7"/>' +
+      '<path d="M6,246 Q60,241 118,246 M420,240 Q456,244 496,240" fill="none" stroke="#2a2a3a" stroke-width="1" stroke-linecap="round" opacity="0.8"/>' +
+      '<path d="M58,231 L64,227 L62,234 M430,227 L436,224 L434,231 M308,236 L314,233 L312,239" fill="none" stroke="#1c1c26" stroke-width="0.8" stroke-linejoin="round" opacity="0.8"/>' +
+      covePebbles([[24, 240, 0.9], [100, 232, 0.7], [140, 240, 0.8], [234, 232, 0.7], [270, 236, 0.6], [342, 242, 0.8], [392, 234, 0.7], [466, 238, 0.9]]) +
+      coveBarnacles(60, 233, 5, 41, 18) + coveBarnacles(434, 230, 5, 43, 18) + coveBarnacles(314, 239, 4, 47, 14) +
+      // light off the pool on the foot of the stump
+      coveCaustic('M160,227 Q170,223 180,227 T200,225', 6.7, 0.6) +
+      // the lantern set down on the middle shelf, its pool of light on the
+      // rock and its gold lying in the water below
+      '<ellipse cx="214" cy="200.5" rx="19" ry="3.6" fill="#ffd700" opacity="0.1">' + cvEase('opacity', '0.07;0.13;0.08;0.12;0.07', 3.1) + '</ellipse>' +
+      coveLantern(214, 200, 0.62, 'coveLamp0') +
+      '<path d="M204,244 Q215,241.5 226,244 Q215,254 204,244 Z" fill="#ffd700" opacity="0.07">' + cvEase('opacity', '0.04;0.11;0.04', 3.7, 0.4) + '</path>' +
+      '<path d="M208,245.5 Q215,244 222,245.5 M210,248.5 Q215,247.4 220,248.5" fill="none" stroke="#ffe066" stroke-width="0.7" stroke-linecap="round" opacity="0.16"/>' +
+      // things the tide left: an oar and a plank on the floor, shells, a starfish
+      coveOar(30, 251, 84, 0.86) + covePlank(138, 251, -5, 34) +
+      coveShell(160, 249, 0.8, 10, 0) + coveShell(336, 246.5, 0.7, -8, 1) + coveShell(440, 247, 0.75, 16, 0) +
+      '<path d="M316,232.4 L317,234.6 L319.4,234.8 L317.6,236.3 L318.3,238.6 L316,237.3 L313.7,238.6 L314.4,236.3 L312.6,234.8 L315,234.6 Z" fill="#a03a2a" opacity="0.8"/>' +
+      '<path d="M316,233.6 L316,237 M313.8,235.2 L318.2,235.2" fill="none" stroke="#3a2c0c" stroke-width="0.4" opacity="0.6"/>' +
+      coveKelp(84, 228.5, 0.5, 20) +
+      // and the one living thing, on the left boulder
+      coveCrab(66, 224.6, 0.8, 9, 8.7, 0.5);
+  } else if (part === 'front') {
+    s += coveDrip(305, 79, 248, 5.9, 0.8) + coveDrip(363, 65, 251, 7.7, 2.6) +
+      coveEdgeRock(-1, 260, 51);
+  }
+  return s;
+}
+
+// ---------------------------------------------------------------------------
+// The pool room, cove_1 to cove_6. 'wall' goes between the back wall and the
+// roof, 'roof' after the stalactites, 'bank' after the rocks at the pool edge
+// (so behind the chest), 'floor' after the cave floor, 'front' last.
+// ---------------------------------------------------------------------------
+function coveRoom(part) {
+  var s = '';
+  if (part === 'wall') {
+    // the back wall is rock, not a curtain: planes that catch the light,
+    // recesses between them, and the ridges where they meet
+    s += '<path d="M0,66 L44,56 L84,82 L66,126 L22,148 L0,136 Z" fill="#1a2a3a" opacity="0.3"/>' +
+      '<path d="M132,72 L180,64 L204,100 L178,138 L140,126 Z" fill="#1a2a3a" opacity="0.3"/>' +
+      '<path d="M300,68 L350,60 L382,94 L358,136 L312,124 Z" fill="#1a2a3a" opacity="0.32"/>' +
+      '<path d="M420,64 L468,58 L500,78 L500,138 L452,148 L428,110 Z" fill="#1a2a3a" opacity="0.36"/>' +
+      '<path d="M84,82 L132,72 L140,126 L112,158 L66,126 Z" fill="#0a1420" opacity="0.45"/>' +
+      '<path d="M382,94 L420,64 L428,110 L452,148 L404,160 L358,136 Z" fill="#0a1420" opacity="0.42"/>' +
+      '<path d="M204,100 L236,84 L266,84 L300,68 L312,124 L288,146 L212,146 L178,138 Z" fill="#0a1420" opacity="0.4"/>' +
+      '<path d="M0,66 L44,56 L84,82 M132,72 L180,64 L204,100 M300,68 L350,60 L382,94 M420,64 L468,58 L500,78" fill="none" stroke="#2c405a" stroke-width="1" stroke-linejoin="round" opacity="0.42"/>' +
+      // two columns where roof and floor have met
+      '<path d="M159,50 Q164,84 164,108 Q163,138 158,163 L178,163 Q173,138 172,108 Q172,84 177,50 Z" fill="#1a2a3a" opacity="0.6"/>' +
+      '<path d="M162,62 Q164.6,86 164.6,108 Q164,136 160,161" fill="none" stroke="#2c405a" stroke-width="1" stroke-linecap="round" opacity="0.4"/>' +
+      '<path d="M323,50 Q328,84 328,108 Q327,138 322,165 L342,165 Q337,138 336,108 Q336,84 341,50 Z" fill="#1a2a3a" opacity="0.55"/>' +
+      '<path d="M326,62 Q328.6,86 328.6,108 Q328,136 324,163" fill="none" stroke="#2c405a" stroke-width="1" stroke-linecap="round" opacity="0.4"/>' +
+      coveStrata({ seed: 11, x0: 0, x1: 500, ys: [76, 94, 112, 130, 148], dip: 0.012, col: '#1a2a3a', col2: '#2c405a', op: 0.6,
+        avoid: [[70, 98, 156, 126], [204, 124, 296, 190], [150, 44, 186, 170], [314, 44, 350, 170]] }) +
+      coveCrack(52, 62, 58, 3, '#0a1420', '#2c405a', 0.85) + coveCrack(286, 64, 40, 7, '#0a1420', '#2c405a', 0.8) +
+      coveCrack(446, 60, 66, 13, '#0a1420', '#2c405a', 0.85) + coveCrack(20, 112, 44, 17, '#0a1420', '#2c405a', 0.8) + coveCrack(392, 100, 40, 19, '#0a1420', '#2c405a', 0.8) +
+      // the tide's mark along the foot of the wall, crusted with barnacles
+      '<path d="M0,182 Q28,176 56,180 Q92,170 128,174 L128,168.5 Q92,164.5 56,174.5 Q28,170.5 0,176.5 Z" fill="#0a1420" opacity="0.5"/>' +
+      '<path d="M372,174 Q408,170 444,178 Q472,176 500,182 L500,176.5 Q472,170.5 444,172.5 Q408,164.5 372,168.5 Z" fill="#0a1420" opacity="0.5"/>' +
+      coveBarnacles(40, 175, 5, 61, 30) + coveBarnacles(100, 170, 4, 63, 26) + coveBarnacles(416, 170, 4, 65, 26) + coveBarnacles(470, 175, 4, 67, 26) +
+      // stalagmites standing along the foot of the wall
+      coveMite(22, 185, 10, 23, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) + coveMite(76, 180, 8, 14, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) + coveMite(106, 177, 9, 19, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) +
+      coveMite(398, 176, 9, 17, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) + coveMite(434, 181, 10, 23, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) + coveMite(478, 183, 8, 15, '#1a2a3a', 1, '#2c405a', '#0a1420', 0.3) +
+      // stray algae: single points of the same light, two of them breathing
+      '<circle cx="58" cy="92" r="0.8" fill="#4af5a0" opacity="0.3"/><circle cx="12" cy="118" r="0.7" fill="#4af5a0" opacity="0.26"/><circle cx="50" cy="118" r="0.6" fill="#7ac5e8" opacity="0.3"/>' +
+      '<circle cx="452" cy="86" r="0.7" fill="#7ac5e8" opacity="0.3"/><circle cx="492" cy="112" r="0.8" fill="#4af5a0" opacity="0.26"/><circle cx="118" cy="64" r="0.6" fill="#4af5a0" opacity="0.28"/>' +
+      '<circle cx="44" cy="76" r="0.9" fill="#4af5a0" opacity="0.3">' + cvEase('opacity', '0.14;0.5;0.14', 4.9, 0.7) + '</circle>' +
+      '<circle cx="462" cy="112" r="0.9" fill="#7ac5e8" opacity="0.3">' + cvEase('opacity', '0.12;0.46;0.12', 5.7, 2.1) + '</circle>';
+  } else if (part === 'roof') {
+    s += coveTite(26, 42, 7, 23, '#0a1420', 1, '#2c405a') + coveTite(76, 46, 6, 21, '#0a1420', 1, '#2c405a') + coveTite(226, 52, 6, 21, '#0a1420', 1, '#2c405a') +
+      coveTite(276, 50, 7, 23, '#0a1420', 1, '#2c405a') + coveTite(424, 40, 6, 21, '#0a1420', 1, '#2c405a') + coveTite(474, 38, 7, 21, '#0a1420', 1, '#2c405a') +
+      '<path d="M26,12 Q80,19 134,11 M190,17 Q250,24 312,15 M362,11 Q420,19 482,13" fill="none" stroke="#1a2a3a" stroke-width="1.2" stroke-linecap="round" opacity="0.6"/>' +
+      '<path d="M64,5 Q130,10 204,4 M270,7 Q350,12 444,5" fill="none" stroke="#1a2a3a" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>';
+  } else if (part === 'bank') {
+    // the ground between wall and pool: its rise drawn in, loose stones, a puddle
+    s += '<path d="M0,198 Q46,190 106,198 M396,198 Q450,190 500,198" fill="none" stroke="#2c405a" stroke-width="1" stroke-linecap="round" opacity="0.32"/>' +
+      '<path d="M0,212 Q40,206 94,214 M408,214 Q460,206 500,212" fill="none" stroke="#2c405a" stroke-width="0.9" stroke-linecap="round" opacity="0.26"/>' +
+      '<path d="M6,190 Q40,185 72,189 M420,189 Q456,185 494,190" fill="none" stroke="#122839" stroke-width="1.1" stroke-linecap="round" opacity="0.5"/>' +
+      covePebbles([[30, 206, 0.8], [58, 217, 0.7], [92, 203, 0.7], [112, 221, 0.8], [412, 208, 0.8], [446, 217, 0.7], [470, 204, 0.7], [392, 221, 0.8]]) +
+      '<path d="M72,208.5 Q84,205 97,207.5 Q103,210 96,212 Q83,214 73,212 Q67,210.4 72,208.5 Z" fill="#1a3a5a" opacity="0.55"/>' +
+      '<path d="M77,208.6 Q85,206.8 93,208.4" fill="none" stroke="#7ac5e8" stroke-width="0.6" stroke-linecap="round" opacity="0.25"/>' +
+      // the ledge behind the pool: bedding, a crack each side of the chest
+      '<path d="M146,181 Q168,169 198,161 M140,187 Q160,179 186,173" fill="none" stroke="#2a2a3a" stroke-width="1" stroke-linecap="round" opacity="0.75"/>' +
+      '<path d="M302,161 Q332,169 354,181 M314,173 Q340,179 360,187" fill="none" stroke="#2a2a3a" stroke-width="1" stroke-linecap="round" opacity="0.75"/>' +
+      '<path d="M178,167 L182,175 L176,183" fill="none" stroke="#1f1f2a" stroke-width="0.9" stroke-linejoin="round" opacity="0.8"/>' +
+      '<path d="M322,167 L318,176 L324,184" fill="none" stroke="#1f1f2a" stroke-width="0.9" stroke-linejoin="round" opacity="0.8"/>' +
+      // where the water meets the ledge: wet stone, a line of foam, barnacles
+      '<path d="M151,200.4 Q172,190 203,185.8" fill="none" stroke="#1f1f2a" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>' +
+      '<path d="M297,185.6 Q334,188 364,203.2" fill="none" stroke="#1f1f2a" stroke-width="2.2" stroke-linecap="round" opacity="0.5"/>' +
+      '<path d="M150,202.6 Q172,192.2 203,187.8" fill="none" stroke="#9fd8ef" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>' +
+      '<path d="M297,187.6 Q334,190 365,205.4" fill="none" stroke="#9fd8ef" stroke-width="0.7" stroke-linecap="round" opacity="0.28"/>' +
+      coveBarnacles(170, 191, 5, 71, 26) + coveBarnacles(336, 190, 5, 73, 28) +
+      // light off the water moving on the ledge, and a glint adrift on the pool
+      coveCaustic('M150,186 Q160,180 170,184 T192,176', 6.3, 0, 0.15) + coveCaustic('M306,176 Q318,172 328,178 T350,186', 8.3, 1.1, 0.14) +
+      '<g>' + cvMove('translate', '0,0;8,0.6;0,0', 7.1) + '<path d="M154,223 Q162,221 170,223 M160,227 Q166,225.8 172,227" fill="none" stroke="#9fd8ef" stroke-width="0.7" stroke-linecap="round" opacity="0.3"/></g>' +
+      '<path d="M316,227 Q326,225 336,227 M322,231 Q329,229.8 336,231" fill="none" stroke="#9fd8ef" stroke-width="0.7" stroke-linecap="round" opacity="0.24"/>' +
+      // kelp over the near rock, barnacles on its neighbour, and the crab
+      coveKelp(145, 222.5, 0.62, 12) + coveBarnacles(352, 231, 5, 75, 16) + coveBarnacles(132, 213, 4, 77, 14) +
+      coveCrab(131, 202.4, 0.72, 6, 8.7, 0.5);
+  } else if (part === 'floor') {
+    // the two floor boulders get a lit top (as the cavern's have) and a seat
+    s += '<path d="M54,222 L68,224 L71,229 Q60,230 50,227 Z" fill="#4a4a5c" opacity="0.45"/>' +
+      '<path d="M434,221 L448,223 L451,228 Q440,229 430,226 Z" fill="#4a4a5c" opacity="0.4"/>' +
+      '<path d="M48,236.6 Q59,239.4 72,236.4" fill="none" stroke="#061420" stroke-width="1.6" stroke-linecap="round" opacity="0.4"/>' +
+      '<path d="M58,231 L64,227 L62,234" fill="none" stroke="#1c1c26" stroke-width="0.8" stroke-linejoin="round" opacity="0.8"/>' +
+      coveBarnacles(54, 233.5, 5, 81, 16) +
+      // wet lines along the floor rock
+      '<path d="M44,243 Q84,239 128,243 M84,235 Q106,232 126,238" fill="none" stroke="#3a3a4c" stroke-width="1" stroke-linecap="round" opacity="0.6"/>' +
+      '<path d="M386,242 Q412,237 442,240 M452,236 Q474,232 498,230" fill="none" stroke="#3a3a4c" stroke-width="1" stroke-linecap="round" opacity="0.6"/>' +
+      covePebbles([[82, 247, 0.8], [124, 250, 0.7], [380, 248, 0.7]]) +
+      // what the tide left on the near floor
+      coveRope(100, 241.5, 0.72) + covePlank(88, 253.5, -4, 36) + coveShell(121, 246, 0.75, 12, 0);
+  } else if (part === 'front') {
+    // the near bank of the pool along the bottom of the frame, and the near rock
+    s += '<path d="M228,261 L244,254.5 L286,251.5 L326,253.5 L366,251 L396,255.5 L408,261 Z" fill="#33333f"/>' +
+      '<path d="M244,254.5 L286,251.5 L326,253.5 L366,251 L396,255.5 L390,257 L364,253.4 L326,255.6 L286,253.6 L250,256 Z" fill="#525266" opacity="0.45"/>' +
+      '<path d="M228,261 L244,254.5 L286,251.5 L326,253.5 L366,251 L396,255.5 L408,261" fill="none" stroke="#1f1f2a" stroke-width="1" stroke-linejoin="round"/>' +
+      coveBarnacles(304, 257, 5, 85, 22) + coveShell(346, 257, 0.7, -10, 1) + coveKelp(256, 256.6, 0.5, -6) +
+      coveDrip(323, 63, 207, 5.9, 0.8) + coveDrip(183, 65, 205, 7.7, 2.6) +
+      coveEdgeRock(1, 260, 53);
+  }
+  return s;
+}
+
 // Scene 0: Vast cavern interior, bioluminescent algae on walls, treasure chests on rocky ledges
 STORY_SCENES['cove_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -43,6 +472,9 @@ STORY_SCENES['cove_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <linearGradient id="coveLedge0" x1="0" y1="0" x2="0" y2="1">
     <stop offset="0%" stop-color="#4a4a5c"/><stop offset="100%" stop-color="#33333f"/>
   </linearGradient>
+  <radialGradient id="coveLamp0" cx="50%" cy="50%" r="50%">
+    <stop offset="0%" stop-color="#ffd700" stop-opacity="0.4"/><stop offset="100%" stop-color="#ffd700" stop-opacity="0"/>
+  </radialGradient>
 </defs>
 <rect width="500" height="260" fill="url(#coveBg0)"/>
 <!-- Receding rock faces frame the open center of the cavern. -->
@@ -50,6 +482,8 @@ STORY_SCENES['cove_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M500 12L430 38L402 85L416 118L388 169L410 222H500Z" fill="#25394b" opacity=".5"/>
 <path d="M28 45L77 61L96 90L80 111 M37 114L76 128L90 150 M454 49L430 66L419 94 M460 109L438 132L425 138" fill="none" stroke="#506073" stroke-width="1.3" opacity=".25"/>
 <path d="M50 78L62 94L57 126 M458 145L446 159L452 183" fill="none" stroke="#122839" stroke-width="2" opacity=".45"/>
+<!-- far plane: the cavern going on, and the grain of the two receding faces -->
+${coveCavern('far')}
 
 <!-- ====================================================================
      CAVERN CEILING. A stalactite grows by dripping, so it is a slow taper
@@ -71,6 +505,7 @@ STORY_SCENES['cove_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M222,32 Q225,30 228,32 Q227,50 225,66 Q224,50 222,32 Z" fill="#1a2a3a" opacity="0.5"/>
 <path d="M360,34 Q363,32 366,34 Q365,50 363,64 Q362,50 360,34 Z" fill="#1a2a3a" opacity="0.48"/>
 <path d="M470,32 Q473,30 476,32 Q475,48 473,62 Q472,48 470,32 Z" fill="#1a2a3a" opacity="0.5"/>
+${coveCavern('roof')}
 
 <!-- ====================================================================
      CAVE WALLS. Rock is flat planes meeting at angles, so the walls step
@@ -130,6 +565,8 @@ ${coveSmallChest({ x: 83, y: 169, scale: 0.42, depth: 'mid' })}
 
 <!-- Chest 2, right ledge -->
 ${coveSmallChest({ x: 410, y: 154, scale: 0.42, depth: 'mid' })}
+<!-- the shelves and walls: bedding, loose stones, rope, a shell -->
+${coveCavern('ledges')}
 
 <!-- ====================================================================
      CAVE FLOOR. Wet rock, uneven, with boulders bedded in it.
@@ -164,15 +601,19 @@ ${coveSmallChest({ x: 169, y: 197, scale: 0.33, depth: 'mid' })}
 <path d="M348,250 Q374,244 402,246 Q422,248 418,253 Q392,258 364,256 Q346,254 348,250 Z" fill="url(#waterShimmer0)" opacity="0.25"><animate attributeName="opacity" values="0.15;0.35;0.15" dur="3.6s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>
 
 <!-- Scattered glow motes drifting in the cavern air -->
-<circle cx="100" cy="100" r="1.5" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.6;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q9,-8 2,-15 Q-8,-8 0,0 Z" dur="7.2s" repeatCount="indefinite"/></circle>
-<circle cx="200" cy="60" r="1" fill="#7ac5e8" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.2;0.7;0.2" dur="3.2s" begin="1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-8,-6 -1,-13 Q7,-7 0,0 Z" dur="6.1s" begin="1s" repeatCount="indefinite"/></circle>
-<circle cx="350" cy="80" r="1.5" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.15;0.65;0.15" dur="5s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q10,-6 6,-14 Q-3,-8 0,0 Z" dur="8s" begin="0.5s" repeatCount="indefinite"/></circle>
-<circle cx="450" cy="100" r="1" fill="#7ac5e8" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="3.8s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-7 0,-13 Q8,-6 0,0 Z" dur="6.8s" begin="2s" repeatCount="indefinite"/></circle>
-<circle cx="160" cy="45" r="1" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.55;0.1" dur="4.5s" begin="1.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-7 3,-14 Q-6,-7 0,0 Z" dur="7.6s" begin="1.2s" repeatCount="indefinite"/></circle>
+<circle cx="100" cy="100" r="1.5" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.6;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q9,-8 2,-15 Q-8,-8 0,0 Z" dur="7.2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="200" cy="60" r="1" fill="#7ac5e8" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.2;0.7;0.2" dur="3.2s" begin="1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-8,-6 -1,-13 Q7,-7 0,0 Z" dur="6.1s" begin="1s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="350" cy="80" r="1.5" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.15;0.65;0.15" dur="5s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q10,-6 6,-14 Q-3,-8 0,0 Z" dur="8s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="450" cy="100" r="1" fill="#7ac5e8" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="3.8s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-7 0,-13 Q8,-6 0,0 Z" dur="6.8s" begin="2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="160" cy="45" r="1" fill="#4af5a0" filter="url(#coveGlow0)"><animate attributeName="opacity" values="0.1;0.55;0.1" dur="4.5s" begin="1.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-7 3,-14 Q-6,-7 0,0 Z" dur="7.6s" begin="1.2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- Small ripples and wet fragments along the tidal pools. -->
 <g fill="none" stroke="#7ac5e8" stroke-width=".8" opacity=".27"><ellipse cx="274" cy="248" rx="13" ry="2.3"/><path d="M252 250Q274 256 293 250 M364 251Q379 248 391 251 M209 249L228 250"/></g>
 <path d="M324 235L334 230L342 234L340 238H325Z M105 242L116 236L126 241L121 245Z" fill="#3c414e"/>
 <path d="M324 235L334 230L337 234 M105 242L116 236L119 240" fill="#586170" opacity=".55"/>
+<!-- the floor's grain, what the tide left, the lantern and the crab -->
+${coveCavern('floor')}
+<!-- drips off the roof, and the near rock at the frame edge -->
+${coveCavern('front')}
 </svg>`;
 
 // Scene 1: Largest chest at back, half-submerged in crystal tidal pool
@@ -208,6 +649,8 @@ STORY_SCENES['cove_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 
 <!-- Cavern back wall: an uneven rock face, not a smooth arc -->
 <path d="M0,0 L0,182 Q28,176 56,180 Q92,170 128,174 Q176,162 214,158 Q250,152 286,158 Q324,163 372,174 Q408,170 444,178 Q472,176 500,182 L500,0 Z" fill="#0e1828"/>
+<!-- the rock of the back wall: planes, bedding, cracks, columns, the tide's mark -->
+${coveRoom('wall')}
 <!-- Ceiling mass with stalactites hanging out of it -->
 <path d="M0,0 L500,0 L500,24 Q482,32 474,48 Q464,30 448,26 Q432,34 424,50 Q414,32 398,28 Q384,38 376,56 Q366,34 348,30 Q334,40 326,58 Q316,36 298,32 Q284,42 276,60 Q266,38 248,34 Q234,44 226,62 Q216,40 198,36 Q184,44 176,60 Q166,38 148,34 Q134,42 126,58 Q116,36 98,32 Q84,40 76,56 Q66,34 48,30 Q34,38 26,52 Q16,32 0,26 Z" fill="#0a1420"/>
 <path d="M120,26 Q125,23 130,26 Q128,54 125,82 Q123,54 120,26 Z" fill="#1a2a3a" opacity="0.75"/>
@@ -220,6 +663,7 @@ STORY_SCENES['cove_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M180,30 Q183,28 186,30 Q185,48 183,64 Q182,48 180,30 Z" fill="#1a2a3a" opacity="0.5"/>
 <path d="M320,28 Q323,26 326,28 Q325,46 323,62 Q322,46 320,28 Z" fill="#1a2a3a" opacity="0.48"/>
 <path d="M440,30 Q443,28 446,30 Q445,46 443,60 Q442,46 440,30 Z" fill="#1a2a3a" opacity="0.5"/>
+${coveRoom('roof')}
 
 <!-- Algae crusts on the wet wall -->
 <path d="M16,88 Q28,80 42,88 Q52,96 46,108 Q34,116 22,110 Q12,100 16,88 Z" fill="#4af5a0" opacity="0.07"><animate attributeName="opacity" values="0.04;0.1;0.04" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>
@@ -260,6 +704,8 @@ STORY_SCENES['cove_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M366,193 L380,193 L383,199 Q372,201 362,199 Z" fill="#525266" opacity="0.45"/>
 <path d="M140,232 L150,220 L163,220 L168,231 Q154,237 140,232 Z" fill="#2a2a3a" opacity="0.85"/>
 <path d="M338,234 L348,222 L360,222 L366,233 Q352,239 338,234 Z" fill="#2a2a3a" opacity="0.85"/>
+<!-- the bank and the ledge: bedding, the waterline, light off the pool, the crab -->
+${coveRoom('bank')}
 
 <!-- ====================================================================
      THE GREAT CHEST, CLOSED. The same box as cove_3 in the same local
@@ -348,12 +794,16 @@ STORY_SCENES['cove_1'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M0,246 Q120,240 250,248 Q380,254 500,244 L500,260 L0,260 Z" fill="#1a2030" opacity="0.7"/>
 <path d="M44,232 L54,222 L68,224 L74,234 Q58,239 44,232 Z" fill="#33333f"/>
 <path d="M424,230 L434,221 L448,223 L454,232 Q438,237 424,230 Z" fill="#33333f"/>
+<!-- the floor's grain and what the tide left on it -->
+${coveRoom('floor')}
 
 <!-- Motes drifting in the cavern -->
-<circle cx="180" cy="130" r="1.5" fill="#4af5a0" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q9,-7 2,-14 Q-8,-7 0,0 Z" dur="7.4s" repeatCount="indefinite"/></circle>
-<circle cx="320" cy="110" r="1" fill="#7ac5e8" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.15;0.6;0.15" dur="3.6s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-8,-6 -1,-12 Q7,-6 0,0 Z" dur="6.2s" begin="0.8s" repeatCount="indefinite"/></circle>
-<circle cx="80" cy="160" r="1" fill="#4af5a0" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.45;0.1" dur="5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-6 4,-13 Q-5,-7 0,0 Z" dur="8.1s" begin="1.5s" repeatCount="indefinite"/></circle>
-<circle cx="420" cy="150" r="1.5" fill="#7ac5e8" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="4.2s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-8 1,-14 Q8,-6 0,0 Z" dur="6.9s" begin="2s" repeatCount="indefinite"/></circle>
+<circle cx="180" cy="130" r="1.5" fill="#4af5a0" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q9,-7 2,-14 Q-8,-7 0,0 Z" dur="7.4s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="320" cy="110" r="1" fill="#7ac5e8" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.15;0.6;0.15" dur="3.6s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-8,-6 -1,-12 Q7,-6 0,0 Z" dur="6.2s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="80" cy="160" r="1" fill="#4af5a0" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.45;0.1" dur="5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-6 4,-13 Q-5,-7 0,0 Z" dur="8.1s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="420" cy="150" r="1.5" fill="#7ac5e8" filter="url(#coveGlow1)"><animate attributeName="opacity" values="0.1;0.5;0.1" dur="4.2s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-8 1,-14 Q8,-6 0,0 Z" dur="6.9s" begin="2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<!-- the near bank, drips off the roof, and the near rock at the frame edge -->
+${coveRoom('front')}
 </svg>`;
 
 // Scene 2 (puzzle step) shares the same visual as scene 1
@@ -396,6 +846,8 @@ STORY_SCENES['cove_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 
 <!-- Cavern back wall and ceiling -->
 <path d="M0,0 L0,182 Q28,176 56,180 Q92,170 128,174 Q176,162 214,158 Q250,152 286,158 Q324,163 372,174 Q408,170 444,178 Q472,176 500,182 L500,0 Z" fill="#0e1828"/>
+<!-- the rock of the back wall: planes, bedding, cracks, columns, the tide's mark -->
+${coveRoom('wall')}
 <path d="M0,0 L500,0 L500,24 Q482,32 474,48 Q464,30 448,26 Q432,34 424,50 Q414,32 398,28 Q384,38 376,56 Q366,34 348,30 Q334,40 326,58 Q316,36 298,32 Q284,42 276,60 Q266,38 248,34 Q234,44 226,62 Q216,40 198,36 Q184,44 176,60 Q166,38 148,34 Q134,42 126,58 Q116,36 98,32 Q84,40 76,56 Q66,34 48,30 Q34,38 26,52 Q16,32 0,26 Z" fill="#0a1420"/>
 <path d="M120,26 Q125,23 130,26 Q128,54 125,82 Q123,54 120,26 Z" fill="#1a2a3a" opacity="0.75"/>
 <path d="M123,28 Q125,27 127,28 Q126,54 125,76 Q124,54 123,28 Z" fill="#3a4a5e" opacity="0.4"/>
@@ -407,6 +859,7 @@ STORY_SCENES['cove_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M180,30 Q183,28 186,30 Q185,48 183,64 Q182,48 180,30 Z" fill="#1a2a3a" opacity="0.5"/>
 <path d="M320,28 Q323,26 326,28 Q325,46 323,62 Q322,46 320,28 Z" fill="#1a2a3a" opacity="0.48"/>
 <path d="M440,30 Q443,28 446,30 Q445,46 443,60 Q442,46 440,30 Z" fill="#1a2a3a" opacity="0.5"/>
+${coveRoom('roof')}
 
 <!-- Algae, dimmed: the chest is now the brighter source -->
 <path d="M16,88 Q28,80 42,88 Q52,96 46,108 Q34,116 22,110 Q12,100 16,88 Z" fill="#4af5a0" opacity="0.045"><animate attributeName="opacity" values="0.03;0.06;0.03" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>
@@ -434,6 +887,11 @@ STORY_SCENES['cove_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M128,200 L142,199 L146,206 Q134,208 124,205 Z" fill="#5c5c72" opacity="0.5"/>
 <path d="M356,206 L366,193 L380,193 L386,206 Q370,212 356,206 Z" fill="#3a3a4c"/>
 <path d="M366,193 L380,193 L383,199 Q372,201 362,199 Z" fill="#5c5c72" opacity="0.45"/>
+<!-- the two low rocks in the pool, as in cove_1: this is the same pool -->
+<path d="M140,232 L150,220 L163,220 L168,231 Q154,237 140,232 Z" fill="#2a2a3a" opacity="0.85"/>
+<path d="M338,234 L348,222 L360,222 L366,233 Q352,239 338,234 Z" fill="#2a2a3a" opacity="0.85"/>
+<!-- the bank and the ledge (cove_3) -->
+${coveRoom('bank')}
 
 <!-- ====================================================================
      THE OPEN CHEST, one prop in one local frame. Origin = centre of the
@@ -578,17 +1036,21 @@ STORY_SCENES['cove_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M0,246 Q120,240 250,248 Q380,254 500,244 L500,260 L0,260 Z" fill="#1a2030" opacity="0.7"/>
 <path d="M44,232 L54,222 L68,224 L74,234 Q58,239 44,232 Z" fill="#33333f"/>
 <path d="M424,230 L434,221 L448,223 L454,232 Q438,237 424,230 Z" fill="#33333f"/>
+<!-- the floor's grain and what the tide left on it -->
+${coveRoom('floor')}
 
 <!-- Golden motes rising out of the chest -->
-<circle cx="240" cy="172" r="2" fill="#ffd700" opacity="0.5" filter="url(#goldGlow3)"><animate attributeName="cy" values="172;142;112" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.5;0.8;0" dur="4s" repeatCount="indefinite"/></circle>
-<circle cx="255" cy="170" r="1.5" fill="#ffd700" opacity="0.4" filter="url(#goldGlow3)"><animate attributeName="cy" values="170;138;106" dur="3.6s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.4;0.7;0" dur="3.6s" begin="0.8s" repeatCount="indefinite"/></circle>
-<circle cx="266" cy="174" r="1.5" fill="#ffd700" opacity="0.3" filter="url(#goldGlow3)"><animate attributeName="cy" values="174;144;114" dur="4.6s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.3;0.6;0" dur="4.6s" begin="1.5s" repeatCount="indefinite"/></circle>
-<circle cx="248" cy="170" r="1" fill="#ffe840" opacity="0.4" filter="url(#goldGlow3)"><animate attributeName="cy" values="170;140;110" dur="3.1s" begin="0.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.4;0.7;0" dur="3.1s" begin="0.3s" repeatCount="indefinite"/></circle>
-<circle cx="230" cy="176" r="2" fill="#ffd700" opacity="0.35" filter="url(#goldGlow3)"><animate attributeName="cy" values="176;146;116" dur="5s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.35;0.65;0" dur="5s" begin="2s" repeatCount="indefinite"/></circle>
+<circle cx="240" cy="172" r="2" fill="#ffd700" opacity="0.5" filter="url(#goldGlow3)"><animate attributeName="cy" values="172;142;112" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.5;0.8;0" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="255" cy="170" r="1.5" fill="#ffd700" opacity="0.4" filter="url(#goldGlow3)"><animate attributeName="cy" values="170;138;106" dur="3.6s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.4;0.7;0" dur="3.6s" begin="0.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="266" cy="174" r="1.5" fill="#ffd700" opacity="0.3" filter="url(#goldGlow3)"><animate attributeName="cy" values="174;144;114" dur="4.6s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.3;0.6;0" dur="4.6s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="248" cy="170" r="1" fill="#ffe840" opacity="0.4" filter="url(#goldGlow3)"><animate attributeName="cy" values="170;140;110" dur="3.1s" begin="0.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.4;0.7;0" dur="3.1s" begin="0.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="230" cy="176" r="2" fill="#ffd700" opacity="0.35" filter="url(#goldGlow3)"><animate attributeName="cy" values="176;146;116" dur="5s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.35;0.65;0" dur="5s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 
 <!-- Motes elsewhere in the cavern -->
-<circle cx="80" cy="160" r="1" fill="#4af5a0" filter="url(#coveGlow3)"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-6 3,-13 Q-6,-7 0,0 Z" dur="7.8s" repeatCount="indefinite"/></circle>
-<circle cx="420" cy="150" r="1.5" fill="#7ac5e8" filter="url(#coveGlow3)"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="4.2s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-7 1,-13 Q8,-6 0,0 Z" dur="6.6s" begin="2s" repeatCount="indefinite"/></circle>
+<circle cx="80" cy="160" r="1" fill="#4af5a0" filter="url(#coveGlow3)"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q8,-6 3,-13 Q-6,-7 0,0 Z" dur="7.8s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="420" cy="150" r="1.5" fill="#7ac5e8" filter="url(#coveGlow3)"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="4.2s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animateMotion path="M0,0 Q-7,-7 1,-13 Q8,-6 0,0 Z" dur="6.6s" begin="2s" repeatCount="indefinite" calcMode="spline" keyPoints="0;0.5;1" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<!-- the near bank, drips off the roof, and the near rock at the frame edge -->
+${coveRoom('front')}
 </svg>`;
 
 // Scenes 4-6: the cove_3 room (first chest open, untouched) plus the SECOND,

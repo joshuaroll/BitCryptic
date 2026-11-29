@@ -1,6 +1,190 @@
 // Docks story scenes — "Washed Ashore"
 // Keys: docks_0 through docks_6
 
+
+// ============================================================================
+// THE NIGHT AROUND THE DOCK (levels pass, 2026-11-17). The pier, the shack and
+// the boat were built properly; the sky and the sea behind them were two flat
+// gradients, so the first place a player sees was the emptiest on the island.
+// These four helpers are shared by every wide docks beat (docks_0 and docks_2,
+// and so docks_1, 3 and 5, which derive from them):
+//
+//   docksNightSky(o)     far plane: small stars, a thin moon, and the storm
+//                        that wrecked the boat, leaving along the horizon
+//   docksSea(o)          bg plane: the moon's road, swell that grows toward
+//                        the eye, something from the wreck still afloat,
+//                        and (o.buoy) a marker buoy with a slow lamp
+//   docksMoths(x, y)     the living thing: moths at the lantern
+//   docksForeground(o)   fg plane: a mooring post and shore grass in FRONT of
+//                        the pier, lit on the lantern side
+//
+// No gradients or filters, so nothing here has an id to collide when a beat is
+// derived from another by string replace. Colours are the docks' own.
+// ============================================================================
+function dkN(v) { return Math.round(v * 100) / 100; }
+function dkRng(seed) {
+  let s = seed >>> 0;
+  return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+}
+function dkSpline(n) {
+  const times = [], ks = [];
+  for (let i = 0; i < n; i++) times.push(dkN(i / (n - 1)));
+  for (let i = 0; i < n - 1; i++) ks.push('0.42 0 0.58 1');
+  return ' calcMode="spline" keyTimes="' + times.join(';') + '" keySplines="' + ks.join(';') + '"';
+}
+function dkEase(attr, values, dur, begin) {
+  return '<animate attributeName="' + attr + '" values="' + values + '" dur="' + dur + 's" repeatCount="indefinite"' +
+    dkSpline(values.split(';').length) + (begin ? ' begin="' + begin + 's"' : '') + '/>';
+}
+function dkMove(type, values, dur, begin) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur + 's" repeatCount="indefinite" additive="sum"' +
+    dkSpline(values.split(';').length) + (begin ? ' begin="' + begin + 's"' : '') + '/>';
+}
+
+function docksNightSky(o) {
+  const r = dkRng(o.seed), hy = o.hy, mx = o.moon[0], my = o.moon[1];
+  let s = '';
+  // the small stars: more of them high up, fading toward the horizon haze
+  for (let i = 0; i < 58; i++) {
+    const x = dkN(r() * 500), y = dkN(4 + r() * r() * (hy - 30));
+    s += '<circle cx="' + x + '" cy="' + y + '" r="' + dkN(0.3 + r() * 0.5) + '" fill="#e8eefc" opacity="' + dkN(0.12 + r() * 0.3 * (1 - y / hy)) + '"/>';
+  }
+  // seven that twinkle, each on its own count
+  for (let i = 0; i < 7; i++) {
+    const x = dkN(20 + r() * 460), y = dkN(8 + r() * (hy - 70));
+    s += '<circle cx="' + x + '" cy="' + y + '" r="0.9" fill="#e8eefc" opacity="0.3">' + dkEase('opacity', '0.18;0.85;0.18', dkN(2.7 + i * 0.61), dkN(i * 0.7)) + '</circle>';
+  }
+  // the moon: thin and new, with the sky a little lighter round it
+  s += '<circle cx="' + mx + '" cy="' + my + '" r="30" fill="#1a3a5a" opacity="0.16">' + dkEase('opacity', '0.11;0.2;0.11', 7.3) + '</circle>' +
+    '<circle cx="' + mx + '" cy="' + my + '" r="17" fill="#1a3a5a" opacity="0.24"/>' +
+    '<path d="M' + mx + ',' + (my - 9) + ' A9,9 0 1,0 ' + mx + ',' + (my + 9) + ' A6.4,9 0 1,1 ' + mx + ',' + (my - 9) + ' Z" fill="#e8eefc" opacity="0.94"/>';
+  // two rags of cloud crossing it
+  s += '<g>' + dkMove('translate', '0,0;26,0;0,0', 37) + '<path d="M' + (mx - 58) + ',' + (my + 7) + ' q30,-5 62,-2 q26,2 44,-2 q-20,6 -46,5 q-34,-1 -60,-1 Z" fill="#1a3a5a" opacity="0.5"/></g>' +
+    '<g>' + dkMove('translate', '0,0;-20,0;0,0', 43, 3) + '<path d="M' + (mx + 4) + ',' + (my - 13) + ' q22,-3 40,0 q14,2 30,-1 q-16,5 -34,4 q-22,-1 -36,-3 Z" fill="#1a3a5a" opacity="0.36"/></g>';
+  // THE STORM, LEAVING. A bank of cloud along the horizon, its top caught by
+  // the moon, and now and then a flash a long way off with no sound to it.
+  const x0 = o.bank[0], x1 = o.bank[1];
+  const hump = function (lift, step, wob) {
+    let d = 'M' + x0 + ',' + (hy + 2) + ' L' + x0 + ',' + dkN(hy - lift * 0.4);
+    for (let x = x0; x < x1; x += step) {
+      const h = lift * (0.55 + r() * 0.75), w = step * (0.8 + r() * 0.4);
+      d += ' q' + dkN(w * 0.5) + ',' + dkN(-h - r() * wob) + ' ' + dkN(w) + ',' + dkN((r() - 0.5) * 3);
+    }
+    return d + ' L' + (x1 + 30) + ',' + (hy + 2) + ' Z';
+  };
+  const back = hump(19, 46, 7), front = hump(9, 34, 4);
+  s += '<g>' + dkMove('translate', '0,0;-16,0;0,0', 53) +
+    '<path d="' + back + '" fill="#0a1424"/>' +
+    '<path d="' + back + '" fill="none" stroke="#2c5a86" stroke-width="1.2" opacity="0.85"/>' +
+    '<path d="' + back + '" fill="#9db4d8" opacity="0"><animate attributeName="opacity" values="0;0;0.3;0.05;0.22;0;0" keyTimes="0;0.71;0.73;0.76;0.78;0.84;1" dur="11.7s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/></path>' +
+    '<path d="' + front + '" fill="#060d1a"/>' +
+    '</g>';
+  // rain still falling under it, far off: a few slanted threads
+  let rain = '';
+  for (let i = 0; i < 9; i++) { const x = dkN(x0 + 60 + r() * (Math.min(x1, 500) - x0 - 90)); rain += 'M' + x + ',' + dkN(hy - 9 + r() * 3) + ' l-3,' + dkN(7 + r() * 3) + ' '; }
+  s += '<path d="' + rain + '" stroke="#1a3a5a" stroke-width="0.7" opacity="0.5">' + dkEase('opacity', '0.25;0.6;0.25', 3.9) + '</path>';
+  return s;
+}
+
+function docksSea(o) {
+  const r = dkRng(o.seed), hy = o.hy, mx = o.moonX, depth = 260 - hy;
+  let s = '';
+  // where sea meets sky: one soft line, so the horizon is found, not ruled
+  s += '<path d="M0,' + (hy + 0.6) + ' L500,' + (hy + 0.6) + '" stroke="#1a3a5a" stroke-width="1" opacity="0.5"/>';
+  // the moon's road: short lights on the water under it, wider toward the eye
+  for (let i = 0; i < 8; i++) {
+    const k = i / 7, y = dkN(hy + 4 + k * k * depth * 0.8), w = dkN(5 + k * 26 + r() * 6), x = dkN(mx - w / 2 + (r() - 0.5) * (6 + k * 18));
+    s += '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + dkN(0.8 + k * 0.9) + '" rx="0.6" fill="#e8eefc" opacity="0.12">' +
+      dkEase('opacity', dkN(0.05 + (1 - k) * 0.05) + ';' + dkN(0.2 + (1 - k) * 0.14) + ';' + dkN(0.05 + (1 - k) * 0.05), dkN(2.3 + i * 0.43), dkN(i * 0.35)) + '</rect>';
+  }
+  // swell: rows of short marks, larger and further apart toward the eye
+  for (let row = 0; row < 6; row++) {
+    const k = row / 5, y = hy + 9 + k * k * (depth - 22) + row * 2, len = 6 + k * 22, gap = 34 + k * 64;
+    let d = '';
+    for (let x = -30 + r() * gap; x < 540; x += gap * (0.6 + r() * 0.8)) d += 'M' + dkN(x) + ',' + dkN(y + (r() - 0.5) * 4) + ' q' + dkN(len * 0.5) + ',' + dkN(-1 - k * 2.4) + ' ' + dkN(len) + ',0 ';
+    s += '<g>' + dkMove('translate', '0,0;' + dkN(5 + k * 13) + ',0;0,0', dkN(4.9 + row * 0.67), dkN(row * 0.5)) +
+      '<path d="' + d + '" fill="none" stroke="' + (row % 2 ? '#1a3a5a' : '#24507a') + '" stroke-width="' + dkN(0.7 + k * 1) + '" stroke-linecap="round" opacity="' + dkN(0.34 + k * 0.3) + '"/></g>';
+  }
+  // what the storm left afloat: a length of red planking off the boat, riding
+  // the swell, with the ring of water it makes
+  const fx = o.flotsam[0], fy = o.flotsam[1];
+  s += '<g transform="translate(' + fx + ',' + fy + ')"><g>' + dkMove('translate', '0,0;0,1.6;0,0', 3.7) + '<g>' + dkMove('rotate', '-3 0 0;3 0 0;-3 0 0', 4.9) +
+    '<ellipse cx="0" cy="2.6" rx="17" ry="2.2" fill="#050a18" opacity="0.4"/>' +
+    '<path d="M-14,-1.6 L13,-2.6 L15,0.2 L-12,1.6 Z" fill="#8f2a26" stroke="#050a18" stroke-width="1"/>' +
+    '<path d="M-14,-1.6 L13,-2.6 L13.6,-1.6 L-13.6,-0.6 Z" fill="#c0392b"/>' +
+    '<path d="M-4,-1.9 L-3.6,0.9 M5,-2.2 L5.4,0.6" stroke="#050a18" stroke-width="0.7" opacity="0.7"/>' +
+    '</g></g>' +
+    '<ellipse cx="0" cy="2" rx="16" ry="2" fill="none" stroke="#24507a" stroke-width="0.9" opacity="0">' + dkEase('rx', '15;23;30', 3.7) + dkEase('opacity', '0;0.5;0', 3.7) + '</ellipse></g>';
+  // a marker buoy on the swell, its lamp counting slowly
+  if (o.buoy) {
+    const bx = o.buoy[0], by = o.buoy[1];
+    s += '<g transform="translate(' + bx + ',' + by + ')"><g>' + dkMove('translate', '0,0;0,1.4;0,0', 4.3, 0.6) + '<g>' + dkMove('rotate', '-4 0 0;5 0 0;-4 0 0', 5.7) +
+      '<path d="M-6,0 L-4.4,-9 L4.4,-9 L6,0 Z" fill="#8f2a26" stroke="#050a18" stroke-width="1"/>' +
+      '<path d="M-6,0 L-4.4,-9 L-2.6,-9 L-3.8,0 Z" fill="#c0392b"/>' +
+      '<path d="M-5,-4.6 L5,-4.6" stroke="#e8eefc" stroke-width="1.4" opacity="0.7"/>' +
+      '<path d="M0,-9 L0,-17" stroke="#050a18" stroke-width="2.2" stroke-linecap="round"/><path d="M0,-9 L0,-17" stroke="#5a4008" stroke-width="1" stroke-linecap="round"/>' +
+      '<circle cx="0" cy="-18.6" r="5" fill="#ffd700" opacity="0.14">' + dkEase('opacity', '0.02;0.3;0.02', 2.9) + '</circle>' +
+      '<circle cx="0" cy="-18.6" r="1.6" fill="#ffeaa7">' + dkEase('opacity', '0.25;1;0.25', 2.9) + '</circle>' +
+      '</g></g>' +
+      '<ellipse cx="0" cy="1" rx="8" ry="1.6" fill="none" stroke="#24507a" stroke-width="0.9" opacity="0.6"/>' +
+      '<rect x="-3" y="5" width="6" height="1" rx="0.5" fill="#ffeaa7" opacity="0.1">' + dkEase('opacity', '0.02;0.2;0.02', 2.9) + '</rect>' +
+      '<rect x="-2" y="10" width="4" height="0.9" rx="0.4" fill="#ffeaa7" opacity="0.06">' + dkEase('opacity', '0.01;0.13;0.01', 2.9, 0.2) + '</rect></g>';
+  }
+  return s;
+}
+
+// Moths at a lantern: three specks that never quite settle.
+function docksMoths(x, y) {
+  let s = '';
+  [['0,0;5,-3;1,-7;-5,-3;0,0', 2.9, 0], ['0,0;-4,3;-7,-1;-2,-5;0,0', 3.7, 0.8], ['0,0;3,4;7,0;3,-4;0,0', 4.3, 1.9]].forEach(function (m, i) {
+    s += '<g transform="translate(' + (x + (i - 1) * 4) + ',' + (y + i * 2) + ')"><g>' + dkMove('translate', m[0], m[1], m[2]) +
+      '<path d="M-1.6,0 Q0,-1.8 1.6,0 Q0,0.8 -1.6,0 Z" fill="#ffeaa7" opacity="0.85">' + dkEase('opacity', '0.4;0.95;0.4', dkN(0.9 + i * 0.23)) + '</path></g></g>';
+  });
+  return s;
+}
+
+// The near bank. A mooring post close to the eye, wound with line, and the
+// shore grass at the corners: the plane IN FRONT of the pier.
+function docksForeground(o) {
+  const r = dkRng(o.post * 7 + 3), px = o.post;
+  let s = '';
+  // shore grass, dark against the water, each clump leaning its own way
+  o.reeds.forEach(function (g, gi) {
+    const x0 = g[0], x1 = g[1], rr = dkRng(g[2]);
+    for (let c = 0; c < 2; c++) {
+      let d = '';
+      const n = 7 + Math.floor(rr() * 3);
+      for (let i = 0; i < n; i++) {
+        const x = x0 + (x1 - x0) * (i + rr() * 0.8) / n, h = 20 + rr() * 34, lean = (rr() - 0.4) * h * 0.4, w = 1.6 + rr() * 1.4;
+        d += 'M' + dkN(x - w) + ',262 Q' + dkN(x - w * 0.4 + lean * 0.3) + ',' + dkN(262 - h * 0.6) + ' ' + dkN(x + lean) + ',' + dkN(262 - h) + ' Q' + dkN(x + w * 0.6 + lean * 0.3) + ',' + dkN(262 - h * 0.5) + ' ' + dkN(x + w) + ',262 Z ';
+      }
+      const cx = dkN((x0 + x1) / 2);
+      s += '<g>' + dkMove('rotate', '-1.6 ' + cx + ' 262;2.2 ' + cx + ' 262;-1.6 ' + cx + ' 262', dkN(4.1 + gi * 1.3 + c * 0.9), dkN(c * 0.7)) +
+        '<path d="' + d + '" fill="' + (c ? '#132c4a' : '#0c1c33') + '"/></g>';
+    }
+  });
+  // the post: round timber, lit on the lantern side, an iron band, three turns
+  // of line and the tail left hanging
+  const lit = px < 300 ? 1 : -1; // which side the lantern is on
+  const body = 'M' + (px - 11) + ',262 L' + (px - 10) + ',212 Q' + px + ',207 ' + (px + 10) + ',212 L' + (px + 11) + ',262 Z';
+  s += '<path d="' + body + '" fill="#3a2a06"/>' +
+    '<path d="M' + (px + lit * 4) + ',209.6 L' + (px + lit * 10) + ',212 L' + (px + lit * 11) + ',262 L' + (px + lit * 5) + ',262 Z" fill="#5a4008"/>' +
+    '<path d="M' + (px + lit * 8.4) + ',212 L' + (px + lit * 10) + ',212 L' + (px + lit * 11) + ',262 L' + (px + lit * 9.6) + ',262 Z" fill="#8b6914" opacity="0.8"/>' +
+    '<path d="M' + (px - 3) + ',214 L' + (px - 3.6) + ',262 M' + (px + 2.6) + ',213 L' + (px + 3.4) + ',262" stroke="#050a18" stroke-width="0.7" opacity="0.5"/>' +
+    '<ellipse cx="' + px + '" cy="212" rx="10" ry="3.4" fill="#5a4008"/><ellipse cx="' + px + '" cy="211.6" rx="6" ry="1.8" fill="#3a2a06"/>' +
+    '<path d="M' + (px - 10.6) + ',222 Q' + px + ',226.6 ' + (px + 10.6) + ',222 L' + (px + 10.8) + ',226.4 Q' + px + ',231 ' + (px - 10.8) + ',226.4 Z" fill="#1a3a5a"/>';
+  for (let i = 0; i < 3; i++) {
+    const y = 233 + i * 4.6;
+    s += '<path d="M' + (px - 11) + ',' + y + ' Q' + px + ',' + dkN(y + 4.6) + ' ' + (px + 11) + ',' + y + '" fill="none" stroke="#050a18" stroke-width="4.4" stroke-linecap="round"/>' +
+      '<path d="M' + (px - 11) + ',' + y + ' Q' + px + ',' + dkN(y + 4.6) + ' ' + (px + 11) + ',' + y + '" fill="none" stroke="#8b6914" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>';
+  }
+  s += '<g>' + dkMove('rotate', '-5 ' + (px - lit * 9) + ' 244;6 ' + (px - lit * 9) + ' 244;-5 ' + (px - lit * 9) + ' 244', 3.3 + r() * 0.8) +
+    '<path d="M' + (px - lit * 9) + ',244 q' + (-lit * 5) + ',8 ' + (-lit * 3) + ',17" fill="none" stroke="#050a18" stroke-width="4" stroke-linecap="round"/>' +
+    '<path d="M' + (px - lit * 9) + ',244 q' + (-lit * 5) + ',8 ' + (-lit * 3) + ',17" fill="none" stroke="#8b6914" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/></g>';
+  s += '<path d="' + body + '" fill="none" stroke="#050a18" stroke-width="1.6" stroke-linejoin="round"/>';
+  return s;
+}
+
 // Scene 0: Ocean at night, wooden dock planks, red boat rocking, stars
 STORY_SCENES['docks_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -22,11 +206,13 @@ STORY_SCENES['docks_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <circle cx="460" cy="40" r="0.7" fill="#fff" opacity="0.5" filter="url(#starGlow)"><animate attributeName="opacity" values="0.2;0.7;0.2" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <circle cx="75" cy="55" r="0.6" fill="#fff" opacity="0.4"/><circle cx="260" cy="18" r="0.9" fill="#fff" opacity="0.5"/>
 <circle cx="440" cy="22" r="0.7" fill="#fff" opacity="0.4"/><circle cx="160" cy="50" r="0.6" fill="#fff" opacity="0.3"/>
+${docksNightSky({ seed: 11, hy: 140, moon: [292, 42], bank: [170, 520] })}
 <!-- Ocean -->
 <rect x="0" y="140" width="500" height="120" fill="url(#docksOceanGrad)"/>
 <!-- Waves -->
 <path d="M0,155 Q60,148 120,155 Q180,162 240,155 Q300,148 360,155 Q420,162 500,155 L500,165 Q420,172 360,165 Q300,158 240,165 Q180,172 120,165 Q60,158 0,165Z" fill="#1a3a5a" opacity="0.4"><animate attributeName="d" values="M0,155 Q60,148 120,155 Q180,162 240,155 Q300,148 360,155 Q420,162 500,155 L500,165 Q420,172 360,165 Q300,158 240,165 Q180,172 120,165 Q60,158 0,165Z;M0,158 Q60,152 120,158 Q180,165 240,158 Q300,152 360,158 Q420,165 500,158 L500,168 Q420,175 360,168 Q300,162 240,168 Q180,175 120,168 Q60,162 0,168Z;M0,155 Q60,148 120,155 Q180,162 240,155 Q300,148 360,155 Q420,162 500,155 L500,165 Q420,172 360,165 Q300,158 240,165 Q180,172 120,165 Q60,158 0,165Z" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>
 <path d="M0,175 Q50,170 100,175 Q150,180 200,175 Q250,170 300,175 Q350,180 400,175 Q450,170 500,175 L500,185 L0,185Z" fill="#0a1628" opacity="0.3"><animate attributeName="d" values="M0,175 Q50,170 100,175 Q150,180 200,175 Q250,170 300,175 Q350,180 400,175 Q450,170 500,175 L500,185 L0,185Z;M0,178 Q50,173 100,178 Q150,183 200,178 Q250,173 300,178 Q350,183 400,178 Q450,173 500,178 L500,188 L0,188Z;M0,175 Q50,170 100,175 Q150,180 200,175 Q250,170 300,175 Q350,180 400,175 Q450,170 500,175 L500,185 L0,185Z" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>
+${docksSea({ seed: 5, hy: 140, moonX: 292, flotsam: [246, 214], buoy: [156, 206] })}
 <!-- ====================================================================
      THE PIER. It was one 8px rect with a highlight, three posts and two rope
      arcs. A pier reads as a pier because you can see it is BUILT: individual
@@ -180,6 +366,7 @@ ${bcArt.prop('crate', { x: 457, y: 132, size: 24, biome: 'docks', depth: 'mid' }
 <!-- Water reflection shimmer -->
 <rect x="100" y="180" width="40" height="1" fill="#1a3a5a" opacity="0.3"><animate attributeName="opacity" values="0.1;0.4;0.1" dur="2.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></rect>
 <rect x="250" y="190" width="30" height="1" fill="#1a3a5a" opacity="0.2"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1" begin="1s"/></rect>
+${docksMoths(413, 92)}${docksForeground({ post: 468, reeds: [] })}
 </svg>`;
 
 // Scene 1: Lantern at end of pier with soggy note
@@ -233,6 +420,7 @@ STORY_SCENES['docks_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
 <circle cx="30" cy="18" r="0.8" fill="#e8eefc" opacity="0.4"/><circle cx="150" cy="10" r="0.6" fill="#e8eefc" opacity="0.3"/>
 <circle cx="280" cy="25" r="0.7" fill="#e8eefc" opacity="0.35"/><circle cx="470" cy="15" r="0.8" fill="#e8eefc" opacity="0.4"/>
 <circle cx="212" cy="34" r="0.6" fill="#e8eefc" opacity="0.28"/><circle cx="372" cy="8" r="0.7" fill="#e8eefc" opacity="0.3"/>
+${docksNightSky({ seed: 29, hy: 170, moon: [356, 40], bank: [186, 520] })}
 <!--docks-far-->
 
 <!-- ====================================================================
@@ -247,6 +435,7 @@ STORY_SCENES['docks_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http:/
   <animate attributeName="d" values="M0,198 Q70,193 140,198 Q210,203 280,198 Q350,193 420,199 Q460,202 500,198;M0,201 Q70,196 140,201 Q210,206 280,201 Q350,196 420,202 Q460,205 500,201;M0,198 Q70,193 140,198 Q210,203 280,198 Q350,193 420,199 Q460,202 500,198" dur="7.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </path>
 
+${docksSea({ seed: 17, hy: 170, moonX: 356, flotsam: [318, 232] })}
 <!-- ====================================================================
      THE KEEPER'S SHACK. It was a rect, a triangle and two dark squares.
      A shack reads by its ROOFLINE and by the fact it is built of boards:
@@ -363,6 +552,7 @@ ${bcMissionPlace('dock-keeper','work',278,166,80)}
   <animate attributeName="opacity" values="0.8;1;0.8" dur="5.6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </g>
 <!--docks-glow-->
+${docksMoths(452, 106)}${docksForeground({ post: 236, reeds: [[430, 500, 31], [0, 46, 37]] })}
 </svg>`;
 
 // Scene 3: "See that note on the post? ... He taps the bottom of the soggy
