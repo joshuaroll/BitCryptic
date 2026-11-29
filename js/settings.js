@@ -7,8 +7,6 @@ const BCWSettings = (() => {
   const STORAGE_KEY = 'bcw_settings';
   let settings = {
     difficulty: 'normal', // easy, normal, hard
-    tutorialsEnabled: true, // show technique tutorials at locations
-    autoLessonsEnabled: true, // open the lesson on first arrival at a location
     anatomyEnabled: true, // per-word clue role highlighting
   };
 
@@ -101,26 +99,6 @@ const BCWSettings = (() => {
               <option value="normal" ${settings.difficulty === 'normal' ? 'selected' : ''}>Normal</option>
               <option value="hard" ${settings.difficulty === 'hard' ? 'selected' : ''}>Hard (fewer hints)</option>
             </select>
-          </div>
-          <div class="settings-row">
-            <label>Technique Tutorials</label>
-            <div class="settings-toggle-wrap">
-              <input type="checkbox" id="setting-tutorials" class="settings-toggle" ${settings.tutorialsEnabled ? 'checked' : ''}>
-              <label for="setting-tutorials" class="settings-toggle-label"></label>
-            </div>
-          </div>
-          <div class="settings-row" style="opacity:0.6;font-size:0.85rem;">
-            <label>Show cryptic clue technique tutorials at each location</label>
-          </div>
-          <div class="settings-row">
-            <label>Lessons Before Stories</label>
-            <div class="settings-toggle-wrap">
-              <input type="checkbox" id="setting-auto-lessons" class="settings-toggle" ${settings.autoLessonsEnabled ? 'checked' : ''}>
-              <label for="setting-auto-lessons" class="settings-toggle-label"></label>
-            </div>
-          </div>
-          <div class="settings-row" style="opacity:0.6;font-size:0.85rem;">
-            <label>Open the lesson the first time you reach a location</label>
           </div>
           <div class="settings-row">
             <label>Clue Anatomy</label>
@@ -301,16 +279,6 @@ const BCWSettings = (() => {
       settings.difficulty = e.target.value;
       save();
       if (typeof BCWAnalytics !== 'undefined') BCWAnalytics.trackSettingsChange('difficulty', e.target.value);
-    });
-
-    bindSetting('setting-tutorials', 'change', (e) => {
-      settings.tutorialsEnabled = e.target.checked;
-      save();
-    });
-
-    // Route through the setters so the HUD pills relabel with the panel
-    bindSetting('setting-auto-lessons', 'change', (e) => {
-      setAutoLessonsEnabled(e.target.checked);
     });
 
     bindSetting('setting-anatomy', 'change', (e) => {
@@ -621,29 +589,7 @@ const BCWSettings = (() => {
   }
 
   function getDifficulty() { return settings.difficulty; }
-  function areTutorialsEnabled() { return settings.tutorialsEnabled; }
-  function areAutoLessonsEnabled() { return settings.autoLessonsEnabled; }
   function isAnatomyEnabled() { return settings.anatomyEnabled; }
-
-  // Programmatic setter (used by the intro story choice) — persists through
-  // the normal settings pipeline so the Settings checkbox stays in sync.
-  function setTutorialsEnabled(enabled) {
-    settings.tutorialsEnabled = !!enabled;
-    save();
-    const cb = document.getElementById('setting-tutorials');
-    if (cb) cb.checked = settings.tutorialsEnabled;
-  }
-
-  // The intro choice sets the initial auto-lesson state; the HUD pill overrides
-  // it from then on. Both routes land here so the panel checkbox, the HUD label
-  // and the cloud push never drift apart.
-  function setAutoLessonsEnabled(enabled) {
-    settings.autoLessonsEnabled = !!enabled;
-    save();
-    const cb = document.getElementById('setting-auto-lessons');
-    if (cb) cb.checked = settings.autoLessonsEnabled;
-    if (typeof window.syncHudToggles === 'function') window.syncHudToggles();
-  }
 
   function setAnatomyEnabled(enabled) {
     settings.anatomyEnabled = !!enabled;
@@ -658,10 +604,6 @@ const BCWSettings = (() => {
     open: openSettings,
     close: closeSettings,
     getDifficulty,
-    areTutorialsEnabled,
-    setTutorialsEnabled,
-    areAutoLessonsEnabled,
-    setAutoLessonsEnabled,
     isAnatomyEnabled,
     setAnatomyEnabled
   };

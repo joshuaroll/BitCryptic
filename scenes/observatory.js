@@ -13,6 +13,293 @@ function obsPeak() {
   return bcArt.prop('mountain', { x: 250, y: 257, w: 414, h: 150, observatory: true, trail: true, biome: 'adventure', depth: 'mid' });
 }
 
+// ---------------------------------------------------------------------------
+// LEVELS (design/STYLE.md "Levels", 2026-11-17), observatory_0. The arrival
+// shot keeps its composition and its colours and gains the detail the dome
+// interior already has, all of it additive: the sky the slot shows from inside
+// (the same band of light, the same four-point stars), a nearer ridge and cloud
+// behind the peak, rock, snow and masonry on the peak itself, boulders that
+// stand on the slope, wind and mist, a night bird, and a dark ledge at the
+// frame edge. Every colour below is one this file already used.
+// ---------------------------------------------------------------------------
+function obsN(v) { return Math.round(v * 100) / 100; }
+// Seeded random, so the scatter is the same scatter on every load.
+function obsRng(seed) {
+  var s = (seed || 1) * 9301 + 49297;
+  return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+// Eased timing for a values list: even keyTimes, one spline per interval. sp is
+// one curve for every interval, or a whole "a;b" list when the intervals differ.
+function obsTiming(values, sp) {
+  var k = values.split(';').length, t = [], ks = [], i;
+  for (i = 0; i < k; i++) t.push(Math.round(i / (k - 1) * 10000) / 10000);
+  for (i = 0; i < k - 1; i++) ks.push(sp || '0.42 0 0.58 1');
+  return ' calcMode="spline" keyTimes="' + t.join(';') + '" keySplines="' + (sp && sp.indexOf(';') > 0 ? sp : ks.join(';')) + '"';
+}
+// Eased loop on an attribute. dur and begin in seconds.
+function obsEase(attr, values, dur, begin, sp) {
+  return '<animate attributeName="' + attr + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite"' + obsTiming(values, sp) + '/>';
+}
+// Eased transform loop. Additive, so it is safe on a shape that is also placed.
+function obsMove(type, values, dur, begin, sp) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite" additive="sum"' + obsTiming(values, sp) + '/>';
+}
+// A four-point star, the shape the interior's starfield is made of: k near r
+// is a soft diamond (a faint star), k near 0 a cross of light (a bright one).
+function obsStar(x, y, r, k) {
+  var p = function (dx, dy) { return obsN(x + dx) + ',' + obsN(y + dy); };
+  return 'M' + p(-r, 0) + ' Q' + p(-k, -k) + ' ' + p(0, -r) + ' Q' + p(k, -k) + ' ' + p(r, 0) + ' Q' + p(k, k) + ' ' + p(0, r) + ' Q' + p(-k, k) + ' ' + p(-r, 0) + ' Z';
+}
+// A flat lens of cloud or mist: arched on top, shallower underneath.
+function obsLens(x, y, w, h) {
+  return 'M' + x + ',' + y + ' q' + obsN(w / 2) + ',' + obsN(-h) + ' ' + w + ',0 q' + obsN(-w / 2) + ',' + obsN(h * 0.5) + ' ' + obsN(-w) + ',0 Z';
+}
+// A trail cairn, built the way the two beside the trail are built: flat stones,
+// widest at the ground and stepping in as it climbs, lit from the upper left.
+function obsCairn(x, y, s) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
+    '<ellipse cx="1" cy="0" rx="8" ry="1.8" fill="#140f28" opacity="0.55"/>' +
+    '<ellipse cx="0" cy="-2.6" rx="6.6" ry="2.8" fill="#3a2c5c"/>' +
+    '<ellipse cx="0.8" cy="-6.9" rx="5" ry="2.4" fill="#4a3a72"/>' +
+    '<ellipse cx="-0.2" cy="-10.6" rx="3.8" ry="2" fill="#5c4a88"/>' +
+    '<ellipse cx="0.5" cy="-13.7" rx="2.6" ry="1.6" fill="#6a5698"/>' +
+    '<path d="M-5.6,-3.6 Q-3,-5.2 1,-5.2 M-3.4,-8 Q-1.4,-9.1 1.6,-9.1 M-3,-11.4 Q-1.2,-12.4 0.8,-12.4 M-1.4,-14.4 Q0,-15.2 1.4,-15.1" fill="none" stroke="#a492d0" stroke-width="0.7" stroke-linecap="round" opacity="0.6"/>' +
+    '<path d="M-1.6,-14.2 Q0.4,-15.9 2.6,-14.3 Q0.6,-14.9 -1.6,-14.2 Z" fill="#dfe6f4" opacity="0.55"/>' +
+    '</g>';
+}
+// A boulder standing on the slope: contact point at (x, y), its own contact
+// shadow, a body, one lit top plane, one highlight on the lit edge, and snow
+// where it would lie. Two shapes (v), both lit from the upper left. dark is
+// the same boulder on the shadowed east face.
+function obs0Rock(x, y, s, o) {
+  o = o || {};
+  var body = o.dark ? '#221a3e' : '#3a2c5c', top = o.dark ? '#3a2c5c' : '#5c4a88', edge = o.dark ? '#5c4a88' : '#a492d0';
+  var d = o.v ? ['M-9,0 L-8.4,-3.4 L-3,-6 L4.4,-5.6 L8.6,-2.6 L9,0 Z', 'M-8.4,-3.4 L-3,-6 L4.4,-5.6 L1.4,-3.4 L-4.6,-2.4 Z', 'M-8.4,-3.4 L-3,-6 L4.4,-5.6', 'M-6.6,-4.2 L-3,-6 L3,-5.7 L0.4,-4.7 L-3.4,-4.6 Z']
+    : ['M-8,0 L-7,-5 L-2.4,-8.6 L3.6,-7.4 L7.6,-3.4 L8,0 Z', 'M-7,-5 L-2.4,-8.6 L3.6,-7.4 L0.6,-4.6 L-4.6,-3.6 Z', 'M-7,-5 L-2.4,-8.6 L3.6,-7.4', 'M-5.4,-6.2 L-2.4,-8.6 L2.4,-7.6 L0.2,-6.5 L-3,-6.5 Z'];
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
+    '<ellipse cx="1" cy="0" rx="9.6" ry="1.8" fill="#140f28" opacity="0.5"/>' +
+    '<path d="' + d[0] + '" fill="' + body + '"/>' +
+    '<path d="' + d[1] + '" fill="' + top + '"/>' +
+    '<path d="' + d[2] + '" fill="none" stroke="' + edge + '" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>' +
+    (o.snow ? '<path d="' + d[3] + '" fill="#dfe6f4" opacity="' + (o.dark ? 0.3 : 0.5) + '"/>' : '') +
+    '</g>';
+}
+// A tuft of mountain grass rooted at (x, y). With a dur it leans in the wind
+// and settles, turning about its own root.
+function obs0Tuft(x, y, s, ink, dur, begin) {
+  var blades = '<path d="M0,0 Q-1.6,-4 -3.8,-6 M0,0 Q-0.5,-5 0.7,-8.2 M0,0 Q1.6,-4 4,-5.6 M0,0 Q0.9,-3 2.4,-3.6" fill="none" stroke="' + ink + '" stroke-width="0.7" stroke-linecap="round" opacity="0.85"/>';
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + s + ')">' +
+    (dur ? '<g>' + obsMove('rotate', '-2 0 0;6 0 0;1 0 0;-2 0 0', dur, begin) + blades + '</g>' : blades) + '</g>';
+}
+
+// FAR: the sky. The band of unresolved light and the four-point stars are the
+// ones the dome's slot shows from inside (obsInterior), so the sky the player
+// climbs under is the sky they then look up at. Stars keep clear of the dome
+// and of the ranges, thin toward the horizon, and a few of them breathe.
+function obs0Sky() {
+  var r = obsRng(23), s = '', i, j, x, y, rad, op, n = 0, tw = 0;
+  var tint = ['#f4f8ff', '#dfe8ff', '#f4f8ff', '#d8e4ff', '#fff0d8', '#f4f8ff', '#ffd8c8'];
+  var durs = [3.4, 5.8, 4.4, 6.3, 3.9, 5.3, 4.8, 6.9];
+  var far = [[0, 176], [60, 150], [130, 166], [180, 142], [250, 128], [300, 146], [360, 130], [420, 154], [500, 136]];
+  function ridge(px) {
+    for (j = 1; j < far.length; j++) if (px <= far[j][0]) return far[j - 1][1] + (far[j][1] - far[j - 1][1]) * (px - far[j - 1][0]) / (far[j][0] - far[j - 1][0]);
+    return 136;
+  }
+  s += '<path d="M0,44 Q120,84 250,66 Q380,48 500,90 L500,126 Q380,86 250,104 Q120,122 0,82 Z" fill="#3a4a80" opacity="0.075"/>' +
+    '<path d="M0,58 Q120,92 250,76 Q380,60 500,98 L500,114 Q380,78 250,94 Q120,110 0,76 Z" fill="#6a7ab0" opacity="0.045"/>';
+  for (i = 0; i < 90 && n < 46; i++) {
+    x = obsN(5 + r() * 490); y = obsN(4 + r() * 128); rad = obsN(0.45 + r() * r() * 1.1); op = 0.3 + r() * 0.42;
+    if (x > 196 && x < 312 && y > 28) continue;
+    if (y > ridge(x) - 10) continue;
+    n++; op = obsN(op * (1 - y / 280));
+    s += '<path d="' + obsStar(x, y, rad, obsN(rad * 0.55)) + '" fill="' + tint[n % tint.length] + '" opacity="' + op + '">' +
+      (n % 6 === 0 ? obsEase('opacity', obsN(op * 0.5) + ';' + obsN(Math.min(0.95, op * 1.5)) + ';' + obsN(op * 0.5), durs[tw], obsN(tw++ * 0.7)) : '') + '</path>';
+  }
+  // the brightest few throw a cross of light
+  [[96, 26, 4.2, '#f4f8ff', 7.3], [356, 72, 3.4, '#dfe8ff', 0], [456, 18, 3, '#fff0d8', 8.1], [24, 104, 2.8, '#d8e4ff', 0]].forEach(function (b) {
+    s += '<path d="' + obsStar(b[0], b[1], b[2], obsN(b[2] * 0.12)) + '" fill="' + b[3] + '" opacity="0.6">' +
+      (b[4] ? obsEase('opacity', '0.36;0.8;0.36', b[4], 1.2) : '') + '</path>' +
+      '<circle cx="' + b[0] + '" cy="' + b[1] + '" r="' + obsN(b[2] * 0.22) + '" fill="' + b[3] + '" opacity="0.9"/>';
+  });
+  // thin cloud, high and far, sliding on the wind
+  s += '<g>' + obsMove('translate', '0,0;9,0;0,0', 8.2) +
+    '<path d="' + obsLens(92, 128, 72, 5) + '" fill="#8a7aaa" opacity="0.1"/><path d="' + obsLens(58, 137, 46, 3.4) + '" fill="#a898c8" opacity="0.08"/></g>' +
+    '<g>' + obsMove('translate', '0,0;-8,0;0,0', 9, 1.5) +
+    '<path d="' + obsLens(326, 118, 86, 5.4) + '" fill="#8a7aaa" opacity="0.1"/><path d="' + obsLens(384, 127, 54, 3.4) + '" fill="#a898c8" opacity="0.08"/></g>';
+  // the one living thing: a night bird wheeling beside the peak, wings flexing
+  s += '<g transform="translate(386 84)"><g>' + obsMove('translate', '0,0;13,-5;27,-1;15,5;0,0', 8.9, 0, '0.3 0.2 0.7 0.8') +
+    '<path d="M-5,-0.4 Q-2.6,-3 0,0 Q2.6,-3 5,-0.4" fill="none" stroke="#a898c8" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">' +
+    obsEase('d', 'M-5,-0.4 Q-2.6,-3 0,0 Q2.6,-3 5,-0.4;M-5,1 Q-2.6,-1 0,0 Q2.6,-1 5,1;M-5,-0.4 Q-2.6,-3 0,0 Q2.6,-3 5,-0.4', 3.05) + '</path>' +
+    '<ellipse cx="0" cy="0.2" rx="1" ry="0.6" fill="#a898c8" opacity="0.8"/></g></g>';
+  return s;
+}
+
+// FAR and BG: what the lesser ranges are made of (snow on the summits, a crest
+// and a gully under each), a bank of cloud lying against them, and one nearer
+// ridge either side, which comes out from behind the peak and puts a plane
+// between the far ranges and the mountain.
+function obs0Ranges() {
+  return '<path d="M60,150 L71,152.5 L65,155.5 L60,153.6 L54,156.6 L47,155.6 Z" fill="#c8d4e8" opacity="0.16"/>' +
+    '<path d="M360,130 L372,134.8 L366,137.6 L360,134.6 L353,138.4 L346,133.7 Z" fill="#c8d4e8" opacity="0.16"/>' +
+    '<path d="M500,136 L500,141 L493,143 L484,139.6 Z" fill="#c8d4e8" opacity="0.14"/>' +
+    '<path d="M60,150 L0,176 L0,214 L38,186 Z" fill="#2a1a4a" opacity="0.45"/>' +
+    '<path d="M60,150 L52,170 L58,192 L46,220 L60,222 L70,190 L64,170 Z" fill="#140f28" opacity="0.3"/>' +
+    '<path d="M60,150 L52,170 L58,192 L46,220" fill="none" stroke="#3a2c5c" stroke-width="0.8" stroke-linejoin="round" opacity="0.5"/>' +
+    '<path d="M360,130 L366,150 L360,172 L370,198 L384,198 L376,172 L380,150 Z" fill="#140f28" opacity="0.28"/>' +
+    '<path d="M360,130 L366,150 L360,172 L370,198" fill="none" stroke="#3a2c5c" stroke-width="0.8" stroke-linejoin="round" opacity="0.45"/>' +
+    '<path d="M500,136 L464,144.1 L478,168 Z" fill="#2a1a4a" opacity="0.4"/>' +
+    '<path d="M500,136 L488,160 L494,182 L484,206" fill="none" stroke="#3a2c5c" stroke-width="0.8" stroke-linejoin="round" opacity="0.45"/>' +
+    // cloud lying against the far ranges
+    '<ellipse cx="96" cy="182" rx="92" ry="9" fill="#8a7aaa" opacity="0.1" filter="url(#mistBlur)">' + obsEase('cx', '96;108;96', 7.4) + '</ellipse>' +
+    '<ellipse cx="412" cy="176" rx="84" ry="8" fill="#8a7aaa" opacity="0.09" filter="url(#mistBlur)">' + obsEase('cx', '412;402;412', 8.6, 2) + '</ellipse>' +
+    // the nearer ridge, left and right, each with its lit west planes and snow
+    '<path d="M0,206 L22,196 L40,202 L62,190 L84,204 L104,198 L120,214 L120,260 L0,260 Z" fill="#221a3e"/>' +
+    '<path d="M22,196 L0,206 L0,224 L14,209 Z" fill="#2a1a4a" opacity="0.6"/>' +
+    '<path d="M62,190 L40,202 L47,217 L58,204 Z" fill="#2a1a4a" opacity="0.6"/>' +
+    '<path d="M104,198 L84,204 L92,216 L101,207 Z" fill="#2a1a4a" opacity="0.5"/>' +
+    '<path d="M62,190 L69,194.5 L64,195.8 L60,193.6 L55,195.4 L53,194.9 Z" fill="#c8d4e8" opacity="0.2"/>' +
+    '<path d="M22,196 L29,198.3 L24,200 L20,198.6 L15,199.2 Z" fill="#c8d4e8" opacity="0.16"/>' +
+    '<path d="M500,214 L482,204 L462,212 L444,200 L424,214 L404,208 L388,224 L388,260 L500,260 Z" fill="#221a3e"/>' +
+    '<path d="M444,200 L424,214 L431,228 L441,214 Z" fill="#2a1a4a" opacity="0.6"/>' +
+    '<path d="M482,204 L462,212 L469,225 L479,214 Z" fill="#2a1a4a" opacity="0.55"/>' +
+    '<path d="M404,208 L388,224 L396,232 L402,219 Z" fill="#2a1a4a" opacity="0.45"/>' +
+    '<path d="M444,200 L451,204.9 L446,205.6 L442,203.6 L437,205 Z" fill="#c8d4e8" opacity="0.2"/>' +
+    '<path d="M482,204 L489,207.9 L484,208.8 L480,206.8 L475,207.6 Z" fill="#c8d4e8" opacity="0.16"/>';
+}
+
+// MID: what the peak is made of, laid over the shared mountain in ITS frame
+// (the same translate and scale obsPeak gives advPeak), so every mark sits on
+// the face, the trail or the building it belongs to. Strata on the lit west
+// face and the shadowed east one, snow held on ledges, steps cut in the last
+// climb, kerb stones, the dome's seams and base ring, the drum's courses, the
+// window bars, and the light: the lamps at the turns, the windows and the
+// door, each breathing on its own time.
+function obs0PeakDress() {
+  var pts = typeof ADV_TRAIL_PTS !== 'undefined' ? ADV_TRAIL_PTS : [[198, 230], [304, 200], [176, 174], [284, 148], [216, 124], [252, 96]];
+  var wide = function (y) { return 3.4 + (Math.max(100, y) - 100) / 130 * 7.6; };
+  var west = 'M130,193 l12,-2 l9,1 M144,212 l14,-2 l12,1.5 M84,224 l16,-2 l12,1.4 M186,204 l10,-1.4 M222,210 l12,-1.8 l8,0.8 M230,197 l10,-1.4 M222,172 l12,-1.6 l8,1 M190,137 l10,-1.6 l8,1 M168,160 l10,-1.5 l8,1';
+  var east = 'M300,132 l10,2 l6,-0.6 M316,160 l12,2.4 l8,-0.8 M322,180 l10,2.2 l8,-0.6 M352,206 l14,2.4 l12,-0.6 M300,214 l12,1.8 l10,-0.8 M384,220 l14,2 M286,118 l8,1.6';
+  var s = '<g transform="translate(-26 4) scale(1.1)">', i, t, a, b, len, ux, uy, px, py, h, d = '';
+  // strata: a lit edge with its crack underneath
+  s += '<path d="' + west + '" fill="none" stroke="#3a2c5c" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>' +
+    '<path transform="translate(0.4 -1.1)" d="' + west + '" fill="none" stroke="#a492d0" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.32"/>' +
+    '<path d="' + east + '" fill="none" stroke="#221a3e" stroke-width="0.7" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>' +
+    '<path transform="translate(-0.4 -1)" d="' + east + '" fill="none" stroke="#5c4a88" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>';
+  // snow: along the windward skyline, in the gullies, on the outcrops
+  s += '<path d="M196,126 L203,114 L205.5,115.5 L200,125 Z" fill="#dfe6f4" opacity="0.3"/>' +
+    '<path d="M174,152 L184,139 L186,141 L178,151.6 Z" fill="#dfe6f4" opacity="0.22"/>' +
+    '<path d="M148,174 L160,163 L161.6,165 L152,174 Z" fill="#dfe6f4" opacity="0.16"/>' +
+    '<path d="M110,212 L122,204.6 L134,209 L122,209.4 Z" fill="#dfe6f4" opacity="0.3"/>' +
+    '<path d="M352,185.6 L362,179 L371,185 L360,185.4 Z" fill="#c8d4e8" opacity="0.2"/>' +
+    '<path d="M206,150 q5,-2.2 9,0 q-4,1.6 -9,0 Z" fill="#dfe6f4" opacity="0.26"/>' +
+    '<path d="M186,188 q6,-2.4 11,0.2 q-5,1.6 -11,-0.2 Z" fill="#dfe6f4" opacity="0.22"/>' +
+    '<path d="M158,220 q7,-2.6 13,0 q-6,1.8 -13,0 Z" fill="#dfe6f4" opacity="0.2"/>' +
+    '<path d="M236,146 q4,-1.6 8,0.2 q-4,1.2 -8,-0.2 Z" fill="#dfe6f4" opacity="0.24"/>' +
+    '<path d="M318,146 q5,-1.8 9,0.4 q-5,1 -9,-0.4 Z" fill="#c8d4e8" opacity="0.16"/>' +
+    '<path d="M366,200 q6,-2 11,0.4 q-6,1.2 -11,-0.4 Z" fill="#c8d4e8" opacity="0.14"/>';
+  // steps cut across the tread on the last, steepest leg
+  a = pts[pts.length - 2]; b = pts[pts.length - 1];
+  len = Math.hypot(b[0] - a[0], b[1] - a[1]); ux = (b[0] - a[0]) / len; uy = (b[1] - a[1]) / len;
+  for (i = 0; i < 6; i++) {
+    t = 0.3 + i * 0.12; px = a[0] + (b[0] - a[0]) * t; py = a[1] + (b[1] - a[1]) * t; h = wide(py) / 2 - 0.3;
+    d += 'M' + obsN(px + uy * h) + ',' + obsN(py - ux * h) + ' L' + obsN(px - uy * h) + ',' + obsN(py + ux * h) + ' ';
+  }
+  s += '<path d="' + d + '" fill="none" stroke="#4a3a72" stroke-width="0.5" opacity="0.6"/>';
+  // kerb stones on the outer edge of the three lower legs
+  [[0, 0.25], [0, 0.5], [0, 0.75], [1, 0.3], [1, 0.55], [1, 0.8], [2, 0.35], [2, 0.65]].forEach(function (k) {
+    a = pts[k[0]]; b = pts[k[0] + 1];
+    len = Math.hypot(b[0] - a[0], b[1] - a[1]); ux = (b[0] - a[0]) / len; uy = (b[1] - a[1]) / len;
+    px = a[0] + (b[0] - a[0]) * k[1]; py = a[1] + (b[1] - a[1]) * k[1]; h = wide(py) / 2 + 1.7;
+    // the downhill side of the leg, whichever way it runs
+    if (ux < 0) { ux = -ux; uy = -uy; }
+    s += '<ellipse cx="' + obsN(px - uy * h) + '" cy="' + obsN(py + ux * h) + '" rx="1.4" ry="0.8" fill="#3a2c5c" opacity="0.8"/>';
+  });
+  // the lamps at the turns
+  pts.slice(1, -1).forEach(function (m, n) {
+    s += '<circle cx="' + m[0] + '" cy="' + (m[1] - 0.6) + '" r="5" fill="url(#obsStarGlow)" opacity="0.5">' +
+      obsEase('opacity', '0.25;0.75;0.25', [3.1, 4.3, 5.5, 6.1][n % 4], [0, 1.1, 2.3, 0.6][n % 4]) + '</circle>';
+  });
+  // THE DOME: plate seams, the ring it turns on, the slot's rails, and the end
+  // of the telescope just showing in the slot
+  s += '<path d="M232.4,48.6 Q228.6,57 228,68 M243.6,43.2 Q241.2,55 240.6,68 M262.6,43.6 Q264.6,55 265.2,68 M271.6,48.6 Q275.4,57 276,68" fill="none" stroke="#4a3a72" stroke-width="0.6" opacity="0.32"/>' +
+    '<path d="M225.7,58 Q237,55.6 248,55.2 M258,55.2 Q268,55.6 278.3,58" fill="none" stroke="#4a3a72" stroke-width="0.6" opacity="0.3"/>' +
+    '<path d="M225,62 Q226.6,46.6 247,42.4" fill="none" stroke="#dfe6f4" stroke-width="0.7" stroke-linecap="round" opacity="0.35"/>' +
+    '<path d="M230,52 Q238,44.5 247.6,42.5 Q240,45.8 233,53.4 Z" fill="#f4f8ff" opacity="0.3"/>' +
+    '<path d="M247.7,43 V66.4 M258.3,43.6 V66.4" fill="none" stroke="#dfe6f4" stroke-width="0.5" opacity="0.28"/>' +
+    '<path d="M250.2,56.4 L255.4,53 L257,55.6 L251.8,59 Z" fill="#5a6a86"/>' +
+    '<path d="M250.2,56.4 L255.4,53 L255.9,53.9 L250.7,57.3 Z" fill="#8a9ab0" opacity="0.6"/>' +
+    '<circle cx="256.1" cy="54.4" r="0.9" fill="#9fb6e8" opacity="0.6"/>' +
+    '<path d="M223.4,66.6 L280.6,66.6 L280.6,68.6 L223.4,68.6 Z" fill="#4a3a72" opacity="0.45"/>' +
+    '<path d="M223.4,66.6 L280.6,66.6" fill="none" stroke="#dfe6f4" stroke-width="0.5" opacity="0.3"/>';
+  [229, 237, 245, 261, 269, 277].forEach(function (x) { s += '<circle cx="' + x + '" cy="67.7" r="0.45" fill="#dfe6f4" opacity="0.5"/>'; });
+  // THE DRUM: stone courses broken round the openings, bars in the windows,
+  // sills, and a lintel over the door
+  s += '<path d="M226.6,80 H231 M241,80 H243.4 M258.6,80 H261 M271,80 H277.4 M226.4,85 H231 M241,85 H243.4 M258.6,85 H261 M271,85 H277.6 M228.6,75 V80 M274.6,75 V80 M229.6,85 V90 M273.4,85 V90 M227.8,80 V85 M275.6,80 V85 M234,68.6 V72 M246,68.6 V72 M258,68.6 V72 M270,68.6 V72" fill="none" stroke="#3a2c5c" stroke-width="0.5" opacity="0.42"/>' +
+    '<path d="M236,76.6 V86.6 M232.2,81.6 H239.8 M266,76.6 V86.6 M262.2,81.6 H269.8" fill="none" stroke="#2a1a4a" stroke-width="0.55" opacity="0.7"/>' +
+    '<path d="M231,86.8 h10 v1.3 h-10 Z" fill="#dfe6f4" opacity="0.3"/>' +
+    '<path d="M261,86.8 h10 v1.3 h-10 Z" fill="#dfe6f4" opacity="0.24"/>' +
+    '<path d="M243,76.6 h16 v1.5 h-16 Z" fill="#dfe6f4" opacity="0.26"/>' +
+    // snow drifted against the footing
+    '<path d="M217,97 Q220,94.6 225,95.6 Q229,96.4 232,97 Z" fill="#dfe6f4" opacity="0.4"/>' +
+    '<path d="M272,97 Q277,95 282,95.8 Q286,96.4 288,97 Z" fill="#c8d4e8" opacity="0.3"/>' +
+    // THE LIGHT: the windows and the door breathe, and the door puts a pool on the top of the trail
+    '<path d="M232,78 Q236,76 240,78 L240,85 Q236,87 232,85 Z" fill="#ffd700" opacity="0.1">' + obsEase('opacity', '0.04;0.24;0.1;0.2;0.04', 4.6) + '</path>' +
+    '<path d="M262,78 Q266,76 270,78 L270,85 Q266,87 262,85 Z" fill="#ffd700" opacity="0.1">' + obsEase('opacity', '0.05;0.2;0.08;0.22;0.05', 5.1, 0.9) + '</path>' +
+    '<path d="M246,80 Q251,77 256,80 L256,90 L246,90 Z" fill="#ffd700" opacity="0.1">' + obsEase('opacity', '0.06;0.22;0.06', 3.7, 0.4) + '</path>' +
+    '<path d="M246,97 L256,97 L261,101.6 Q251,104.6 241,101.6 Z" fill="#ffd700" opacity="0.07">' + obsEase('opacity', '0.04;0.11;0.04', 4.9, 0.2) + '</path>';
+  return s + '</g>';
+}
+
+// MID: boulders standing on the slope between the legs of the trail, each with
+// its own contact shadow, scree at the foot, and grass where rock holds soil.
+function obs0Slope() {
+  var r = obsRng(41), s = '', i, x;
+  s += obs0Rock(138, 227, 0.85, { snow: true }) + obs0Rock(208, 228, 1, { v: 1 }) + obs0Rock(252, 199, 0.7, { snow: true }) +
+    obs0Rock(176, 245, 1.1, { v: 1, snow: true }) + obs0Rock(128, 251, 0.9) +
+    obs0Rock(303, 199, 0.8, { v: 1, dark: true }) + obs0Rock(348, 227, 0.9, { dark: true, snow: true }) + obs0Rock(398, 241, 1, { v: 1, dark: true });
+  for (i = 0; i < 12; i++) {
+    x = obsN(64 + i * 31 + r() * 18);
+    if (x > 178 && x < 206) x = obsN(x + 34);
+    s += '<ellipse cx="' + x + '" cy="' + obsN(246 + r() * 9) + '" rx="' + obsN(1.3 + r() * 1.3) + '" ry="' + obsN(0.7 + r() * 0.5) + '" fill="' + (x > 276 ? '#3a2c5c' : '#5c4a88') + '" opacity="' + obsN(0.5 + r() * 0.3) + '"/>';
+  }
+  return s + obs0Tuft(147, 227, 0.8, '#6a5698') + obs0Tuft(218, 228, 0.9, '#6a5698') + obs0Tuft(165, 245, 1, '#6a5698') +
+    obs0Tuft(246, 199, 0.7, '#6a5698') + obs0Tuft(340, 227, 0.8, '#4a3a72') + obs0Tuft(137, 251, 0.9, '#6a5698');
+}
+
+// AIR and FG, over the cloud line: wisps of mist crossing the foot of the
+// trail, spindrift blown off the summit's lee side, and the near ground at
+// both lower corners: a dark ledge with snow on it, a third cairn (the same
+// marker, seen close, where the trail begins), a boulder, and grass in the wind.
+function obs0Near() {
+  var s = '<g>' + obsMove('translate', '0,0;10,0;0,0', 7.8) + '<path d="' + obsLens(96, 234, 112, 6) + '" fill="#b4a6d0" opacity="0.09"/></g>' +
+    '<g>' + obsMove('translate', '0,0;-11,0;0,0', 8.8, 1) + '<path d="' + obsLens(262, 245, 134, 7) + '" fill="#b4a6d0" opacity="0.1"/></g>' +
+    '<path d="' + obsLens(170, 254, 96, 5) + '" fill="#a898c8" opacity="0.07"/>';
+  // spindrift: born at the lee edge, carried out and gone; the fade hides the seam
+  [[292, 108, '0,0;16,-4;34,-1', 4.7, 0], [284, 99, '0,0;14,-5;30,-3', 5.6, 1.3], [300, 117, '0,0;18,-2;38,3', 6.6, 2.6]].forEach(function (p) {
+    s += '<g transform="translate(' + p[0] + ' ' + p[1] + ')"><path d="M0,0 q4,-1.4 8,0 q-4,0.6 -8,0 Z" fill="#dfe6f4" opacity="0">' +
+      obsMove('translate', p[2], p[3], p[4], '0.42 0 1 1;0 0 0.58 1') + obsEase('opacity', '0;0.42;0', p[3], p[4]) + '</path></g>';
+  });
+  // the near ledge, lower left
+  s += '<path d="M0,222 L14,217 L30,219 L46,226 L64,231 L80,241 L92,252 L98,260 L0,260 Z" fill="#140f28"/>' +
+    '<path d="M0,222 L14,217 L30,219 L46,226 L64,231 L80,241 L92,252 L78,247 L62,238 L44,233 L28,227 L12,226 L0,229 Z" fill="#221a3e"/>' +
+    '<path d="M28,227 L44,233 L40,260 L22,260 Z" fill="#1a1432" opacity="0.7"/>' +
+    '<path d="M20,227 L24,240 L18,252 M52,235 L58,248 L54,260 M36,230 L40,238" fill="none" stroke="#050a18" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>' +
+    '<path d="M0,222 L14,217 L30,219 L46,226 L64,231 L80,241 L92,252" fill="none" stroke="#5c4a88" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>' +
+    '<path d="M2,221.6 L14,217.6 L27,219.2 L18,221.4 L8,223 Z" fill="#c8d4e8" opacity="0.4"/>' +
+    '<path d="M48,227 L62,231 L72,236.6 L60,234 Z" fill="#c8d4e8" opacity="0.3"/>' +
+    obsCairn(24, 220.5, 1.5) +
+    obs0Tuft(45, 226.5, 1.5, '#4a3a72', 4.15) + obs0Tuft(67, 232.5, 1.3, '#4a3a72', 5.25, 0.8) + obs0Tuft(7, 221, 1.2, '#4a3a72', 3.45, 1.6);
+  // and lower right
+  s += '<path d="M500,228 L488,225 L474,229 L460,238 L446,244 L434,254 L430,260 L500,260 Z" fill="#140f28"/>' +
+    '<path d="M500,228 L488,225 L474,229 L460,238 L446,244 L434,254 L446,250 L462,243 L476,235 L490,232 L500,234 Z" fill="#221a3e"/>' +
+    '<path d="M478,236 L474,248 L480,260 M456,243 L452,254" fill="none" stroke="#050a18" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>' +
+    '<path d="M500,228 L488,225 L474,229 L460,238 L446,244 L434,254" fill="none" stroke="#5c4a88" stroke-width="0.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>' +
+    '<path d="M499,227.8 L488,225.4 L476,229 L486,229.6 Z" fill="#c8d4e8" opacity="0.35"/>' +
+    obs0Rock(487, 228.5, 1.3, { v: 1, dark: true, snow: true }) +
+    obs0Tuft(466, 235, 1.4, '#4a3a72', 6.4, 0.5);
+  return s;
+}
+
 // Scene 0: Mountain trail, swirling mist, the Mystic Peak dome above the clouds, starfield
 STORY_SCENES['observatory_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -27,29 +314,31 @@ STORY_SCENES['observatory_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 </defs>
 <rect width="500" height="260" fill="url(#obsSkyBg)"/>
 <!-- Stars -->
-<circle cx="45" cy="18" r="1.2" fill="#fff" opacity="0.7"><animate attributeName="opacity" values="0.5;1;0.5" dur="3s" repeatCount="indefinite"/></circle>
-<circle cx="120" cy="35" r="0.8" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.8;0.3" dur="4s" repeatCount="indefinite" begin="0.5s"/></circle>
-<circle cx="200" cy="12" r="1" fill="#fff" opacity="0.6"><animate attributeName="opacity" values="0.4;0.9;0.4" dur="3.5s" repeatCount="indefinite" begin="1s"/></circle>
-<circle cx="280" cy="28" r="0.7" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="5s" repeatCount="indefinite" begin="0.3s"/></circle>
-<circle cx="340" cy="8" r="1.1" fill="#fff" opacity="0.6"><animate attributeName="opacity" values="0.5;1;0.5" dur="2.8s" repeatCount="indefinite" begin="1.5s"/></circle>
-<circle cx="410" cy="22" r="0.9" fill="#fff" opacity="0.55"><animate attributeName="opacity" values="0.4;0.9;0.4" dur="4.2s" repeatCount="indefinite" begin="0.8s"/></circle>
-<circle cx="470" cy="40" r="0.8" fill="#fff" opacity="0.45"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="3.8s" repeatCount="indefinite" begin="2s"/></circle>
-<circle cx="75" cy="55" r="0.6" fill="#fff" opacity="0.4"><animate attributeName="opacity" values="0.2;0.6;0.2" dur="4.5s" repeatCount="indefinite" begin="1.2s"/></circle>
-<circle cx="160" cy="48" r="1" fill="#ffd700" opacity="0.5" filter="url(#obsGlow)"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="3s" repeatCount="indefinite" begin="0.7s"/></circle>
-<circle cx="380" cy="45" r="0.7" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.8;0.3" dur="3.3s" repeatCount="indefinite" begin="1.8s"/></circle>
-<circle cx="440" cy="58" r="0.9" fill="#fff" opacity="0.4"><animate attributeName="opacity" values="0.2;0.7;0.2" dur="5s" repeatCount="indefinite" begin="0.4s"/></circle>
-<circle cx="30" cy="70" r="0.6" fill="#fff" opacity="0.35"><animate attributeName="opacity" values="0.2;0.5;0.2" dur="4s" repeatCount="indefinite" begin="2.2s"/></circle>
+<circle cx="45" cy="18" r="1.2" fill="#fff" opacity="0.7"><animate attributeName="opacity" values="0.5;1;0.5" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="120" cy="35" r="0.8" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.8;0.3" dur="4s" repeatCount="indefinite" begin="0.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="200" cy="12" r="1" fill="#fff" opacity="0.6"><animate attributeName="opacity" values="0.4;0.9;0.4" dur="3.5s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="280" cy="28" r="0.7" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="5s" repeatCount="indefinite" begin="0.3s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="340" cy="8" r="1.1" fill="#fff" opacity="0.6"><animate attributeName="opacity" values="0.5;1;0.5" dur="2.8s" repeatCount="indefinite" begin="1.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="410" cy="22" r="0.9" fill="#fff" opacity="0.55"><animate attributeName="opacity" values="0.4;0.9;0.4" dur="4.2s" repeatCount="indefinite" begin="0.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="470" cy="40" r="0.8" fill="#fff" opacity="0.45"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="3.8s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="75" cy="55" r="0.6" fill="#fff" opacity="0.4"><animate attributeName="opacity" values="0.2;0.6;0.2" dur="4.5s" repeatCount="indefinite" begin="1.2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="160" cy="48" r="1" fill="#ffd700" opacity="0.5" filter="url(#obsGlow)"><animate attributeName="opacity" values="0.3;0.7;0.3" dur="3s" repeatCount="indefinite" begin="0.7s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="380" cy="45" r="0.7" fill="#fff" opacity="0.5"><animate attributeName="opacity" values="0.3;0.8;0.3" dur="3.3s" repeatCount="indefinite" begin="1.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="440" cy="58" r="0.9" fill="#fff" opacity="0.4"><animate attributeName="opacity" values="0.2;0.7;0.2" dur="5s" repeatCount="indefinite" begin="0.4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="30" cy="70" r="0.6" fill="#fff" opacity="0.35"><animate attributeName="opacity" values="0.2;0.5;0.2" dur="4s" repeatCount="indefinite" begin="2.2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+` + obs0Sky() + `
 <!-- FAR: the lesser ranges below the cloud line, veiled toward the night
      haze so they sit a plane behind the peak. -->
 <path d="M0,260 L0,176 L60,150 L130,166 L180,142 L250,128 L300,146 L360,130 L420,154 L500,136 L500,260 Z" fill="#1a1432"/>
 <path d="M60,150 L130,166 L96,260 L0,260 L0,176 Z" fill="#221a3e" opacity="0.5"/>
 <path d="M360,130 L420,154 L400,260 L330,260 Z" fill="#221a3e" opacity="0.42"/>
+` + obs0Ranges() + `
 <!-- ====================================================================
      MID: THE MYSTIC PEAK, the shared asset (advPeak, scenes/adventure.js):
      the lilac dome, the purple switchback and the lit door, exactly as the
      player saw them from the tower and the trail.
      ==================================================================== -->
-` + obsPeak() + `
+` + obsPeak() + obs0PeakDress() + obs0Slope() + `
 <!-- weather-worn cairns beside two of the trail's turns -->
 <!-- each is a stack of flat stones, widest at the ground and stepping in as
      it climbs, slightly off plumb, lit from the upper left -->
@@ -75,6 +364,7 @@ STORY_SCENES['observatory_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="
 <ellipse cx="170" cy="214" rx="150" ry="16" fill="#a898c8" opacity="0.12" filter="url(#mistBlur)"><animate attributeName="cx" values="170;196;170" dur="12s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></ellipse>
 <ellipse cx="360" cy="224" rx="130" ry="15" fill="#8a7aaa" opacity="0.13" filter="url(#mistBlur)"><animate attributeName="cx" values="360;334;360" dur="10s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></ellipse>
 <ellipse cx="250" cy="252" rx="280" ry="14" fill="#b4a6d0" opacity="0.1" filter="url(#mistBlur)"><animate attributeName="cx" values="250;270;250" dur="15.5s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></ellipse>
+` + obs0Near() + `
 </svg>`;
 
 // ====================================================================
@@ -418,9 +708,9 @@ ${obsWatcher(o)}
      Dust in the beam from the slot, drifting up, each fading out at the top
      of its run so the loop has no seam.
      ==================== -->
-<circle cx="228" cy="200" r="0.7" fill="#c8d4e8" opacity="0.16"><animate attributeName="cy" values="200;172;146" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite"/></circle>
-<circle cx="272" cy="208" r="0.8" fill="#c8d4e8" opacity="0.13"><animate attributeName="cy" values="208;180;154" dur="17.5s" repeatCount="indefinite" begin="4s"/><animate attributeName="opacity" values="0;0.17;0" dur="17.5s" repeatCount="indefinite" begin="4s"/></circle>
-<circle cx="250" cy="212" r="0.6" fill="#c8d4e8" opacity="0.14"><animate attributeName="cy" values="212;186;160" dur="13.5s" repeatCount="indefinite" begin="7.5s"/><animate attributeName="opacity" values="0;0.18;0" dur="13.5s" repeatCount="indefinite" begin="7.5s"/></circle>
+<circle cx="228" cy="200" r="0.7" fill="#c8d4e8" opacity="0.16"><animate attributeName="cy" values="200;172;146" dur="15s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="272" cy="208" r="0.8" fill="#c8d4e8" opacity="0.13"><animate attributeName="cy" values="208;180;154" dur="17.5s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.17;0" dur="17.5s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="250" cy="212" r="0.6" fill="#c8d4e8" opacity="0.14"><animate attributeName="cy" values="212;186;160" dur="13.5s" repeatCount="indefinite" begin="7.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.18;0" dur="13.5s" repeatCount="indefinite" begin="7.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 </svg>`;
   return obsSuffix(svg, o.sfx);
 }
@@ -767,10 +1057,10 @@ ${obs4Unlit(`<g filter="url(#constFilter4)">
 </g>
 <!-- motes drifting through the beam. Each closes its own loop rather than
      snapping back, so there is no pop at the seam. -->
-<circle cx="120" cy="142" r="1.4" fill="#ffd700" opacity="0.4" filter="url(#goldSoft)"><animate attributeName="cy" values="142;128;142" dur="6.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.18;0.56;0.18" dur="4.2s" repeatCount="indefinite" begin="0.8s"/></circle>
-<circle cx="204" cy="152" r="1.3" fill="#ffd700" opacity="0.35" filter="url(#goldSoft)"><animate attributeName="cy" values="152;140;152" dur="5.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.16;0.48;0.16" dur="3.6s" repeatCount="indefinite" begin="1.2s"/></circle>
-<circle cx="356" cy="146" r="1.5" fill="#ffd700" opacity="0.4" filter="url(#goldSoft)"><animate attributeName="cy" values="146;132;146" dur="7.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.2;0.54;0.2" dur="4.7s" repeatCount="indefinite" begin="2s"/></circle>
-<circle cx="424" cy="156" r="1.2" fill="#ffd700" opacity="0.32" filter="url(#goldSoft)"><animate attributeName="cy" values="156;144;156" dur="5.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.14;0.44;0.14" dur="3.9s" repeatCount="indefinite" begin="0.6s"/></circle>
+<circle cx="120" cy="142" r="1.4" fill="#ffd700" opacity="0.4" filter="url(#goldSoft)"><animate attributeName="cy" values="142;128;142" dur="6.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.18;0.56;0.18" dur="4.2s" repeatCount="indefinite" begin="0.8s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="204" cy="152" r="1.3" fill="#ffd700" opacity="0.35" filter="url(#goldSoft)"><animate attributeName="cy" values="152;140;152" dur="5.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.16;0.48;0.16" dur="3.6s" repeatCount="indefinite" begin="1.2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="356" cy="146" r="1.5" fill="#ffd700" opacity="0.4" filter="url(#goldSoft)"><animate attributeName="cy" values="146;132;146" dur="7.2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.2;0.54;0.2" dur="4.7s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="424" cy="156" r="1.2" fill="#ffd700" opacity="0.32" filter="url(#goldSoft)"><animate attributeName="cy" values="156;144;156" dur="5.8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/><animate attributeName="opacity" values="0.14;0.44;0.14" dur="3.9s" repeatCount="indefinite" begin="0.6s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <!-- ====================
      THE STAR WATCHER, from the shared cast rather than hand built: the draft
      drew its own head, its own cloak and its own eyes, which is exactly the
@@ -792,9 +1082,9 @@ ${obsWorkArm(bcMissionPlace('star-watcher','work',322,224,145))}
      Dust in the beam from the slot, drifting up, each fading out at the top
      of its run so the loop has no seam.
      ==================== -->
-<circle cx="228" cy="200" r="0.7" fill="#ffeaa7" opacity="0.22"><animate attributeName="cy" values="200;172;146" dur="15s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite"/></circle>
-<circle cx="272" cy="208" r="0.8" fill="#ffeaa7" opacity="0.19"><animate attributeName="cy" values="208;180;154" dur="17.5s" repeatCount="indefinite" begin="4s"/><animate attributeName="opacity" values="0;0.17;0" dur="17.5s" repeatCount="indefinite" begin="4s"/></circle>
-<circle cx="250" cy="212" r="0.6" fill="#ffeaa7" opacity="0.2"><animate attributeName="cy" values="212;186;160" dur="13.5s" repeatCount="indefinite" begin="7.5s"/><animate attributeName="opacity" values="0;0.18;0" dur="13.5s" repeatCount="indefinite" begin="7.5s"/></circle>
+<circle cx="228" cy="200" r="0.7" fill="#ffeaa7" opacity="0.22"><animate attributeName="cy" values="200;172;146" dur="15s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.2;0" dur="15s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="272" cy="208" r="0.8" fill="#ffeaa7" opacity="0.19"><animate attributeName="cy" values="208;180;154" dur="17.5s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.17;0" dur="17.5s" repeatCount="indefinite" begin="4s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+<circle cx="250" cy="212" r="0.6" fill="#ffeaa7" opacity="0.2"><animate attributeName="cy" values="212;186;160" dur="13.5s" repeatCount="indefinite" begin="7.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 1 1;0 0 0.58 1"/><animate attributeName="opacity" values="0;0.18;0" dur="13.5s" repeatCount="indefinite" begin="7.5s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 </svg>`;
 
 // Scene 5 (NOVA puzzle): the interior, two constellations lit

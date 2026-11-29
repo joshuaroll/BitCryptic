@@ -2,6 +2,353 @@
 // Keys: cafe_0 through cafe_4
 // DRAFT, for review only
 
+// ---------------------------------------------------------------------------
+// LEVELS (design/STYLE.md "Levels", 2026-11-17). ONE ROOM. All five beats are
+// the same cafe, so the dressing lives in the helpers below and every beat gets
+// it: cafe_0 calls them, and cafe_1, cafe_3 and cafe_4 are built from cafe_0.
+// All of it is additive. Nothing that was drawn has moved, and every colour is
+// one the cafe already used.
+//
+//   cafeWallDress     far plane: wallpaper stripe, cornice, wainscot panels,
+//                     skirting, the lamp's falloff, a shelf of jars, a clock
+//   cafeFloorDress    narrow boards, butt joints and nails, grain, the lamp's
+//                     pool, the doormat, contact shadows under the furniture
+//   cafeCounterDress  the counter's own material, a tea towel, a biscuit jar,
+//                     steam off the machine
+//   cafeTablePool     the small lamp's light lying on the round table
+//   cafeAir           dust in the big lamp's beam, a moth at the small one
+//   cafeDoorDress     grain and lit edges on the door, its threshold
+//   cafeNear          foreground at the frame edge: a near chair back bottom
+//                     left, a near table corner with dried stems bottom right
+//   cafePanelDress    cafe_3 and cafe_4: the slid wall section carries the
+//                     same stripe and skirting as the wall it came out of
+//   cafeCup*          cafe_2, the close-up: the room out of focus behind the
+//                     cup, the table's grain, a spoon, sugar, a napkin corner
+//
+// Gradient ids here start with cafeLv; the derived scenes suffix them.
+// ---------------------------------------------------------------------------
+function cafeN(v) { return Math.round(v * 100) / 100; }
+// Seeded random, so scatter is the same scatter in every beat.
+function cafeRng(seed) {
+  var s = (seed || 1) * 9301 + 49297;
+  return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+// Eased timing for a values list: even keyTimes, one spline per interval, always.
+function cafeTiming(values) {
+  var k = values.split(';').length, t = [], ks = [], i;
+  for (i = 0; i < k; i++) t.push(Math.round(i / (k - 1) * 10000) / 10000);
+  for (i = 0; i < k - 1; i++) ks.push('0.42 0 0.58 1');
+  return ' calcMode="spline" keyTimes="' + t.join(';') + '" keySplines="' + ks.join(';') + '"';
+}
+// Eased loop on an attribute. dur and begin in seconds.
+function cafeEase(attr, values, dur, begin) {
+  return '<animate attributeName="' + attr + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite"' + cafeTiming(values) + '/>';
+}
+// Eased transform loop. additive, and always put on a group of its own.
+function cafeMove(type, values, dur, begin) {
+  return '<animateTransform attributeName="transform" type="' + type + '" values="' + values + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite" additive="sum"' + cafeTiming(values) + '/>';
+}
+// Wallpaper: a broad pale stripe every 28 units with a pinstripe between. The
+// pitch is a third of the 84 units the wall section slides in cafe_3, so the
+// stripes on the slid section land exactly on the stripes of the wall behind.
+function cafeStripes(x0, x1, y0, y1) {
+  var wide = '', pin = '', x;
+  for (x = 14; x < 500; x += 28) {
+    if (x - 4.5 >= x0 && x + 4.5 <= x1) wide += 'M' + x + ',' + y0 + ' V' + y1 + ' ';
+    if (x + 14 >= x0 && x + 14 <= x1) pin += 'M' + (x + 14) + ',' + y0 + ' V' + y1 + ' ';
+  }
+  return '<path d="' + wide.trim() + '" fill="none" stroke="#e8d8c0" stroke-width="9" opacity="0.032"/>' +
+    '<path d="' + pin.trim() + '" fill="none" stroke="#5a3a1a" stroke-width="0.7" opacity="0.16"/>';
+}
+function cafeWallDress() {
+  var s = cafeStripes(0, 500, 12, 130);
+  // cornice along the top of the wall
+  s += '<rect x="0" y="0" width="500" height="7" fill="#2a1808" opacity="0.55"/>' +
+    '<path d="M0,7.4 H500" stroke="#6b4a20" stroke-width="1.2" opacity="0.4"/>' +
+    '<path d="M0,11.6 H500" stroke="#2a1808" stroke-width="1" opacity="0.3"/>';
+  // wainscot: the same framed panel the slid section shows in cafe_3, then a skirting board
+  s += '<path d="M50,137 H98 V164 H50 Z M110,137 H182 V164 H110 Z M194,137 H266 V164 H194 Z" fill="none" stroke="#6b4a20" stroke-width="1" opacity="0.35"/>' +
+    '<path d="M51.2,163 V138.2 H97 M111.2,163 V138.2 H181 M195.2,163 V138.2 H265" fill="none" stroke="#a06a38" stroke-width="0.6" opacity="0.3"/>' +
+    '<rect x="0" y="165" width="290" height="5" fill="#2a1808" opacity="0.4"/>' +
+    '<path d="M0,165 H290" stroke="#6b4a20" stroke-width="0.6" opacity="0.4"/>';
+  // the big lamp's falloff: a dark room darkens away from its light
+  s += '<defs><radialGradient id="cafeLvFall" gradientUnits="userSpaceOnUse" cx="250" cy="34" r="420">' +
+    '<stop offset="0" stop-color="#1a1008" stop-opacity="0"/><stop offset="0.36" stop-color="#1a1008" stop-opacity="0"/><stop offset="1" stop-color="#1a1008" stop-opacity="0.28"/></radialGradient></defs>' +
+    '<rect x="0" y="0" width="500" height="170" fill="url(#cafeLvFall)"/>';
+  // SHELF over the machine, a step back from the counter, so no ink line:
+  // stacked cups, a jar of beans, a tin, a bottle of syrup, a copper jug.
+  s += '<g opacity="0.86">' +
+    '<rect x="284" y="82" width="82" height="3.6" fill="#1a1008" opacity="0.26"/>' +
+    '<path d="M292,82 V92 L300,82 Z M356,82 V92 L348,82 Z" fill="#3a2210" opacity="0.85"/>' +
+    '<rect x="282" y="78" width="84" height="4" fill="#5a3418"/>' +
+    '<rect x="282" y="78" width="84" height="1.2" fill="#a06a38" opacity="0.6"/>' +
+    '<path d="M288,72.6 h14 q0,5.4 -4,5.4 h-6 q-4,0 -4,-5.4 Z" fill="#d8c4a4"/>' +
+    '<path d="M288,66.6 h14 q0,5.4 -4,5.4 h-6 q-4,0 -4,-5.4 Z" fill="#e8d8c0"/>' +
+    '<path d="M288,60.6 h14 q0,5.4 -4,5.4 h-6 q-4,0 -4,-5.4 Z" fill="#d8c4a4"/>' +
+    '<path d="M299,60.6 h3 q0,4.6 -3,5.3 Z M299,66.6 h3 q0,4.6 -3,5.3 Z M299,72.6 h3 q0,4.6 -3,5.3 Z" fill="#8a7550" opacity="0.4"/>' +
+    '<path d="M308,78 V62 Q308,59.4 310.4,58.6 H317.6 Q320,59.4 320,62 V78 Z" fill="#d8c4a4" opacity="0.3"/>' +
+    '<path d="M308.8,78 V66 Q314,64.6 319.2,66 V78 Z" fill="#3a2210" opacity="0.85"/>' +
+    '<path d="M310,62.4 V75" stroke="#f4efe4" stroke-width="0.8" opacity="0.4"/>' +
+    '<rect x="307.4" y="55.6" width="13.2" height="3.2" rx="0.8" fill="#a06a38"/>' +
+    '<rect x="325" y="62" width="12" height="16" fill="#8a7550"/>' +
+    '<rect x="333.6" y="62" width="3.4" height="16" fill="#3a2a18" opacity="0.4"/>' +
+    '<rect x="327" y="66.4" width="6" height="6" fill="#e8dcc4" opacity="0.55"/>' +
+    '<rect x="324.4" y="59.6" width="13.2" height="2.8" fill="#5a3418"/>' +
+    '<path d="M326,63.4 V77" stroke="#d8c4a4" stroke-width="0.7" opacity="0.45"/>' +
+    '<path d="M340.6,78 V66.4 Q340.6,63.6 342.2,62.6 V57.4 H344 V62.6 Q345.6,63.6 345.6,66.4 V78 Z" fill="#c9a441" opacity="0.8"/>' +
+    '<path d="M341.8,67 V76" stroke="#f0d68a" stroke-width="0.7" opacity="0.6"/>' +
+    '<rect x="341.9" y="55.6" width="2.4" height="2" fill="#5a3418"/>' +
+    '<path d="M361,70.4 q3.4,0.4 3,3 q-0.4,2.2 -3.4,2" fill="none" stroke="#7a4420" stroke-width="1.2"/>' +
+    '<path d="M350.6,78 Q349,70.6 352.4,66 H359.6 Q363,70.6 361.4,78 Z" fill="#c07a48"/>' +
+    '<path d="M358.6,66 H359.6 Q363,70.6 361.4,78 H358.4 Q360,71 358.6,66 Z" fill="#7a4420" opacity="0.6"/>' +
+    '<path d="M352.6,69 Q351.6,72.6 352.2,76" fill="none" stroke="#f0d68a" stroke-width="0.8" opacity="0.5"/>' +
+    '<path d="M352,66 H360" stroke="#5a3418" stroke-width="1"/>' +
+    '</g>';
+  // WALL CLOCK right of the third frame. No numerals: twelve ticks and two
+  // hands. The pendulum hangs from behind the case and swings slowly.
+  s += '<g opacity="0.9">' +
+    '<circle cx="475.4" cy="57.6" r="13" fill="#1a1008" opacity="0.3"/>' +
+    '<g>' + cafeMove('rotate', '-5 474 62;5 474 62;-5 474 62', 3.4) +
+    '<path d="M474,62 V88" stroke="#8a7550" stroke-width="0.9"/>' +
+    '<circle cx="474" cy="90" r="3.2" fill="#c9a441"/>' +
+    '<circle cx="473" cy="89" r="1" fill="#f0d68a" opacity="0.8"/>' +
+    '</g>' +
+    '<circle cx="474" cy="56" r="13" fill="#5a3418"/>' +
+    '<path d="M463.4,50 A12,12 0 0 1 480,45.6" fill="none" stroke="#a06a38" stroke-width="1" opacity="0.6"/>' +
+    '<circle cx="474" cy="56" r="10.2" fill="#e8dcc4" opacity="0.92"/>' +
+    '<path d="M474,47 v1.8 M474,63.2 v1.8 M465,56 h1.8 M481.2,56 h1.8 M469.5,48.2 l0.7,1.2 M478.5,48.2 l-0.7,1.2 M466.2,51.5 l1.2,0.7 M481.8,51.5 l-1.2,0.7 M466.2,60.5 l1.2,-0.7 M481.8,60.5 l-1.2,-0.7 M469.5,63.8 l0.7,-1.2 M478.5,63.8 l-0.7,-1.2" fill="none" stroke="#8a7550" stroke-width="0.8" stroke-linecap="round"/>' +
+    '<path d="M474,56 V48.8 M474,56 L478.4,58.6" fill="none" stroke="#3a2a18" stroke-width="1.1" stroke-linecap="round"/>' +
+    '<circle cx="474" cy="56" r="1" fill="#c9a441"/>' +
+    '</g>';
+  return s;
+}
+// The floor's board edges, wall end (y170) to frame end (y260): the six the
+// room already drew and a narrow one between each pair.
+var CAFE_SEAMS = [[10, -91], [45, -39.5], [80, 12], [115, 63.5], [150, 115], [187.5, 165], [225, 215], [260, 267.5], [295, 320], [330, 372.5], [365, 425], [400, 475], [435, 525], [470, 578]];
+function cafeSeamX(i, y) { var q = CAFE_SEAMS[i]; return q[0] + (q[1] - q[0]) * (y - 170) / 90; }
+function cafeFloorDress() {
+  var r = cafeRng(5), s = '', d = '', nails = '', i, y, xa, xb, f, len;
+  // the narrow boards between the wide ones, running to the same far wall
+  for (i = 1; i < CAFE_SEAMS.length; i += 2) d += 'M' + CAFE_SEAMS[i][0] + ',170 L' + CAFE_SEAMS[i][1] + ',260 ';
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#2a1808" stroke-width="0.7" opacity="0.24"/>';
+  // a butt joint in each board, and the two nails that hold each board end
+  d = '';
+  [0, 214, 238, 205, 247, 226, 251, 209, 233, 246, 218, 240, 224].forEach(function (jy, b) {
+    if (!jy) return;
+    xa = cafeSeamX(b, jy); xb = cafeSeamX(b + 1, jy);
+    d += 'M' + cafeN(xa) + ',' + jy + ' H' + cafeN(xb) + ' ';
+    nails += '<circle cx="' + cafeN(xa + 2.6) + '" cy="' + (jy - 2.2) + '" r="0.7" fill="#1a1008" opacity="0.5"/>' +
+      '<circle cx="' + cafeN(xb - 2.6) + '" cy="' + (jy + 2.2) + '" r="0.7" fill="#1a1008" opacity="0.5"/>';
+  });
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#2a1808" stroke-width="0.9" opacity="0.3"/>' + nails;
+  // grain along the boards
+  d = '';
+  for (i = 0; i < 16; i++) {
+    var b = 1 + Math.floor(r() * 11); y = 176 + r() * 66; len = 4 + r() * 5; f = 0.25 + r() * 0.5;
+    xa = cafeSeamX(b, y) * (1 - f) + cafeSeamX(b + 1, y) * f;
+    xb = cafeSeamX(b, y + len) * (1 - f) + cafeSeamX(b + 1, y + len) * f;
+    d += 'M' + cafeN(xa) + ',' + cafeN(y) + ' L' + cafeN(xb) + ',' + cafeN(y + len) + ' ';
+  }
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#6b4a20" stroke-width="0.6" opacity="0.2"/>';
+  // the falloff carries on across the boards, then the big lamp's pool on them
+  s += '<rect x="0" y="170" width="500" height="90" fill="url(#cafeLvFall)"/>' +
+    '<defs><radialGradient id="cafeLvPool"><stop offset="0" stop-color="#ffa040" stop-opacity="0.13"/><stop offset="1" stop-color="#ffa040" stop-opacity="0"/></radialGradient></defs>' +
+    '<ellipse cx="250" cy="216" rx="118" ry="17" fill="url(#cafeLvPool)">' + cafeEase('opacity', '0.76;1;0.85;0.76', 5.8) + '</ellipse>';
+  // DOORMAT inside the door: woven, a border, and its own shadow
+  s += '<path d="M-6,196 L62,196 L63.4,198.4 L-6,198.4 Z" fill="#1a1008" opacity="0.35"/>' +
+    '<path d="M2,183 L52,183 L62,196 L-6,196 Z" fill="#6b3a10"/>' +
+    '<path d="M5,185 L50,185 L57,194 L-1,194 Z" fill="none" stroke="#a06a38" stroke-width="0.8" opacity="0.5"/>' +
+    '<path d="M4.4,187.4 H51.6 M3,189.8 H53.6 M1.4,192.2 H55.4" fill="none" stroke="#3a2210" stroke-width="0.8" opacity="0.5"/>' +
+    '<path d="M2,183 L52,183" stroke="#a0623a" stroke-width="0.8" opacity="0.6"/>';
+  // contact shadows: the counter's foot, the round table, the square table, both chairs
+  s += '<path d="M286,180 H500 V185 H282 Z" fill="#1a1008" opacity="0.3"/>' +
+    '<ellipse cx="121" cy="242.4" rx="27" ry="3.4" fill="#1a1008" opacity="0.38"/>' +
+    '<ellipse cx="151" cy="241.6" rx="15" ry="2.2" fill="#1a1008" opacity="0.3"/>' +
+    '<ellipse cx="350" cy="242" rx="45" ry="3.6" fill="#1a1008" opacity="0.34"/>' +
+    '<ellipse cx="349" cy="241.4" rx="15" ry="2.2" fill="#1a1008" opacity="0.26"/>';
+  return s;
+}
+function cafeCounterDress() {
+  var r = cafeRng(9), d = '', i, p, x, y;
+  // the top's overhang shades the front; each front panel has a lit and a dark edge
+  var s = '<path d="M290,149 H496 V152.6 H290 Z" fill="#1a1008" opacity="0.28"/>' +
+    '<path d="M301,172 V154 H355 M363,172 V154 H418 M426,172 V154 H485" fill="none" stroke="#a06a38" stroke-width="0.7" opacity="0.4"/>' +
+    '<path d="M301,172 H355 V154 M363,172 H418 V154 M426,172 H485 V154" fill="none" stroke="#2a1808" stroke-width="0.7" opacity="0.4"/>';
+  // grain across the panels
+  for (i = 0; i < 12; i++) {
+    p = [[301, 355], [363, 418], [426, 485]][i % 3]; x = p[0] + 3 + r() * (p[1] - p[0] - 26); y = 156 + r() * 14;
+    d += 'M' + cafeN(x) + ',' + cafeN(y) + ' q' + cafeN(5 + r() * 4) + ',' + cafeN((r() - 0.5) * 1.6) + ' ' + cafeN(12 + r() * 8) + ',0 ';
+  }
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#3a2210" stroke-width="0.6" opacity="0.4"/>';
+  // what stands on the top is seated on it: a shadow under the machine, the dome and the canister
+  s += '<ellipse cx="342.6" cy="139.2" rx="28" ry="1.9" fill="#1a1008" opacity="0.4"/>' +
+    '<ellipse cx="423.6" cy="139.8" rx="14.6" ry="1.3" fill="#1a1008" opacity="0.3"/>' +
+    '<ellipse cx="458.6" cy="138.8" rx="10.4" ry="1.4" fill="#1a1008" opacity="0.34"/>';
+  // a tea towel folded over the front edge
+  s += '<path d="M439.6,144 H452.6 V164.4 Q446,166.6 439.6,164.4 Z" fill="#1a1008" opacity="0.26"/>' +
+    '<path d="M438,142.4 H451 V162.6 Q444.4,164.8 438,162.6 Z" fill="#c4ae8c"/>' +
+    '<path d="M448,142.4 H451 V162.6 L448,163.6 Z" fill="#8a7550" opacity="0.4"/>' +
+    '<path d="M438,156 H451 M438,158.8 H451" fill="none" stroke="#c07a48" stroke-width="1" opacity="0.8"/>' +
+    '<path d="M438,149.2 H451" stroke="#8a7550" stroke-width="0.7" opacity="0.5"/>';
+  // a glass jar of biscuits at the far end of the top
+  s += '<ellipse cx="484.6" cy="139.4" rx="10" ry="1.3" fill="#1a1008" opacity="0.32"/>' +
+    '<path d="M476,139 V122 Q476,118.4 480,117.4 H488 Q492,118.4 492,122 V139 Z" fill="#d8c4a4" opacity="0.3"/>' +
+    '<ellipse cx="481.6" cy="134.6" rx="4" ry="2.6" fill="#a06a38"/>' +
+    '<ellipse cx="487" cy="133" rx="3.8" ry="2.6" fill="#c07a48"/>' +
+    '<ellipse cx="483" cy="129" rx="3.8" ry="2.4" fill="#c07a48" opacity="0.9"/>' +
+    '<path d="M478.4,122.6 V136" stroke="#f4efe4" stroke-width="0.8" opacity="0.4"/>' +
+    '<path d="M477,117.4 H491 V115 Q484,112.8 477,115 Z" fill="#a06a38"/>' +
+    '<circle cx="484" cy="112.6" r="1.5" fill="#5a3418"/>';
+  // the machine breathes: one thin wisp off its top, between the warming cups
+  s += '<path d="M332,100.4 Q329.6,94 332.4,87.6" fill="none" stroke="#f4efe4" stroke-width="1.1" stroke-linecap="round" opacity="0.14">' +
+    cafeEase('opacity', '0.04;0.2;0.04', 3.8, 0.8) +
+    cafeEase('d', 'M332,100.4 Q329.6,94 332.4,87.6;M332,100.4 Q334.6,94 331.4,87.6;M332,100.4 Q329.6,94 332.4,87.6', 6.2, 0.8) +
+    '</path>';
+  return s;
+}
+// The small lamp hangs over the round table: its light lies on the top.
+function cafeTablePool() {
+  return '<ellipse cx="124" cy="192.4" rx="30" ry="5" fill="#ffeaa7" opacity="0.1">' + cafeEase('opacity', '0.06;0.13;0.09;0.06', 6.4, 0.6) + '</ellipse>';
+}
+// The air: dust in the big lamp's beam, each mote on its own slow loop and
+// faded out at both ends, and a moth going round the small lamp.
+function cafeAir() {
+  var r = cafeRng(7), s = '', i, dur, begin;
+  for (i = 0; i < 5; i++) {
+    dur = cafeN(5.3 + i * 0.8 + r() * 0.3); begin = cafeN(r() * 4);
+    s += '<circle cx="' + cafeN(250 + (r() - 0.5) * 30) + '" cy="' + cafeN(42 + r() * 44) + '" r="' + cafeN(0.6 + r() * 0.5) + '" fill="#ffeaa7" opacity="0">' +
+      cafeMove('translate', '0,0;' + cafeN((r() - 0.5) * 12) + ',' + cafeN(-4 - r() * 7) + ';0,0', dur, begin) + cafeEase('opacity', '0;0.45;0', dur, begin) + '</circle>';
+  }
+  return s + '<g transform="translate(130,31)"><g>' +
+    cafeMove('translate', '-11,2;-4,-5;7,-3;12,3;3,7;-7,6;-11,2', 7.1) +
+    '<path d="M0,0 L-2.8,-2 Q-4,0.2 -1.8,1.4 Z" fill="#d8c4a4" opacity="0.85"/><path d="M0,0 L2.8,-2 Q4,0.2 1.8,1.4 Z" fill="#d8c4a4" opacity="0.85"/>' +
+    '<ellipse cx="0" cy="0" rx="0.6" ry="1.5" fill="#8a7550"/>' +
+    '</g></g>';
+}
+function cafeDoorDress() {
+  return '<path d="M13,72 q1,16 0,33 M21,71 q-1,18 0,36 M28,72.4 q1,14 0,33 M13,124 q1,16 0,36 M21,123 q-1,18 0,39 M28,124 q1,14 0,36" fill="none" stroke="#2a1608" stroke-width="0.6" opacity="0.45"/>' +
+    '<path d="M9,107.4 V67.6 L32.4,69.6 M9,163.6 V119.6 H32.4" fill="none" stroke="#6b4a20" stroke-width="0.7" opacity="0.5"/>' +
+    '<path d="M30,122.4 v2.6" stroke="#1a1008" stroke-width="1.1" stroke-linecap="round" opacity="0.8"/>' +
+    '<path d="M38.4,63.4 V172" stroke="#ffa040" stroke-width="0.8" opacity="0.22"/>' +
+    '<path d="M0,178 L44,176 L46,178.6 L0,181 Z" fill="#1a1008" opacity="0.45"/>';
+}
+// FOREGROUND, at the frame edge and in front of everything. The nearest plane
+// is the darkest thing in a dark room, picked out by the lamp on its far edges.
+// Bottom left: the back of a chair like the room's two, pulled up to a table
+// this side of the frame. Bottom right: the corner of that table, a bud vase
+// of dried stems and a sugar caster standing on it.
+function cafeNear() {
+  var s = '<path d="M9,262 Q7,238 11,216 M55,262 Q57,238 53,216" fill="none" stroke="#1a1008" stroke-width="4.6" stroke-linecap="round"/>' +
+    '<path d="M11,217 Q32,207 53,217" fill="none" stroke="#1a1008" stroke-width="5.4" stroke-linecap="round"/>' +
+    '<path d="M12,231 Q32,224 52,231 M11,246 Q32,239 53,246" fill="none" stroke="#1a1008" stroke-width="3.6" stroke-linecap="round"/>' +
+    '<path d="M11,214.6 Q32,204.6 53,214.6" fill="none" stroke="#a06a38" stroke-width="0.9" stroke-linecap="round" opacity="0.5"/>' +
+    '<path d="M13,229.4 Q32,222.6 51,229.4 M12,244.4 Q32,237.6 52,244.4" fill="none" stroke="#6b4a20" stroke-width="0.7" stroke-linecap="round" opacity="0.45"/>' +
+    '<path d="M8.6,220 Q6.6,240 7.6,258" fill="none" stroke="#6b4a20" stroke-width="0.7" opacity="0.4"/>';
+  s += '<path d="M408,249 L436,231 L500,231 L500,249 Z" fill="#2a1808"/>' +
+    '<path d="M408,249 L500,249 L500,260 L411,260 Z" fill="#1a1008"/>' +
+    '<path d="M440,234 L488,234 L483,238.6 L433,238.6 Z" fill="#c07a48" opacity="0.1"/>' +
+    '<path d="M436,231 L500,231" stroke="#a06a38" stroke-width="1" opacity="0.5"/>' +
+    '<path d="M408,249 L436,231" stroke="#6b4a20" stroke-width="1" opacity="0.55"/>' +
+    '<path d="M408,249 L500,249" stroke="#1a0e06" stroke-width="1.2" opacity="0.9"/>';
+  // bud vase: its dried stems sway a little about the mouth of the vase
+  s += '<ellipse cx="463.6" cy="240.8" rx="8" ry="1.5" fill="#1a0e06" opacity="0.5"/>' +
+    '<g>' + cafeMove('rotate', '-1.2 462 223;1.2 462 223;-1.2 462 223', 6.9, 0.4) +
+    '<path d="M462,223 Q460,209 455,199 M462,223 Q463,207 466,196 M462,223 Q466,213 472,205" fill="none" stroke="#8a7550" stroke-width="0.9" stroke-linecap="round"/>' +
+    '<ellipse cx="454.4" cy="197" rx="1.7" ry="3.2" fill="#a8812c" transform="rotate(-24 454.4 197)"/>' +
+    '<ellipse cx="466.6" cy="193.6" rx="1.7" ry="3.4" fill="#c9a441" transform="rotate(14 466.6 193.6)"/>' +
+    '<ellipse cx="473.4" cy="203" rx="1.6" ry="3" fill="#a8812c" transform="rotate(36 473.4 203)"/>' +
+    '</g>' +
+    '<path d="M457.5,240 Q455,232 459.5,227 L459.5,222 H464.5 V227 Q469,232 466.5,240 Z" fill="#3a2210"/>' +
+    '<path d="M464,227.4 Q468,232 466,240 H463.4 Q465,233 462.6,227.4 Z" fill="#1a1008" opacity="0.5"/>' +
+    '<path d="M458.6,236.6 Q457.6,232 460.6,228.4" fill="none" stroke="#c07a48" stroke-width="0.8" stroke-linecap="round" opacity="0.6"/>' +
+    '<path d="M459.5,222 H464.5" stroke="#a06a38" stroke-width="0.8" opacity="0.7"/>';
+  // sugar caster
+  s += '<ellipse cx="487" cy="243.6" rx="5.6" ry="1.2" fill="#1a0e06" opacity="0.5"/>' +
+    '<path d="M482.6,243 L483.4,234 H488.6 L489.4,243 Z" fill="#3a2a18"/>' +
+    '<path d="M483,234 Q486,229.4 489,234 Z" fill="#8a7550"/>' +
+    '<path d="M484,241.6 L484.6,235.4" stroke="#d8c4a4" stroke-width="0.7" stroke-linecap="round" opacity="0.5"/>';
+  return s;
+}
+// cafe_3 and cafe_4: the slid section is the wall, so it has the wall's stripe
+// and skirting. Drawn on the section, under its outline and its frame.
+function cafePanelDress() {
+  return cafeStripes(104, 188, 51, 130) +
+    '<path d="M104,165 H188 V170 H104 Z" fill="#2a1808" opacity="0.4"/>' +
+    '<path d="M104,165 H188" stroke="#6b4a20" stroke-width="0.6" opacity="0.4"/>';
+}
+
+// ---- cafe_2, the close-up. The same room, seen from the table top. ----
+// Far plane: the wainscot, one framed crossword and the small lamp, dim and
+// soft behind the cup.
+function cafeCupRoom() {
+  return '<rect x="0" y="112" width="500" height="63" fill="#5a3a1a" opacity="0.2"/>' +
+    '<path d="M0,112 H500" stroke="#6b4a20" stroke-width="2.4" opacity="0.2"/>' +
+    '<g opacity="0.62">' +
+      '<path d="M20,-8 L110,-4 L110,86 L20,82 Z" fill="#2a1808"/>' +
+      '<path d="M29,1 L101,4 L101,77 L29,74 Z" fill="#e8dcc4" opacity="0.3"/>' +
+      '<path d="M47,2 v72.6 M65,2.6 v72.8 M83,3.4 v72.8 M29,20 h72 M29,38.4 h72 M29,56.6 h72" fill="none" stroke="#8a7550" stroke-width="0.9" opacity="0.4"/>' +
+      '<rect x="47" y="2.6" width="18" height="17.6" fill="#3a2a18" opacity="0.6"/>' +
+      '<rect x="29" y="20.4" width="18" height="18" fill="#3a2a18" opacity="0.6"/>' +
+      '<rect x="83" y="38.8" width="18" height="18" fill="#3a2a18" opacity="0.55"/>' +
+      '<rect x="65" y="57" width="18" height="18" fill="#3a2a18" opacity="0.55"/>' +
+    '</g>' +
+    '<circle cx="432" cy="34" r="74" fill="url(#cupLight)" opacity="0.7"/>' +
+    '<path d="M410,20 Q414,3 432,3 Q450,3 454,20 Q443,24 432,24 Q421,24 410,20 Z" fill="#8b6840" opacity="0.4"/>' +
+    '<ellipse cx="432" cy="22" rx="12" ry="3.4" fill="#ffeaa7" opacity="0.3">' + cafeEase('opacity', '0.22;0.36;0.26;0.22', 6.8) + '</ellipse>';
+}
+// The table top: board seams, grain, a knot, the lamp's sheen, the saucer's
+// shadow, and two sugar lumps left beside the cup.
+function cafeCupTable() {
+  function lump() {
+    return '<ellipse cx="42" cy="218.4" rx="13" ry="2.4" fill="#1a1008" opacity="0.36"/>' +
+      '<path d="M30,203 H46 V217 H30 Z" fill="#d8c4a4"/>' +
+      '<path d="M46,203 L51,198.6 V212.6 L46,217 Z" fill="#c4ae8c"/>' +
+      '<path d="M30,203 L35,198.6 H51 L46,203 Z" fill="#f0e4d0"/>';
+  }
+  return '<ellipse cx="250" cy="198" rx="240" ry="20" fill="url(#cupLight)" opacity="0.55"/>' +
+    '<path d="M0,206 H500 M0,243 H500" fill="none" stroke="#3a1a08" stroke-width="1" opacity="0.28"/>' +
+    '<path d="M0,207.2 H500 M0,244.2 H500" fill="none" stroke="#a0522d" stroke-width="0.6" opacity="0.25"/>' +
+    '<path d="M14,186 q30,-2 62,0 M330,184 q40,2 84,-1 M424,199 q26,-2 58,1 M8,229 q24,2 50,0 M400,222 q36,-2 78,0 M150,253 q40,-2 90,0 M300,251.6 q30,2 70,0 M30,252.6 q20,-1.6 44,0" fill="none" stroke="#6b3a10" stroke-width="0.7" opacity="0.4"/>' +
+    '<ellipse cx="456" cy="212.4" rx="6" ry="1.9" fill="#6b3a10" opacity="0.45"/>' +
+    '<path d="M445,212.4 q11,-5 22,0 q-11,5 -22,0 Z" fill="none" stroke="#6b3a10" stroke-width="0.7" opacity="0.4"/>' +
+    '<ellipse cx="258" cy="236" rx="170" ry="21" fill="#1a1008" opacity="0.34"/>' +
+    lump() + '<g transform="translate(27,13) rotate(-10 40 210)">' + lump() + '</g>';
+}
+// On the saucer (inside the cup's own scaled group): the ring of its well, the
+// light on its far rim, and a teaspoon lying on it.
+function cafeCupSaucer() {
+  return '<ellipse cx="250" cy="186.4" rx="60" ry="6.8" fill="none" stroke="#d4c4a0" stroke-width="0.9" opacity="0.8"/>' +
+    '<path d="M177,182 Q206,176.8 250,176.4" fill="none" stroke="#f4efe4" stroke-width="0.8" stroke-linecap="round" opacity="0.5"/>' +
+    '<ellipse cx="190.4" cy="189.8" rx="8" ry="2.2" fill="#8a7550" opacity="0.4"/>' +
+    '<path d="M196,189.4 L213,192.4" stroke="#c9a441" stroke-width="2" stroke-linecap="round"/>' +
+    '<path d="M196.4,188.9 L212.6,191.8" stroke="#f0d68a" stroke-width="0.6" stroke-linecap="round"/>' +
+    '<ellipse cx="189.6" cy="188.4" rx="7.4" ry="2.8" fill="#c9a441" transform="rotate(8 189.6 188.4)"/>' +
+    '<ellipse cx="188.8" cy="188" rx="4.8" ry="1.5" fill="#f0d68a" opacity="0.7" transform="rotate(8 189.6 188.4)"/>';
+}
+// The glaze: one highlight down the lit side, one shade band down the far
+// side, a glint. All three stay clear of the clue.
+function cafeCupGlaze() {
+  return '<path d="M179,104.6 Q182,152 212,168 Q184,150 184,105.4 Z" fill="#f0e4d0" opacity="0.6"/>' +
+    '<path d="M321,104.6 Q318,152 288,168 Q316,150 316,105.4 Z" fill="#8a7550" opacity="0.22"/>' +
+    '<path d="M190.4,113 Q189.6,122 191.6,129" fill="none" stroke="#f4efe4" stroke-width="2" stroke-linecap="round" opacity="0.55"/>';
+}
+// The rim's lit edge, the crema ring, the lamp on the coffee, three bubbles.
+function cafeCupCoffee() {
+  return '<path d="M182,96.2 Q211,88.9 250,88.8" fill="none" stroke="#f4efe4" stroke-width="0.9" stroke-linecap="round" opacity="0.6"/>' +
+    '<ellipse cx="250" cy="102.4" rx="61" ry="6.4" fill="none" stroke="#6b4020" stroke-width="1.4" opacity="0.7"/>' +
+    '<path d="M205,100.6 Q226,97 252,96.8" fill="none" stroke="#a0522d" stroke-width="1.6" stroke-linecap="round" opacity="0.5">' + cafeEase('opacity', '0.3;0.6;0.42;0.3', 5.9, 0.3) + '</path>' +
+    '<circle cx="287" cy="104.4" r="1.7" fill="#a0623a" opacity="0.7"/>' +
+    '<circle cx="292.4" cy="102.8" r="1.1" fill="#a0623a" opacity="0.6"/>' +
+    '<circle cx="281.6" cy="105.6" r="0.9" fill="#a0623a" opacity="0.6"/>';
+}
+// Foreground, bottom right, cut by the frame: the corner of the folded napkin.
+function cafeCupNear() {
+  return '<path d="M440,233 L420,260 H413 L436,232 Z" fill="#1a1008" opacity="0.3"/>' +
+    '<path d="M440,232 L500,224 V260 H420 Z" fill="#d8c4a4"/>' +
+    '<path d="M447,237 L500,230 M447,237 L431,260" fill="none" stroke="#b8a484" stroke-width="1"/>' +
+    '<path d="M440,232 L500,224" stroke="#f0e4d0" stroke-width="1.2" opacity="0.7"/>';
+}
+
 // Scene 0: Push open the door. Cafe interior, warm lamplight, mismatched tables, framed puzzles
 STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -26,6 +373,7 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <rect x="0" y="130" width="500" height="40" fill="#5a3a1a" opacity="0.35"/>
 <line x1="0" y1="130" x2="500" y2="130" stroke="#6b4a20" stroke-width="2" opacity="0.3"/>
 <line x1="0" y1="168" x2="500" y2="168" stroke="#6b4a20" stroke-width="1" opacity="0.2"/>
+${cafeWallDress()}
 <!-- FRAMED PUZZLES. The best idea in the room and previously the least
      visible: cream rects at 0.2 with 5px serif text, which is a smudge. A
      framed crossword reads at any size as a GRID of black and white cells, so
@@ -76,6 +424,7 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 
 <!-- Floorboards converge toward the back wall. -->
 <path d="M80 170 L12 260 M150 170 L115 260 M225 170 L215 260 M295 170 L320 260 M365 170 L425 260 M435 170 L525 260 M0 192 H500 M0 220 H500 M0 254 H500" fill="none" stroke="#6b4a20" stroke-width=".8" opacity=".2"/>
+${cafeFloorDress()}
 <!-- Service counter, behind the seating: coffee machine, grinder and cups. -->
 <path d="M290 146 H496 V180 H290Z" fill="#5a3418"/>
 <path d="M296 151 H490 V176 H296Z" fill="#6b3a10"/>
@@ -99,6 +448,7 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M415 135 Q418 127 422 134 M425 135 Q429 127 433 135" fill="none" stroke="#c07a48" stroke-width="3"/>
 <path d="M452 119 H464 L467 137 H449Z" fill="#a06a38"/>
 <path d="M453 119 V111 H463 V119" fill="#5a3418"/>
+${cafeCounterDress()}
 <!-- The round table's chair. It is drawn BEFORE the table so the table
      overlaps its seat: from the front you see the back above the top and
      the legs below it, which is what "pulled up to the table" looks like. -->
@@ -125,6 +475,7 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <ellipse cx="120" cy="196" rx="46" ry="9" fill="#6b3a10" opacity="0.9"/>
 <ellipse cx="120" cy="193" rx="46" ry="9" fill="#a0623a"/>
 <ellipse cx="112" cy="190" rx="24" ry="4" fill="#c07a48" opacity="0.35"/>
+${cafeTablePool()}
 
 <!-- A CUP with a handle, a saucer, and a real curve to the lip. It sits
      well inside the top ellipse (cx120 cy193 rx46 ry9), saucer foreshortened
@@ -213,6 +564,7 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <animate attributeName="opacity" values="0.52;0.8;0.52" dur="5.2s" begin="0.3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 
+${cafeAir()}
 <!-- ====================
      THE DOOR, rebuilt. It was two flat rects and a dot. A door reads as a door
      because of its FRAME, its PANELS, and the fact that it stands ajar: the
@@ -234,9 +586,11 @@ STORY_SCENES['cafe_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M45,68 Q48,68 50,72 Q51,76 52,79 L43,79 Q44,74 45,68 Z" fill="#c9a441" opacity="0.8"/>
 <circle cx="47.5" cy="81" r="1.4" fill="#a8812c" opacity="0.8"/>
 
+${cafeDoorDress()}
 <!-- Warm light spill from door -->
 <path d="M44,58 Q86,96 96,176 L44,176 Z" fill="#ffa040" opacity="0.07"/>
 <path d="M44,64 Q74,100 80,176 L44,176 Z" fill="#ffeaa7" opacity="0.05"/>
+${cafeNear()}
 </svg>`;
 
 // Scene 1: Barista with ink-stained fingers, reusing the cafe interior of scene 0
@@ -258,6 +612,7 @@ STORY_SCENES['cafe_1'] = STORY_SCENES['cafe_0']
   // gradient resolve against the wrong scene.
   .replace(/id="(lampGlow2|lampGlow|warmGlow|cafeWall|cafeBg)"/g, 'id="$1C1"')
   .replace(/url\(#(lampGlow2|lampGlow|warmGlow|cafeWall|cafeBg)\)/g, 'url(#$1C1)')
+  .replace(/(id="|url\(#)(cafeLv[A-Za-z]+)/g, '$1$2C1')
   .replace('</svg>', `
 <!-- BARISTA, carrying the cup as part of the character rig -->
 ${bcMissionPlace('barista','work',214,243,139)}
@@ -289,18 +644,21 @@ STORY_SCENES['cafe_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </defs>
 <rect width="500" height="260" fill="url(#cupBg)"/>
 <circle cx="250" cy="130" r="180" fill="url(#cupLight)"/>
+${cafeCupRoom()}
 <!-- Table surface close-up -->
 <rect x="0" y="175" width="500" height="85" fill="#8b4513" opacity="0.6"/>
 <rect x="0" y="175" width="500" height="3" fill="#a0522d" opacity="0.3"/>
 <!-- Wood grain -->
 <line x1="0" y1="195" x2="500" y2="195" stroke="#6b3a10" stroke-width="0.5" opacity="0.15"/>
 <line x1="0" y1="215" x2="500" y2="215" stroke="#6b3a10" stroke-width="0.5" opacity="0.1"/>
+${cafeCupTable()}
 <!-- Scaling group for the big, classic mug -->
 <!-- LOOK FOR: scale(2.3) &lt;- Adjust this number to control the mug size -->
 <g transform="translate(250, 145) scale(1.9) translate(-250, -145)">
   <!-- Saucer -->
   <ellipse cx="250" cy="188" rx="85" ry="12" fill="#d4c4a0" opacity="1"/>
   <ellipse cx="250" cy="186" rx="80" ry="10" fill="#e8d8c0" opacity="1"/>
+  ${cafeCupSaucer()}
   <!-- Mug Base (Taller Foot) -->
   <path d="M225,170 L215,185 Q250,192 285,185 L275,170 Z" fill="#d4c4a0" opacity="1"/>
   <!-- Mug handle: drawn BEFORE the body, both ends running inside the cup
@@ -311,11 +669,13 @@ STORY_SCENES['cafe_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <path d="M175,100 Q180,175 250,175 Q320,175 325,100 Q250,88 175,100 Z" fill="#e8d8c0" opacity="1"/>
   <!-- Mug inner shadow for depth -->
   <path d="M185,105 Q190,170 250,170 Q310,170 315,105 Q250,95 185,105 Z" fill="#3a1a08" opacity="0.1"/>
+  ${cafeCupGlaze()}
   <!-- Mug rim -->
   <ellipse cx="250" cy="100" rx="75" ry="12" fill="#f0e4d0" opacity="1"/>
   <ellipse cx="250" cy="100" rx="68" ry="9" fill="#6b4020" opacity="0.4"/>
   <!-- Coffee surface -->
   <ellipse cx="250" cy="102" rx="66" ry="8" fill="#3a1a08" opacity="1"/>
+  ${cafeCupCoffee()}
   <!-- Golden text on cup (Sharp and clear) -->
   <g>
     <text x="250" y="138" text-anchor="middle" fill="#ffd700" stroke="#3a1a08" stroke-width="0.35" paint-order="stroke" font-family="'JetBrains Mono',monospace" font-size="6.5" opacity="1" letter-spacing="0.2">Something instantly perky,</text>
@@ -330,6 +690,7 @@ STORY_SCENES['cafe_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <circle cx="180" cy="70" r="1.5" fill="#ffa040" opacity="0.2"><animate attributeName="opacity" values="0.1;0.3;0.1" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <circle cx="320" cy="50" r="1" fill="#ffeaa7" opacity="0.15"><animate attributeName="opacity" values="0.08;0.25;0.08" dur="3.5s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
 <circle cx="150" cy="100" r="1" fill="#ffeaa7" opacity="0.12"><animate attributeName="opacity" values="0.06;0.2;0.06" dur="5s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></circle>
+${cafeCupNear()}
 </svg>`;
 
 // Scene 3: She pulls the lever behind the espresso machine and a section of
@@ -348,6 +709,7 @@ function cafeSlideScene(sfx, wave) {
     // a derived scene duplicates cafe_0's ids, so they are suffixed
     .replace(/id="(lampGlow2|lampGlow|warmGlow|cafeBg)"/g, 'id="$1' + sfx + '"')
     .replace(/url\(#(lampGlow2|lampGlow|warmGlow|cafeBg)\)/g, 'url(#$1' + sfx + ')')
+    .replace(/(id="|url\(#)(cafeLv[A-Za-z]+)/g, '$1$2' + sfx)
     // the middle frame lived on the moving section; it is redrawn on the panel
     .replace(/<g opacity="0\.92">\s*<path d="M198,38[\s\S]*?<\/g>/, '')
     // the grinder stood exactly where her lever hand goes; it moves to the
@@ -427,6 +789,7 @@ function cafeSlideScene(sfx, wave) {
     '<path d="M104,130 H188 V170 H104 Z" fill="#5a3a1a" opacity="0.55"/>' +
     '<path d="M104,130 H188" stroke="#6b4a20" stroke-width="2" opacity="0.5"/>' +
     '<path d="M110,137 H182 V164 H110 Z" fill="none" stroke="#6b4a20" stroke-width="1" opacity="0.35"/>' +
+    cafePanelDress() +
     '<path d="M104,50 H188 V170 H104 Z" fill="none" stroke="#2a1608" stroke-width="1.6"/>' +
     // its leading edge, lit gold by the passage it has just uncovered
     '<path d="M185,51 H188 V169 H185 Z" fill="#ffd070" opacity="0.45"/>' +

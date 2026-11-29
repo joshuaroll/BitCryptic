@@ -34,7 +34,7 @@
 var CLUE_ANNOTATIONS = {
   // 01. CAFE: Whispers Among the Pines (forest story, step 3)
   'Face remodelled into a place for coffee (4)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Face',
@@ -60,7 +60,7 @@ var CLUE_ANNOTATIONS = {
 
   // 00. WELCOME: Washed Ashore (docks story, step 4)
   'Embracing towel comes with warm greeting (7)': {
-    tutorial: 'forest',
+    tutorial: 'docks',
     segments: [
       {
         text: 'Embracing',
@@ -108,7 +108,7 @@ var CLUE_ANNOTATIONS = {
 
   // 03. TOWER: The Heart of the Island (town story, step 3, multi_puzzle 1/3)
   'Wrote, mangled, a tall building (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Wrote',
@@ -130,7 +130,7 @@ var CLUE_ANNOTATIONS = {
 
   // 04. LIBRARY: The Heart of the Island (town story, step 3, multi_puzzle 2/3)
   'Moved by rail right to the book house (7)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Moved',
@@ -162,7 +162,7 @@ var CLUE_ANNOTATIONS = {
 
   // 05. WORKSHOP: The Heart of the Island (town story, step 3, multi_puzzle 3/3)
   'Hop works, scrambled, a place to build (8)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Hop works',
@@ -184,7 +184,7 @@ var CLUE_ANNOTATIONS = {
 
   // 06. HERO: The Tower's Challenge (adventure story, step 2)
   'Warrior seized by the road (4)': {
-    tutorial: 'forest',
+    tutorial: 'docks',
     segments: [
       {
         text: 'Warrior',
@@ -310,7 +310,7 @@ var CLUE_ANNOTATIONS = {
 
   // 12. GEARS: Gears and Clues (workshop story, step 4)
   'Rages shattered these cogs (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Rages',
@@ -336,7 +336,7 @@ var CLUE_ANNOTATIONS = {
 
   // 13. PARTS: Gears and Clues (workshop story, step 5)
   'Traps reworked become components (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Traps',
@@ -471,7 +471,7 @@ var CLUE_ANNOTATIONS = {
 
   // 18. INFERNO: The Dragon's Hoard (lair story, step 5)
   'Iron fen forged into a blaze (7)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Iron fen',
@@ -497,7 +497,7 @@ var CLUE_ANNOTATIONS = {
 
   // 19. TREASURE: The Dragon's Hoard (lair story, step 7)
   'Riches make one strangely austerer (8)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Riches',
@@ -534,7 +534,7 @@ var CLUE_ANNOTATIONS = {
 
   // 21. CRATER: The Mark on The Moon (moon story, step 5)
   'Lunar feature from confused tracer (6)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Lunar feature',
@@ -605,7 +605,7 @@ var CLUE_ANNOTATIONS = {
 
   // 24. NOVA: Celestial Wordplay (observatory story, step 5)
   'Stellar explosion in casino vault (4)': {
-    tutorial: 'forest',
+    tutorial: 'docks',
     segments: [
       {
         text: 'Stellar explosion',
@@ -683,7 +683,7 @@ var CLUE_ANNOTATIONS = {
 
   // 27. VOYAGE: The Sky Captain's Collection (airship story, step 3)
   'Savoy agent conceals a journey (6)': {
-    tutorial: 'forest',
+    tutorial: 'docks',
     segments: [
       {
         text: 'Savoy agent',
@@ -705,7 +705,7 @@ var CLUE_ANNOTATIONS = {
 
   // 28. COAST: The Sky Captain's Collection (airship story, step 5)
   'Tacos, adrift, along the shoreline (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Tacos',
@@ -765,7 +765,7 @@ var CLUE_ANNOTATIONS = {
 
   // 40. DRAWER: Simon's Collection (airship bonus, showClueChallenge)
   'Reward sent back: a place for socks (6)': {
-    tutorial: 'docks',
+    tutorial: 'town',
     segments: [
       {
         text: 'Reward',
@@ -787,7 +787,7 @@ var CLUE_ANNOTATIONS = {
 
   // 41. MOCHA: Order a Puzzle (cafe napkin rotation, showGameModal)
   'Flustered macho gets a coffee (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Flustered',
@@ -813,7 +813,7 @@ var CLUE_ANNOTATIONS = {
 
   // 42. DECAF: Order a Puzzle (cafe napkin rotation, showGameModal)
   'Faced about for coffee without the kick (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Faced',
@@ -837,9 +837,9 @@ var CLUE_ANNOTATIONS = {
     ]
   },
 
-  // 43. STAR: Learn: Reversals (docks tutorial, step 2)
+  // 43. STAR: Learn: Reversals (town lesson)
   'Vermin returning as a celestial body (4)': {
-    tutorial: 'docks',
+    tutorial: 'town',
     segments: [
       {
         text: 'Vermin',
@@ -864,9 +864,9 @@ var CLUE_ANNOTATIONS = {
     ]
   },
 
-  // 44. LEAF: Learn: Hidden Words (forest tutorial, step 2)
+  // 44. LEAF: Learn: Hidden Words (docks lesson, and the Docks story warm-up)
   'Page found in maple aftermath (4)': {
-    tutorial: 'forest',
+    tutorial: 'docks',
     segments: [
       {
         text: 'Page',
@@ -908,9 +908,9 @@ var CLUE_ANNOTATIONS = {
     ]
   },
 
-  // 46. TALES: Learn: Anagrams (town tutorial, step 2)
+  // 46. TALES: Learn: Anagrams (forest lesson)
   'Steal, somehow, these stories (5)': {
-    tutorial: 'town',
+    tutorial: 'forest',
     segments: [
       {
         text: 'Steal',

@@ -28,7 +28,8 @@ const DIR = path.join(ROOT, 'scenes') + path.sep;
 // to be evaluated before anything that uses bcPlace(). art-kit.js (bcArt) likewise.
 const FILES = ['approved-cast.js', 'characters.js', 'art-kit.js', 'forest.js', 'adventure.js', 'beach.js',
   'cafe.js', 'cove.js', 'skyship.js', 'docks.js', 'library.js', 'observatory.js',
-  'town.js', 'workshop.js', 'lair.js', 'moon.js', 'wreck.js', 'hidden.js'];
+  'town.js', 'workshop.js', 'lair.js', 'moon.js', 'wreck.js', 'hidden.js',
+  'home.js', 'pond.js', 'yacht.js'];
 
 async function renderKeys(keys, outDir) {
   fs.mkdirSync(outDir, { recursive: true });

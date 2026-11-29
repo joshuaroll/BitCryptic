@@ -210,11 +210,10 @@ body.look-next .hud-title::after {
   background: #F2C14E;
 }
 
-/* Both toggles are in Settings already (Clue Anatomy, Lessons Before Stories),
-   and Reset View is the globe on the toolbar. */
+/* Clue Anatomy is in Settings already, and Reset View is the globe on the
+   toolbar. */
 body.look-next .hud-controls > button[onclick="resetView()"],
-body.look-next #hud-anatomy,
-body.look-next #hud-lessons {
+body.look-next #hud-anatomy {
   display: none;
 }
 

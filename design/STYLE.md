@@ -137,6 +137,50 @@ Two stacks, nothing else (`font.clue`, `font.paper` in tokens.json; decision 202
   (wreck_3-5, 7, 9, 10, wreck_return_2, wreck_return_4). The scene draws only table, book and cast.
 - **The Sounding Fork is a tuning fork**, line knotted through the stem, tines down. Never a spoon.
 
+## Levels (the standard, Joshua 2026-11-17)
+
+**The look of the workshop, the detail of the house.** Every story scene is held to one
+level of style, depth and motion, measured by `npm run levels` (`scripts/scene-levels.cjs`,
+floor in `design/scene-levels.json`).
+
+The look (from `workshop_*`):
+
+- Flat shapes, one shade band, one highlight. No airbrushed gradients on objects; a gradient
+  is for sky, floor falloff and a light source, nothing else.
+- One warm light the eye can find (a lamp, a window, a fire, the moon) and a pool of it on
+  the nearest surface. Everything else sits a step darker.
+- The cast is the only thing with a full ink line at fg weight. Props near the cast take the
+  mid line, the backdrop none.
+- A limited palette per location: the biome roles, plus one accent that belongs to the puzzle.
+
+The detail (from `house_*`):
+
+- Four planes that read: far, bg, mid, fg, each veiled toward the biome haze. Something
+  crosses in FRONT of the action in every wide shot (a post, a fern, a table edge).
+  It stands on the ground or a surface and belongs to the place. Joshua has turned down
+  three that did not (2026-11-17): a branch hanging into the sky from the top of the frame
+  (Town), grass growing out of open water (Docks pier), a tall white pole at a frame edge
+  (yacht). Do not bring any of them back.
+- Surfaces carry their material: plank seams, stone courses, grain, weave. Never one flat fill
+  wider than a third of the frame.
+- The room has been lived in: six or more small things that are not the puzzle (a mug, a coil
+  of rope, a moth at the lamp). They are seated on surfaces, with contact shadows.
+- Every wide shot holds at least 220 drawn shapes. A close-up (listed in `scene-levels.json`)
+  is one object by design and holds 40.
+
+The motion:
+
+- Six or more loops in a wide shot, on at least four different durations, so nothing pulses
+  in unison. Every one eased (`calcMode="spline"`), every one seamless.
+- Three kinds, always: the light (flicker, glow), the air (dust, mist, leaves, water), and
+  one living thing (breath, a blink, a tail).
+- Nothing moves that the story has not earned: ambient motion is slow (3 to 9 s) and small.
+
+Raising a scene to level is ADDITIVE. Keep its composition, its colours (rule 6) and every
+character and line of text exactly as they are; add planes, material, small props and motion.
+When a location reaches the floor, add it to `held` in `scene-levels.json`: `npm run verify`
+then fails if it ever slips.
+
 ## Adding a prop
 
 1. Add `DEFS['name']` in `scenes/art-kit.js`: `defaults`, `width(o)` (footprint, drives the

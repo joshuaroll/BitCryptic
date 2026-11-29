@@ -41,18 +41,25 @@ test('the keeper is introduced before he teaches, and the player wakes once', as
   // The intro is the storm and the rescue: nothing to solve, nothing to choose.
   const intro = await page.evaluate(`INTRO_STORY.steps.map(function (s) { return s.type; })`) as string[];
   expect(intro.filter((t) => t !== 'narrative')).toEqual(['complete']);
-  // The lesson choice sits after the first solve and lands on the closing beat.
-  const choice = await page.evaluate(`(function () {
-    var st = STORIES.docks.steps, c = st.findIndex(function (s) { return s.type === 'choice'; }), p = st.findIndex(function (s) { return s.type === 'puzzle'; });
-    return { after: c > p, lands: st[c].choices.map(function (x) { return st[x.next].type; }) };
-  })()`) as any;
-  expect(choice).toEqual({ after: true, lands: ['complete', 'complete'] });
+  // Nobody is asked whether they want lessons (Joshua, 2026-11-17): the Docks
+  // story has nothing to choose, and the keeper no longer offers.
+  const docks = await page.evaluate(`STORIES.docks.steps.map(function (s) { return { type: s.type, text: s.text }; })`) as any[];
+  expect(docks.filter((s) => s.type === 'choice')).toEqual([]);
+  expect(docks.map((s) => s.text).join(' ')).not.toMatch(/put the lesson in front|go without/);
+  expect(docks[docks.length - 1].type).toBe('complete');
 });
 
 test('the first clue is a hidden word and nothing before it teaches reading backwards as the way in', async ({ page }) => {
   await boot(page, { progress: EARLY });
-  const steps = await page.evaluate(`STORIES.docks.steps.map(function (s) { return { type: s.type, text: s.text }; })`) as any[];
-  const puzzle = steps.findIndex((s) => s.type === 'puzzle');
+  const steps = await page.evaluate(`STORIES.docks.steps.map(function (s) { return { type: s.type, text: s.text, lesson: s.lessonId || null }; })`) as any[];
+  // The first solve is the Docks warm-up, a hidden word, borrowed whole from
+  // the Docks lesson. The note's own clue is the second.
+  const warm = steps.findIndex((s) => s.type === 'puzzle');
+  expect(steps[warm].lesson).toBe('docks');
+  expect(steps[warm].text).toContain('"Page found in maple aftermath (4)"');
+  expect(steps[warm].text).toBe(await page.evaluate(`TUTORIALS.docks.steps[0].text`));
+  const puzzle = steps.findIndex((s) => s.type === 'puzzle' && !s.lesson);
+  expect(puzzle).toBeGreaterThan(warm);
   expect(steps[puzzle].text).toContain('"Embracing towel comes with warm greeting (7)"');
   // The keeper says so before the player starts turning words round.
   expect(steps[puzzle].text).toContain('Nothing goes backwards in this one');
@@ -96,7 +103,17 @@ test('the opening runs from the storm to the first clue without stopping at the 
   await page.waitForTimeout(3500);
   await expect(page.locator('#tutorial-overlay')).toHaveCount(0);
   await expect(page.locator('#unlock-banner')).not.toHaveClass(/show/);
-  await advance(9, 1, 6);
+  await advance(11, 1, 6);
+  // The warm-up: no teaching until it is needed, and a clean solve gets one line.
+  await expect(page.locator('#story-text')).toContainText('Page found in maple aftermath (4)');
+  await expect(page.locator('.story-teach')).toHaveCount(0);
+  await page.locator('#story-panel input[type=text]').fill('leaf');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#story-progress-label')).toHaveText('7 / 11');
+  await expect(page.locator('#story-text')).toContainText('LEAF was hiding across');
+  await expect(page.locator('#story-text')).not.toContainText('Indicators to watch for');
+  await page.locator('#story-continue').click();
+  await expect(page.locator('#story-progress-label')).toHaveText('8 / 11');
   // A long beat brings its controls into view by itself.
   await expect(page.locator('#story-panel input[type=text]')).toBeInViewport();
   await page.locator('#story-panel input[type=text]').fill('welcome');
@@ -131,7 +148,7 @@ test('moved beats keep their art, and the docks story opens on the note', async 
   await expect(page.locator('#story-text')).toContainText('A lantern flickers at the end of the pier');
   await expect(page.locator('#story-scene svg')).toHaveCount(1);
   // The puzzle still leads to the keeper's welcome, not past it.
-  const after = await page.evaluate(`(function () { var p = STORIES.docks.steps.find(function (s) { return s.type === 'puzzle'; }); return STORIES.docks.steps[p.next].text; })()`);
+  const after = await page.evaluate(`(function () { var p = STORIES.docks.steps.find(function (s) { return s.type === 'puzzle' && !s.lessonId; }); return STORIES.docks.steps[p.next].text; })()`);
   expect(after).toContain('"Welcome." He grins');
 });
 
@@ -140,12 +157,12 @@ test('a bookmark from the old beat order restarts the story', async ({ page }) =
   // index 3 is the beat after it, so resuming there would skip the clue.
   await boot(page, { progress: { ...EARLY, storyProgress: { docks: { visited: [0, 1, 2, 3] } } } });
   await page.evaluate(`startStory('docks')`);
-  await expect(page.locator('#story-progress-label')).toHaveText('1 / 9');
+  await expect(page.locator('#story-progress-label')).toHaveText('1 / 11');
   // A bookmark made now carries the story's rev and does resume.
   await page.evaluate(`gotoStep(1)`);
   await page.evaluate(`closeStory()`);
   await page.evaluate(`startStory('docks')`);
-  await expect(page.locator('#story-progress-label')).toHaveText('2 / 9');
+  await expect(page.locator('#story-progress-label')).toHaveText('2 / 11');
 });
 
 test('the wreck is not named on the map until the player has been down', async ({ page }) => {

@@ -113,7 +113,7 @@ function townTerminal(fx, fy, fs) {
     + '<animate attributeName="opacity" values="0.16;0.3;0.16" dur="3.9s" repeatCount="indefinite" ' + e + '/></path>'
     + '<path d="M329.5,169.5 h9 v1 h-9 Z M329.5,172 h6 v1 h-6 Z" fill="#7dffa0" opacity="0.7"/>'
     + '<rect x="336.5" y="174.2" width="2" height="2.6" fill="#7dffa0">'
-    + '<animate attributeName="opacity" values="1;0;1" keyTimes="0;0.5;1" calcMode="discrete" dur="1.1s" repeatCount="indefinite"/></rect>'
+    + '<animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.44;0.5;0.94;1" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1" dur="1.1s" repeatCount="indefinite"/></rect>'
     + '<path d="M327,181 h16 v1 h-16 Z" fill="#454d58"/>'
     + '</g>';
 }
@@ -152,6 +152,479 @@ function townSkyline() {
   return (a < 0 || b < 0) ? '' : s.slice(a, b);
 }
 
+// ====================================================================
+// THE SQUARE'S DRESSING (levels pass, 2026-11-17: design/STYLE.md "Levels").
+// Everything below is ADDED on top of the six shots and shared by all of
+// them, so the square is dressed the same way in every beat: material on the
+// buildings and the paving, a stack of goods against a wall, pigeons, a damp
+// foot to the fountain, and a tub that crosses the frame in front.
+// No text, no cast, no gradients or ids, and no colour that is not already in
+// this file. Every loop goes through townEase / townMove: eased and seamless.
+//
+// Three frames are in play. BUILDING space is town_0's building plane before
+// its 1.5x scale (town_4 and town_5 draw it unscaled). SCREEN space is the
+// 500x260 frame. The fountain pieces take the townFountain's own (x, y, scale).
+// ====================================================================
+var townN = function (v) { return Math.round(v * 100) / 100; };
+// Seeded random, so scattered detail is the same on every draw.
+function townRng(seed) {
+  var s = seed * 9301 + 49297;
+  return function () { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+}
+// Eased loops. One spline per keyTimes interval, always.
+function townTiming(values, dur, begin, kt) {
+  var k = values.split(';').length, t = [], sp = [], i;
+  for (i = 0; i < k; i++) t.push(townN(i / (k - 1)));
+  for (i = 0; i < k - 1; i++) sp.push('0.42 0 0.58 1');
+  return 'values="' + values + '" keyTimes="' + (kt || t.join(';')) + '" calcMode="spline" keySplines="' + sp.join(';')
+    + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite"';
+}
+function townEase(attr, values, dur, begin, kt) {
+  return '<animate attributeName="' + attr + '" ' + townTiming(values, dur, begin, kt) + '/>';
+}
+// Transform loops sit on a group with no transform of its own, inside the placed one.
+function townMove(type, values, dur, begin, kt) {
+  return '<animateTransform attributeName="transform" type="' + type + '" ' + townTiming(values, dur, begin, kt) + ' additive="sum"/>';
+}
+
+// Roof tiles: courses across a roof that runs from (xl0..xr0) at y0 down to
+// (xl1..xr1) at y1, and the staggered joints hanging under each course.
+function townTiles(xl0, xr0, y0, xl1, xr1, y1, n) {
+  var d = '', t = '', i, k, y, a, b, x, step = (y1 - y0) / (n + 1);
+  for (i = 1; i <= n; i++) {
+    k = i / (n + 1); y = y0 + (y1 - y0) * k;
+    a = xl0 + (xl1 - xl0) * k + 0.8; b = xr0 + (xr1 - xr0) * k - 0.8;
+    d += 'M' + townN(a) + ',' + townN(y) + ' H' + townN(b) + ' ';
+    for (x = a + (i % 2 ? 2.6 : 5); x < b - 1; x += 4.8) t += 'M' + townN(x) + ',' + townN(y) + ' v' + townN(step * 0.62) + ' ';
+  }
+  return '<path d="' + d.trim() + '" fill="none" stroke="#3a4250" stroke-width="0.7" opacity="0.4"/>'
+    + '<path d="' + t.trim() + '" fill="none" stroke="#3a4250" stroke-width="0.5" opacity="0.3"/>';
+}
+// Window panes: a glazing cross and a stone sill for each [x, y, w, h].
+function townPanes(list) {
+  var bars = '', sills = '', i, w;
+  for (i = 0; i < list.length; i++) {
+    w = list[i];
+    bars += 'M' + townN(w[0] + w[2] / 2) + ',' + w[1] + ' v' + w[3] + ' M' + w[0] + ',' + townN(w[1] + w[3] * 0.45) + ' h' + w[2] + ' ';
+    sills += 'M' + townN(w[0] - 1) + ',' + townN(w[1] + w[3]) + ' h' + townN(w[2] + 2) + ' v1.5 h' + townN(-w[2] - 2) + ' Z ';
+  }
+  return '<path d="' + bars.trim() + '" fill="none" stroke="#4a5468" stroke-width="0.8" opacity="0.6"/>'
+    + '<path d="' + sills.trim() + '" fill="#9aadc3" opacity="0.55"/>';
+}
+// The hour marks round a clock face.
+function townClockTicks(cx, cy, r0, r1) {
+  var d = '', i, a;
+  for (i = 0; i < 12; i++) {
+    a = i * Math.PI / 6;
+    d += 'M' + townN(cx + Math.sin(a) * (i % 3 ? r0 : r0 - 0.8)) + ',' + townN(cy - Math.cos(a) * (i % 3 ? r0 : r0 - 0.8))
+      + ' L' + townN(cx + Math.sin(a) * r1) + ',' + townN(cy - Math.cos(a) * r1) + ' ';
+  }
+  return '<path d="' + d.trim() + '" fill="none" stroke="#5a6276" stroke-width="0.8" opacity="0.85"/>';
+}
+
+// SKY: three flat streaks of cloud, two of them drifting.
+function townClouds() {
+  function c(x, y, w, h, fill, op) {
+    return '<path d="M' + x + ',' + y + ' q' + townN(w * 0.1) + ',' + townN(-h * 1.1) + ' ' + townN(w * 0.26) + ',' + townN(-h * 0.6)
+      + ' q' + townN(w * 0.12) + ',' + townN(-h * 0.9) + ' ' + townN(w * 0.3) + ',' + townN(-h * 0.1)
+      + ' q' + townN(w * 0.16) + ',' + townN(-h * 0.5) + ' ' + townN(w * 0.26) + ',' + townN(h * 0.3)
+      + ' q' + townN(w * 0.12) + ',' + townN(-h * 0.1) + ' ' + townN(w * 0.18) + ',' + townN(h * 0.4) + ' Z" fill="' + fill + '" opacity="' + op + '"/>';
+  }
+  return '<g data-prop="town-clouds">'
+    + '<g>' + townMove('translate', '0,0;7,0;0,0', 8.6) + c(126, 40, 128, 9, '#9aadc3', 0.2) + c(160, 40, 62, 5, '#aaccee', 0.12) + '</g>'
+    + '<g>' + townMove('translate', '0,0;-5,0;0,0', 7.9, 2) + c(318, 56, 96, 7, '#9aadc3', 0.18) + '</g>'
+    + c(410, 24, 104, 8, '#9aadc3', 0.16)
+    + '</g>';
+}
+
+// FAR ROW (screen space): chimneys on the pale roofs and a few windows barely lit.
+function townFarDress() {
+  return '<g data-prop="town-far-dress">'
+    + '<path d="M104,78.9 v-8.9 h4.4 v6.1 Z M338,82.4 v-8.4 h4.4 v11.4 Z M402,81.9 v-8.9 h4.4 v6.1 Z M482,89.2 v-9.2 h4.4 v11.8 Z" fill="#8a9db3" opacity="0.4"/>'
+    + '<path d="M6,100 h5 v7 h-5 Z M304,104 h5 v7 h-5 Z M312,104 h5 v7 h-5 Z M404,98 h5 v7 h-5 Z M426,98 h5 v7 h-5 Z M452,112 h5 v7 h-5 Z M464,112 h5 v7 h-5 Z M482,112 h5 v7 h-5 Z" fill="#ffeaa7" opacity="0.14"/>'
+    + '</g>';
+}
+
+// BUILDING space: material on the stepped gable, the clock tower, the gabled
+// house and the awning shop. {vane:true} flies a pennant from the tower's
+// apex, which only the wide camera (town_4, town_5) can see.
+function townBuildingDress(o) {
+  o = o || {};
+  var s = '<g data-prop="town-building-dress">', i, y, w, ql = '', qr = '';
+  // the stepped gable: coping on each step, stone courses, panes, a window box
+  s += '<path d="M14,118.6 h20 M34,108.6 h20 M54,98.6 h20 M74,108.6 h20 M94,118.6 h20" fill="none" stroke="#9aadc3" stroke-width="1.2" opacity="0.45"/>'
+    + '<path d="M14,124 h100 M14,152 h100 M24,118 v6 M48,118 v6 M72,118 v6 M96,118 v6 M30,152 v-5 M56,152 v-5 M79,152 v-5 M104,152 v-5 M20,177 h10 M52,177 h6 M76,177 h6 M100,177 h12" fill="none" stroke="#56687e" stroke-width="0.7" opacity="0.5"/>'
+    + townPanes([[36, 130, 14, 16], [60, 130, 14, 16], [84, 130, 14, 16], [36, 158, 14, 16], [60, 158, 14, 16], [84, 158, 14, 16]])
+    + '<path d="M83,175.4 h16 v3.2 h-16 Z" fill="#6b4a18"/>'
+    + '<path d="M83.4,175.4 q1,-3.6 3,-1.4 q1.2,-4 3.6,-1 q1.6,-3.6 3.6,-0.6 q2,-3 4.8,3 Z" fill="#577360"/>'
+    + '<path d="M85.6,172.2 h1.5 v1.5 h-1.5 Z M90.3,171.2 h1.5 v1.5 h-1.5 Z M94.6,172.3 h1.5 v1.5 h-1.5 Z" fill="#8a4a3a"/>';
+  // the clock tower: tiles, a cornice, hour marks, quoins, courses, panes
+  for (i = 0; i < 9; i++) {
+    y = townN(80 + i * 11.4); w = i % 2 ? 3.4 : 5;
+    ql += 'M122,' + y + ' h' + w + ' v5 h-' + w + ' Z ';
+    qr += 'M166,' + y + ' h-' + w + ' v5 h' + w + ' Z ';
+  }
+  s += townTiles(144, 144, 50, 118, 170, 74, 3)
+    + '<path d="M119,74 h50 v2.6 h-50 Z" fill="#7d90a6" opacity="0.7"/>'
+    + '<path d="M122,76.6 h44 v1.6 h-44 Z" fill="#3a4250" opacity="0.25"/>'
+    + townClockTicks(144, 94, 9.4, 10.8)
+    + '<circle cx="144" cy="94" r="1.3" fill="#3a4250"/>'
+    + '<path d="' + ql.trim() + '" fill="#9aadc3" opacity="0.3"/>'
+    + '<path d="' + qr.trim() + '" fill="#3a4250" opacity="0.2"/>'
+    + '<path d="M128,112 h32 M128,143.4 h32 M128,177 h32 M138,112 v-4 M152,112 v-4 M134,143.4 v-4 M146,143.4 v-4 M157,143.4 v-4" fill="none" stroke="#56687e" stroke-width="0.7" opacity="0.55"/>'
+    + townPanes([[128, 120, 14, 18], [148, 120, 14, 18]])
+    // its shop window: a fascia board, glazing bars, goods on show, a ledge
+    + '<path d="M127,147 h36 v2.2 h-36 Z" fill="#8a4a3a" opacity="0.7"/>'
+    + '<path d="M139.3,152 v18 M150.7,152 v18" fill="none" stroke="#4a5468" stroke-width="0.8" opacity="0.7"/>'
+    + '<path d="M134,170 v-6 h3 v6 Z M142,170 v-9 h2.4 v9 Z M146,170 v-5 h4 v5 Z M153.4,170 v-8 h2 v8 Z" fill="#4a5468" opacity="0.5"/>'
+    + '<path d="M126,172 h38 v2.2 h-38 Z" fill="#7d90a6" opacity="0.75"/>';
+  if (o.vane) {
+    s += '<path d="M144,50.4 v-10.4" fill="none" stroke="#3a4250" stroke-width="1" stroke-linecap="round"/>'
+      + '<g>' + townMove('rotate', '0 144 42;-7 144 42;0 144 42;5 144 42;0 144 42', 3.1)
+      + '<path d="M144.4,40.2 l8,1.9 l-8,2 Z" fill="#8a4a3a"/></g>';
+  }
+  // the gabled house: tiles, a pot on the chimney and its smoke, an eave
+  // shadow, panes and shutters, a lintel, door panels, a step, ivy, a pot
+  s += townTiles(188, 188, 96, 166, 210, 116, 3)
+    + '<path d="M197.6,106.6 h3.8 v3.6 h-3.8 Z" fill="#4a5468"/>'
+    + '<path d="M195.4,109.6 h8.2 v1.4 h-8.2 Z" fill="#7d90a6" opacity="0.6"/>'
+    + '<ellipse cx="199.5" cy="103.4" rx="2.4" ry="1.8" fill="#dfe6ee" opacity="0">'
+    + townEase('opacity', '0;0.34;0', 6.4, 0, '0;0.3;1') + townMove('translate', '0,0;-2,-6;-6,-15', 6.4, 0, '0;0.3;1') + '</ellipse>'
+    + '<ellipse cx="199.5" cy="103.4" rx="3" ry="2.2" fill="#dfe6ee" opacity="0">'
+    + townEase('opacity', '0;0.3;0', 7, 3.3, '0;0.3;1') + townMove('translate', '0,0;-3,-6;-8,-16', 7, 3.3, '0;0.3;1') + '</ellipse>'
+    + '<path d="M172,116 h32 v1.8 h-32 Z" fill="#3a4250" opacity="0.22"/>'
+    + townPanes([[178, 128, 9, 12], [191, 128, 9, 12]])
+    + '<path d="M176,128 h1.6 v12 h-1.6 Z M200.4,128 h1.6 v12 h-1.6 Z" fill="#56687e" opacity="0.8"/>'
+    + '<path d="M178.6,149.6 h20.8 v2.4 h-20.8 Z" fill="#7d90a6" opacity="0.7"/>'
+    + '<path d="M189,154 v26 M183.5,162 h4 M190.5,162 h4" fill="none" stroke="#4a3a20" stroke-width="0.6" opacity="0.7"/>'
+    + '<path d="M177,180.2 h24 v2.4 h-24 Z" fill="#8a8a9a" opacity="0.85"/>'
+    + '<path d="M172,182 L172,150 q2.5,-3 2,-7 q3,1 3.4,5 q2.4,2 1,6 q2.6,3 0.6,7 q2,4 -0.4,8 q1.4,4 -1.2,8 q0.6,3 -1,5 Z" fill="#577360" opacity="0.8"/>'
+    + '<path d="M173.5,152 l1.4,-1 M175,160 l1.6,-0.6 M174,168 l1.5,-1 M175.6,174 l1.2,-1" fill="none" stroke="#839678" stroke-width="0.7" stroke-linecap="round"/>'
+    + '<ellipse cx="201.6" cy="182.2" rx="3.4" ry="0.7" fill="#453e36" opacity="0.25"/>'
+    + '<path d="M199.4,177.4 h4.4 l-0.7,4.6 h-3 Z" fill="#8a6654"/>'
+    + '<path d="M199,176.6 h5.2 v1.2 h-5.2 Z" fill="#aa8770"/>'
+    + '<path d="M199.6,176.6 q-1,-4 1.2,-3 q0.4,-4 1.8,0 q1.8,-2.6 1.6,3 Z" fill="#577360"/>';
+  // the awning shop: tiles, stripes on the awning and its shadow, the window, the door
+  s += townTiles(435, 435, 94, 396, 474, 112, 3)
+    + '<path d="M408,132 h10 v10 h-10 Z M428,132 h10 v10 h-10 Z M448,132 h10 v10 h-10 Z M468,132 h8 v10 h-8 Z" fill="#aa8770" opacity="0.3"/>'
+    + '<path d="M400,146.8 h70 v2.6 h-70 Z" fill="#3a4250" opacity="0.2"/>'
+    + '<path d="M416,152 v20 M426,152 v20" fill="none" stroke="#4a5468" stroke-width="0.8" opacity="0.7"/>'
+    + '<path d="M409,171 v-5 h3.4 v5 Z M419,171 q0,-6 2.4,-6 q2.4,0 2.4,6 Z M429,171 v-7 h2.6 v7 Z" fill="#6b4a20" opacity="0.5"/>'
+    + '<path d="M404.6,172 h32.8 v1.8 h-32.8 Z" fill="#9aadc3" opacity="0.5"/>'
+    + '<path d="M442.6,149.6 h22.8 v2.4 h-22.8 Z" fill="#7d90a6" opacity="0.7"/>'
+    + '<path d="M454,153 v29" fill="none" stroke="#5a4830" stroke-width="0.7" opacity="0.8"/>'
+    + '<path d="M441,180.2 h26 v2.4 h-26 Z" fill="#8a8a9a" opacity="0.85"/>';
+  return s + '</g>';
+}
+// BUILDING space: the hipped house on the far side. Its own piece, because
+// town_5 swaps that house for the library and this goes with it.
+function townHippedDress() {
+  return '<g data-prop="town-hipped-dress">'
+    + townTiles(306, 330, 102, 290, 346, 120, 3)
+    + '<path d="M296,120 h44 v1.8 h-44 Z" fill="#3a4250" opacity="0.22"/>'
+    + townPanes([[302, 132, 11, 14], [322, 132, 11, 14]])
+    + '<path d="M300,132 h1.6 v14 h-1.6 Z M333.4,132 h1.6 v14 h-1.6 Z" fill="#56687e" opacity="0.8"/>'
+    + '<path d="M308.6,153.6 h18.8 v2.4 h-18.8 Z" fill="#7d90a6" opacity="0.7"/>'
+    + '<path d="M318,157 v25 M312.4,164 h3.6 M320,164 h3.6" fill="none" stroke="#5a4830" stroke-width="0.7" opacity="0.8"/>'
+    + '<path d="M307,180.2 h22 v2.4 h-22 Z" fill="#8a8a9a" opacity="0.85"/>'
+    // two birds on the ridge
+    + '<path d="M311,102 q0.2,-2.6 2.4,-2.8 q0.6,-1.6 2,-0.6 l1,0.5 l-1.1,0.4 q0.4,2 -1.5,2.5 Z" fill="#3a4250"/>'
+    + '<path d="M323.6,102 q-0.2,-2.4 -2.2,-2.6 q-0.6,-1.5 -1.9,-0.5 l-0.9,0.4 l1,0.4 q-0.4,1.9 1.4,2.3 Z" fill="#3a4250"/>'
+    + '</g>';
+}
+// BUILDING space: the library that takes the hipped house's place in town_5.
+function townLibraryDress() {
+  return '<g data-prop="town-library-dress">'
+    + '<path d="M296,112.6 L318,99.8 L340,112.6 Z" fill="#6f7a8c" opacity="0.5"/>'
+    + '<circle cx="318" cy="108" r="2.2" fill="#ffeaa7" opacity="0.35"/>'
+    + '<path d="M290,117 h56" fill="none" stroke="#59647a" stroke-width="0.6" opacity="0.7"/>'
+    + '<path d="M295.4,120 h7.2 v1.8 h-7.2 Z M303.4,120 h6.2 v1.8 h-6.2 Z M326.4,120 h6.2 v1.8 h-6.2 Z M333.4,120 h7.2 v1.8 h-7.2 Z" fill="#a9b4c4" opacity="0.7"/>'
+    + '<path d="M295.4,174.2 h7.2 v1.8 h-7.2 Z M303.4,174.2 h6.2 v1.8 h-6.2 Z M326.4,174.2 h6.2 v1.8 h-6.2 Z M333.4,174.2 h7.2 v1.8 h-7.2 Z" fill="#6f7a8c"/>'
+    + '<path d="M299.6,123 v50 M307,123 v50 M330,123 v50 M337.6,123 v50" fill="none" stroke="#6f7a8c" stroke-width="0.5" opacity="0.5"/>'
+    + '<path d="M308.6,138.4 h18.8 v1.8 h-18.8 Z" fill="#9aa6b6" opacity="0.7"/>'
+    + '<path d="M290,179 h56 M286,182 h64" fill="none" stroke="#59647a" stroke-width="0.6" opacity="0.6"/>'
+    + '</g>';
+}
+// SCREEN space, town_5: stone courses on the rune tower (they stop either side
+// of the runes), tiles, its door; boards, tiles and a door on the workshop.
+function townEndsDress() {
+  var d = '', j = '', i, y, l, r;
+  for (i = 0; i < 6; i++) {
+    y = 96 + i * 26; l = townN(-2 - (y - 70) / 164 * 4 + 0.6); r = townN(42 + (y - 70) / 164 * 4 - 0.6);
+    d += 'M' + l + ',' + y + ' H13 M27,' + y + ' H' + r + ' ';
+    j += 'M' + (i % 2 ? 6 : 2) + ',' + y + ' v-13 M' + (i % 2 ? 31 : 35) + ',' + y + ' v-13 ';
+  }
+  return '<g data-prop="town-ends-dress">'
+    + '<path d="' + d.trim() + '" fill="none" stroke="#46526a" stroke-width="0.8" opacity="0.55"/>'
+    + '<path d="' + j.trim() + '" fill="none" stroke="#46526a" stroke-width="0.6" opacity="0.4"/>'
+    + townTiles(20, 20, 22, -8, 48, 70, 4)
+    + '<path d="M9.6,193.6 h20.8 v2.6 h-20.8 Z" fill="#6c7890"/>'
+    + '<path d="M17.3,197 v37 M22.7,197 v37" fill="none" stroke="#5a4830" stroke-width="0.8" opacity="0.7"/>'
+    + '<path d="M462,166 H485 M481.4,188 H506 M481.4,200 H506 M481.4,212 H506 M481.4,224 H506 M450,188 H457 M450,212 H457" fill="none" stroke="#3a2c1a" stroke-width="0.8" opacity="0.35"/>'
+    + townTiles(478, 478, 104, 444, 512, 136, 4)
+    + '<path d="M456,173.4 h26 v2.6 h-26 Z" fill="#7d6a55"/>'
+    + '<path d="M465.3,178 v56 M472.7,178 v56" fill="none" stroke="#6b5a48" stroke-width="0.8" opacity="0.6"/>'
+    + '<circle cx="476.6" cy="208" r="1.3" fill="#ffd700" opacity="0.6"/>'
+    + townPanes([[486, 160, 14, 16]])
+    + '</g>';
+}
+// The veil at the foot of the row: haze gathering where the buildings meet the paving.
+function townHaze(base) {
+  return '<path d="M0,' + (base - 34) + ' h500 v34 h-500 Z" fill="#8a9db3" opacity="0.08"/>'
+    + '<path d="M0,' + (base - 15) + ' h500 v15 h-500 Z" fill="#8a9db3" opacity="0.09"/>';
+}
+// town_3's backdrop is the same row at the closest camera, drawn at half
+// strength: the same tiles, panes, hour marks and awning stripes, as faint.
+function townCloseDress() {
+  return '<g data-prop="town-close-dress" opacity="0.5">'
+    + townTiles(44, 44, 4, 6, 82, 40, 4)
+    + '<path d="M10,40 h68 v3.4 h-68 Z" fill="#7d90a6" opacity="0.7"/>'
+    + townClockTicks(44, 70, 13.4, 15.4)
+    + townTiles(115, 115, 68, 84, 146, 96, 3)
+    + townPanes([[22, 104, 18, 22], [50, 104, 18, 22], [100, 110, 13, 16], [120, 110, 13, 16]])
+    + '<path d="M37,142 v26 M51,142 v26 M380,140 v22 M392,140 v22" fill="none" stroke="#4a5468" stroke-width="0.9" opacity="0.7"/>'
+    + '<path d="M117,141 v27" fill="none" stroke="#5a4830" stroke-width="0.8" opacity="0.8"/>'
+    + townTiles(407, 407, 58, 356, 458, 86, 3)
+    + '<path d="M370,114 h12 v12 h-12 Z M394,114 h12 v12 h-12 Z M418,114 h12 v12 h-12 Z M442,114 h14 v12 h-14 Z" fill="#aa8770" opacity="0.3"/>'
+    + '<path d="M427,141 v27" fill="none" stroke="#5a4830" stroke-width="0.8" opacity="0.8"/>'
+    + '</g>';
+}
+
+// ====================================================================
+// THE PAVING'S MATERIAL (screen space). cam is the camera whose setts these
+// are: 'A' town_0, 1, 4, 5; 'B' town_2; 'D' town_3. The setts listed are real
+// ones, read out of each camera's own courses, so the lighter and darker
+// stones land exactly on stones already there. moss is [x, y] on the joints.
+// o.lamps [[x, y]...] pools each lamp's light on the stone at its foot,
+// o.puddle [x, y, rx] lies in a dip, o.leaves [[x, y, turn, colour]...].
+// Drawn straight after the paving, so everything else stands on top of it.
+// ====================================================================
+var TOWN_PAVING = {
+  A: {
+    light: [[22.6, 185.6, 19.2, 6.4], [359.7, 186.3, 17.1, 6.4], [74.6, 186.3, 16.3, 6.4], [97.8, 195.3, 21.8, 8.4], [323.5, 195.3, 23.6, 8.4], [239.9, 195.3, 15.7, 8.4], [453.6, 206.3, 28.2, 11.4], [398.4, 207, 17.5, 11.4], [69.4, 205.6, 27.7, 11.4], [170.1, 220.3, 30.8, 14.4], [85.8, 220.3, 28.4, 14.4], [206.6, 236.6, 54.6, 21.4], [350.7, 238, 49.1, 21.4]],
+    dark: [[122.6, 186.3, 15.2, 6.4], [157.5, 185.6, 11.8, 6.4], [435.5, 185.6, 13.6, 6.4], [187.4, 194.6, 14.3, 8.4], [445.7, 195.3, 21.2, 8.4], [49.9, 195.3, 18, 8.4], [173, 206.3, 33.4, 11.4], [323.3, 207, 19.5, 11.4], [231.9, 205.6, 31.9, 11.4], [31.1, 220.3, 25.2, 14.4], [233.5, 219.6, 28.4, 14.4], [99, 237.3, 52.5, 21.4], [446.5, 237.3, 54.5, 21.4]],
+    tufts: [[38, 195.4], [143, 205.6], [262, 195.3], [392, 205.5], [476, 219.9], [68, 237], [306, 219.8], [190, 237.1]],
+    pads: [[20, 205.6], [228, 219.9], [352, 237.2], [452, 195.4], [118, 219.9]],
+    cracks: 'M131,207.4 l4,5 l-2,6 M384,221.4 l5,6 l-1,8 l4,5'
+  },
+  B: {
+    light: [[445.6, 179.4, 20, 8.2], [123.1, 179.4, 20.7, 8.2], [489.4, 179.4, 16, 8.2], [333.4, 189.6, 26.6, 11.2], [392.5, 190.4, 32.5, 11.2], [451.2, 189.6, 28.7, 11.2], [285, 204.4, 23.6, 15.2], [47.3, 204.4, 28.2, 15.2], [405.1, 204.4, 36.9, 15.2], [164.1, 223.2, 47.2, 20.2], [441.8, 222.4, 37.3, 20.2], [318.5, 244.6, 56.2, 23.2]],
+    dark: [[9.8, 178.6, 23.9, 8.2], [370.9, 179.4, 13.7, 8.2], [167.7, 179.4, 25, 8.2], [232.6, 190.4, 33, 11.2], [72.6, 189.6, 17.7, 11.2], [148.4, 190.4, 27.4, 11.2], [154.7, 204.4, 38.5, 15.2], [226.1, 204.4, 26.8, 15.2], [348.7, 204.4, 25.6, 15.2], [338.6, 222.4, 48.8, 20.2], [261.2, 222.4, 40.9, 20.2], [90.8, 244.6, 49.7, 23.2]],
+    tufts: [[30, 189.9], [128, 203.9], [258, 189.8], [366, 203.9], [470, 222], [58, 244.9], [300, 222], [420, 244.9]],
+    pads: [[212, 203.9], [98, 222], [340, 244.9], [444, 189.9], [12, 222]],
+    cracks: 'M118,224.4 l5,7 l-2,9 M455,206.4 l4,6 l-2,7'
+  },
+  D: {
+    light: [[-26, 213.4, 52.6, 12.4], [47, 242.8, 63.8, 20.6], [478, 185.8, 32, 5.4], [414.4, 178, 23, 3.6]],
+    dark: [[458, 214.2, 56.8, 12.4], [411, 241.4, 83.8, 20.6], [-22, 196.4, 40.2, 8.2], [17.8, 186.6, 27.6, 5.4], [70.6, 179, 18.6, 3.6]],
+    tufts: [[10, 184.6], [492, 184.8], [14, 193.6], [484, 207.2], [8, 228.4], [490, 228.4], [36, 241.4], [452, 241.2]],
+    pads: [[22, 207.2], [474, 193.6], [30, 256], [470, 255]],
+    cracks: 'M14,215.4 l6,5 l-1,6 M480,243.4 l5,6'
+  }
+};
+function townPaving(cam, kerb, o) {
+  o = o || {};
+  var P = TOWN_PAVING[cam], rnd = townRng(cam.charCodeAt(0) + 3), s = '<g data-prop="town-paving">', d, i, x, q;
+  var cols = ['#8a6a28', '#8a4a3a', '#839678', '#6b4a18'];
+  function setts(list) {
+    var out = '', k, t;
+    for (k = 0; k < list.length; k++) {
+      t = list[k];
+      out += 'M' + t[0] + ',' + t[1] + ' h' + t[2] + ' q1,0 1,1 v' + t[3] + ' q0,1 -1,1 h-' + t[2] + ' q-1,0 -1,-1 v-' + t[3] + ' q0,-1 1,-1 Z ';
+    }
+    return out.trim();
+  }
+  // stones picked out lighter and darker, and the lit top edge of the light ones
+  s += '<path d="' + setts(P.light) + '" fill="#a08864" opacity="0.2"/>'
+    + '<path d="' + setts(P.dark) + '" fill="#5c4d3b" opacity="0.24"/>';
+  d = '';
+  for (i = 0; i < P.light.length; i++) d += 'M' + townN(P.light[i][0] + 1.5) + ',' + townN(P.light[i][1] + 0.9) + ' h' + townN(P.light[i][2] - 3) + ' ';
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#aa8770" stroke-width="0.8" opacity="0.4" stroke-linecap="round"/>';
+  // the kerb is laid in lengths, and a gutter runs under it
+  d = '';
+  for (x = 9 + rnd() * 10; x < 500; x += 17 + rnd() * 9) d += 'M' + townN(x) + ',' + kerb + ' v2.6 ';
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#5c4d3b" stroke-width="0.8" opacity="0.5"/>'
+    + '<path d="M0,' + townN(kerb + 2.6) + ' h500 v1.8 h-500 Z" fill="#453e36" opacity="0.16"/>';
+  // moss in the joints: tufts of three blades, and flat pads
+  d = '';
+  for (i = 0; i < P.tufts.length; i++) {
+    q = P.tufts[i];
+    d += 'M' + townN(q[0] - 1.6) + ',' + q[1] + ' l-0.7,-2.6 M' + q[0] + ',' + q[1] + ' l0.3,-3.6 M' + townN(q[0] + 1.6) + ',' + q[1] + ' l1,-2.4 ';
+  }
+  s += '<path d="' + d.trim() + '" fill="none" stroke="#5a6a4a" stroke-width="0.9" stroke-linecap="round" opacity="0.75"/>';
+  d = '';
+  for (i = 0; i < P.pads.length; i++) { q = P.pads[i]; d += 'M' + q[0] + ',' + q[1] + ' q3.4,-1.8 7,0 q-3.6,1.2 -7,0 Z '; }
+  s += '<path d="' + d.trim() + '" fill="#5a6a4a" opacity="0.4"/>'
+    + '<path d="' + P.cracks + '" fill="none" stroke="#453e36" stroke-width="0.7" opacity="0.4" stroke-linejoin="round"/>';
+  // each lamp's light, pooled on the stone at its foot and breathing with the flame
+  for (i = 0; o.lamps && i < o.lamps.length; i++) {
+    q = o.lamps[i];
+    s += '<g>' + townEase('opacity', '0.7;1;0.7', i ? 6.3 : 5.4, i ? 0.8 : 0)
+      + '<ellipse cx="' + q[0] + '" cy="' + townN(q[1] + 7) + '" rx="36" ry="7" fill="#ffeaa7" opacity="0.08"/>'
+      + '<ellipse cx="' + q[0] + '" cy="' + townN(q[1] + 6) + '" rx="18" ry="3.4" fill="#ffeaa7" opacity="0.11"/></g>';
+  }
+  // rainwater lying in a dip, holding a strip of sky and a glint of lamp
+  if (o.puddle) {
+    var px = o.puddle[0], py = o.puddle[1], pr = o.puddle[2], ry = pr * 0.2, n = townN;
+    s += '<path d="M' + n(px - pr) + ',' + py + ' q' + n(pr * 0.45) + ',' + n(-ry * 1.5) + ' ' + pr + ',' + n(-ry * 0.7)
+      + ' q' + n(pr * 0.75) + ',' + n(-ry * 0.4) + ' ' + pr + ',' + n(ry * 0.9)
+      + ' q' + n(-pr * 0.35) + ',' + n(ry * 1.3) + ' ' + n(-pr * 1.05) + ',' + n(ry * 0.9)
+      + ' q' + n(-pr * 0.7) + ',' + n(ry * 0.1) + ' ' + n(-pr * 0.95) + ',' + n(-ry * 1.1) + ' Z" fill="#4f6f8f" opacity="0.34"/>'
+      + '<path d="M' + n(px - pr * 0.5) + ',' + n(py - ry * 0.1) + ' q' + n(pr * 0.5) + ',' + n(-ry * 0.9) + ' ' + pr + ',0 q' + n(-pr * 0.5) + ',' + n(ry * 0.6) + ' ' + (-pr) + ',0 Z" fill="#8fbcd8" opacity="0.25"/>'
+      + '<ellipse cx="' + n(px + pr * 0.4) + '" cy="' + n(py + ry * 0.5) + '" rx="' + n(pr * 0.22) + '" ry="' + n(ry * 0.36) + '" fill="#ffeaa7" opacity="0.2">'
+      + townEase('opacity', '0.1;0.32;0.1', 5.1, 0.6) + '</ellipse>';
+  }
+  // fallen leaves on the paving
+  for (i = 0; o.leaves && i < o.leaves.length; i++) {
+    q = o.leaves[i];
+    s += '<path transform="translate(' + q[0] + ' ' + q[1] + ') rotate(' + q[2] + ')" d="M-2.6,0 q2.6,-2.6 5.2,0 q-2.6,2.6 -5.2,0 Z" fill="' + cols[q[3] % cols.length] + '" opacity="0.75"/>';
+  }
+  return s + '</g>';
+}
+
+// THE FOUNTAIN'S FOOT AND WATER, laid over the shared townFountain: pass the
+// same (x, y, scale). The damp the basin keeps on the paving in front of it,
+// moss where the wall meets the stone, water marks down the wall, and a
+// ripple on the pool. gold: the ripple runs gold with the surge.
+function townFountainDress(x, y, scale, gold) {
+  return '<g data-prop="town-fountain-dress" transform="translate(' + x + ' ' + y + ') scale(' + scale + ') translate(-250 -190)">'
+    + '<path d="M194,193 Q250,209 306,193 Q250,219.5 194,193 Z" fill="#453e36" opacity="0.2"/>'
+    + '<path d="M203,196.2 Q215,200.6 229,202.4 Q214,204 203,196.2 Z" fill="#5a6a4a" opacity="0.5"/>'
+    + '<path d="M271,202.6 Q286,200.4 298,195.8 Q289,203.8 271,202.6 Z" fill="#5a6a4a" opacity="0.42"/>'
+    + '<path d="M224,193.4 l-0.4,5 M262,195 l0.3,4.6 M283,192 l0.5,4.4" fill="none" stroke="#4a4a5a" stroke-width="0.9" opacity="0.3" stroke-linecap="round"/>'
+    + '<path d="M212,184.4 q8,-1.8 16,-0.2 M270,185.6 q9,1.2 17,-0.8 M229,187.8 q4,0.9 8,0.3" fill="none" stroke="' + (gold ? '#ffeaa7' : '#dff0fa') + '" stroke-width="0.6" opacity="0.3" stroke-linecap="round">'
+    + townEase('opacity', '0.14;0.42;0.14', 5.5, 1.1) + '</path>'
+    + '</g>';
+}
+
+// GOODS AGAINST THE WALL. One crate and one barrel drawn one way, in the
+// bench's own wood: (x, y) is the contact point, the light is upper left so
+// the shade face is on the right, and each drops its own contact shadow.
+function townCrate(x, y, z) {
+  return '<g data-prop="town-crate" transform="translate(' + x + ' ' + y + ') scale(' + z + ')">'
+    + '<ellipse cx="3" cy="0.4" rx="20" ry="3" fill="#453e36" opacity="0.3"/>'
+    + '<path d="M15,0 L15,-26 L21,-31 L21,-5 Z" fill="#6b4a18"/>'
+    + '<path d="M-15,-26 L15,-26 L21,-31 L-9,-31 Z" fill="#a08864"/>'
+    + '<path d="M-15,-26 h30 v26 h-30 Z" fill="#8c7152"/>'
+    + '<path d="M-15,-9 h30 M-15,-17.5 h30" fill="none" stroke="#6b4a18" stroke-width="0.9" opacity="0.7"/>'
+    + '<path d="M-13,-3 L-9,-3 L13,-23 L9,-23 Z" fill="#6b4a18" opacity="0.8"/>'
+    + '<path d="M-15,-26 h3 v26 h-3 Z" fill="#a08864"/>'
+    + '<path d="M-15,0 V-26 L-9,-31 H21 V-5 L15,0 Z M-15,-26 H15 V0 M15,-26 L21,-31" fill="none" stroke="#3e3428" stroke-width="' + townN(1 / z) + '" stroke-linejoin="round"/>'
+    + '</g>';
+}
+function townBarrel(x, y, z) {
+  var bd = 'M-12,-1 C-15.5,-12 -15.5,-23 -12,-34 L12,-34 C15.5,-23 15.5,-12 12,-1 Q0,2 -12,-1 Z', lw = townN(1 / z);
+  return '<g data-prop="town-barrel" transform="translate(' + x + ' ' + y + ') scale(' + z + ')">'
+    + '<ellipse cx="2" cy="0.2" rx="16" ry="2.6" fill="#453e36" opacity="0.3"/>'
+    + '<path d="' + bd + '" fill="#8c7152"/>'
+    + '<path d="M6,-34 L12,-34 C15.5,-23 15.5,-12 12,-1 Q9,0 6,0.4 C8,-12 8,-23 6,-34 Z" fill="#6b4a18" opacity="0.8"/>'
+    + '<path d="M-10,-31 C-12.5,-22 -12.5,-13 -10,-4 L-8.6,-4 C-11,-13 -11,-22 -8.6,-31 Z" fill="#a08864"/>'
+    + '<path d="M-4,-34 C-5,-23 -5,-12 -4,0.6 M4,-34 C5,-23 5,-12 4,0.6" fill="none" stroke="#6b4a18" stroke-width="0.8" opacity="0.7"/>'
+    + '<path d="M-14,-29 Q0,-26 14,-29 M-14.3,-6 Q0,-3 14.3,-6" fill="none" stroke="#4e565b" stroke-width="2.2"/>'
+    + '<path d="' + bd + '" fill="none" stroke="#3e3428" stroke-width="' + lw + '" stroke-linejoin="round"/>'
+    + '<ellipse cx="0" cy="-34" rx="12" ry="3" fill="#a08864" stroke="#3e3428" stroke-width="' + lw + '"/>'
+    + '<ellipse cx="0" cy="-34" rx="9" ry="2" fill="#8c7152"/>'
+    + '</g>';
+}
+// The stack: a crate with a smaller one seated on its top face, a barrel
+// tucked in behind, and a jug seated on the barrel's head. (x, y) is the big
+// crate's contact point and s scales the whole stack for the camera.
+function townStack(x, y, s) {
+  var n = townN, jx = n(x + 25 * s), jy = n(y - 2 * s - 34 * 0.72 * s), jk = n(0.72 * s);
+  return '<g data-prop="town-stack">'
+    + townBarrel(n(x + 25 * s), n(y - 2 * s), n(0.72 * s))
+    + townCrate(x, y, n(0.8 * s))
+    + townCrate(n(x + 1.5 * s), n(y - 22.6 * s), n(0.46 * s))
+    + '<g data-prop="town-jug" transform="translate(' + jx + ' ' + jy + ') scale(' + jk + ')">'
+    + '<ellipse cx="0.6" cy="0" rx="4.8" ry="1" fill="#3e3428" opacity="0.3"/>'
+    + '<path d="M-3.4,0 Q-5.6,-4 -3,-8.4 L-2.2,-8.4 L-2.2,-11 L2.2,-11 L2.2,-8.4 L3,-8.4 Q5.6,-4 3.4,0 Z" fill="#8a6654" stroke="#3e3428" stroke-width="' + n(0.7 / jk) + '" stroke-linejoin="round"/>'
+    + '<path d="M1.4,-0.3 Q4,-4 1.6,-8.2 L2.8,-8.2 Q5.2,-4 3.2,-0.3 Z" fill="#6b4a20" opacity="0.6"/>'
+    + '<path d="M-2.8,-12 h5.6 v1.3 h-5.6 Z" fill="#aa8770"/>'
+    + '<path d="M3.2,-7.8 q3.4,0.6 1.4,4.2" fill="none" stroke="#8a6654" stroke-width="1.1" stroke-linecap="round"/>'
+    + '</g></g>';
+}
+
+// A PIGEON, the square's one living thing besides the cast. (x, y) is where
+// its feet touch; flip faces it left. peck: it tips forward twice and rests;
+// otherwise it stands and its head bobs. Not a character: never give it a face.
+function townPigeon(x, y, s, flip, peck) {
+  var body = '<path d="M-4,-5 L-8.6,-3 L-4.4,-2.6 Z" fill="#5a5a6a"/>'
+    + '<path d="M-5,-4.6 Q-4,-8 0.6,-8 Q4.6,-7.6 4.6,-4.6 Q3.6,-2 -0.4,-2 Q-4,-2.2 -5,-4.6 Z" fill="#7c7c8c"/>'
+    + '<path d="M-3.6,-5.6 Q-1,-7.4 2,-6 Q0,-3.4 -4.4,-3.6 Z" fill="#5a5a6a"/>';
+  var head = '<path d="M2,-5 Q2.6,-9.6 4.6,-10.4 Q6.2,-9.6 5.4,-5.6 Z" fill="#6a6a7a"/>'
+    + '<path d="M2.6,-6.4 Q3.6,-7.6 5.4,-7 L5.3,-5.8 Q3.8,-6.2 2.6,-5.4 Z" fill="#577360" opacity="0.7"/>'
+    + '<circle cx="4.8" cy="-10.4" r="1.9" fill="#7c7c8c"/>'
+    + '<path d="M6.4,-10.7 l2.1,0.6 l-2.1,0.6 Z" fill="#aa8770"/>'
+    + '<circle cx="5.3" cy="-10.7" r="0.45" fill="#3a4250"/>';
+  return '<g data-prop="town-pigeon" transform="translate(' + x + ' ' + y + ') scale(' + (flip ? -s : s) + ' ' + s + ')">'
+    + '<ellipse cx="0" cy="0.3" rx="6" ry="1.3" fill="#453e36" opacity="0.3"/>'
+    + '<path d="M-1,0 v-2.6 M1.4,0 v-2.6" fill="none" stroke="#8a4a3a" stroke-width="0.8"/>'
+    + (peck
+      ? '<g>' + townMove('rotate', '0 0.2 -2.4;0 0.2 -2.4;30 0.2 -2.4;5 0.2 -2.4;30 0.2 -2.4;0 0.2 -2.4;0 0.2 -2.4', 4.7, 0, '0;0.5;0.58;0.66;0.74;0.86;1') + body + head + '</g>'
+      : body + '<g>' + townMove('translate', '0,0;0,0;1.3,0.3;0,0;1.3,0.3;0,0;0,0', 5.9, 1.3, '0;0.3;0.36;0.42;0.48;0.54;1') + head + '</g>')
+    + '</g>';
+}
+
+// ====================================================================
+// IN FRONT OF THE ACTION. A planted tub cropped by the bottom edge: the near
+// plane every wide shot needs. It sways a little. Nothing hangs into the sky
+// (Joshua, 2026-11-17: no branch over the square).
+// ====================================================================
+// A clump of leaves: one scalloped mass, a shade crescent under it, and three
+// leaves catching the light on the upper left.
+function townLeafClump(cx, cy, r, seed) {
+  var rr = townRng(seed), n = 9, d = '', i, a0, a1, am, ri = r * 0.62, ro, N = townN;
+  for (i = 0; i < n; i++) {
+    a0 = (i / n) * Math.PI * 2; a1 = ((i + 1) / n) * Math.PI * 2; am = (a0 + a1) / 2;
+    ro = r * (1.05 + rr() * 0.45);
+    if (!i) d += 'M' + N(cx + Math.cos(a0) * ri) + ',' + N(cy + Math.sin(a0) * ri * 0.8);
+    d += ' Q' + N(cx + Math.cos(am) * ro) + ',' + N(cy + Math.sin(am) * ro * 0.8) + ' ' + N(cx + Math.cos(a1) * ri) + ',' + N(cy + Math.sin(a1) * ri * 0.8);
+  }
+  function leaf(x, y) { return 'M' + N(x) + ',' + N(y) + ' q' + N(r * 0.2) + ',' + N(-r * 0.2) + ' ' + N(r * 0.42) + ',0 q' + N(-r * 0.2) + ',' + N(r * 0.2) + ' ' + N(-r * 0.42) + ',0 Z '; }
+  return '<path d="' + d + ' Z" fill="#577360" stroke="#3a4250" stroke-width="0.9" stroke-linejoin="round"/>'
+    + '<path d="M' + N(cx - r * 0.3) + ',' + N(cy + r * 0.28) + ' Q' + N(cx + r * 0.35) + ',' + N(cy + r * 0.5) + ' ' + N(cx + r * 0.72) + ',' + N(cy)
+    + ' Q' + N(cx + r * 0.5) + ',' + N(cy + r * 0.72) + ' ' + N(cx - r * 0.3) + ',' + N(cy + r * 0.28) + ' Z" fill="#3a4250" opacity="0.3"/>'
+    + '<path d="' + (leaf(cx - r * 0.55, cy - r * 0.22) + leaf(cx - r * 0.12, cy - r * 0.4) + leaf(cx - r * 0.5, cy + r * 0.1)).trim() + '" fill="#839678" opacity="0.8"/>';
+}
+// (x, y) is the middle of the tub's rim; the pot runs down out of the frame.
+// k scales it for the camera.
+function townTub(x, y, k) {
+  var ink = ' stroke="#3a4250" stroke-width="0.9" stroke-linejoin="round"';
+  return '<g data-prop="town-tub" transform="translate(' + x + ' ' + y + ')' + (k && k !== 1 ? ' scale(' + k + ')' : '') + '">'
+    + '<path d="M-2,2 Q-16,-12 -30,-15 Q-16,-4 -2,2 Z" fill="#5a6a4a"' + ink + '/>'
+    + '<path d="M2,2 Q16,-14 31,-18 Q18,-4 2,2 Z" fill="#5a6a4a"' + ink + '/>'
+    + '<g>' + townMove('rotate', '0 0 2;2.2 0 2;0 0 2;-1.6 0 2;0 0 2', 6.6, 0.5)
+    + '<path d="M-3,2 Q-12,-22 -19,-34 Q-4,-22 1,2 Z" fill="#577360"' + ink + '/>'
+    + '<path d="M0,2 Q2,-26 9,-40 Q10,-22 4,2 Z" fill="#577360"' + ink + '/>'
+    + '<path d="M3,2 Q14,-18 24,-30 Q16,-12 6,2 Z" fill="#577360"' + ink + '/>'
+    + '<path d="M-1,0 Q-9,-18 -17,-31 M2,0 Q4,-22 8.6,-37 M5,0 Q13,-15 22,-28" fill="none" stroke="#839678" stroke-width="0.9" stroke-linecap="round" opacity="0.8"/>'
+    + '</g>'
+    + '<path d="M-21,2 L21,2 L17,44 L-17,44 Z" fill="#8a6654"/>'
+    + '<path d="M9,2 L21,2 L17,44 L7,44 Z" fill="#6b4a20" opacity="0.55"/>'
+    + '<path d="M-24,-3 h48 v6 h-48 Z" fill="#aa8770"/>'
+    + '<path d="M-22,3 h44 v2 h-44 Z" fill="#3e3428" opacity="0.3"/>'
+    + '<path d="M-24,-3 h48 v6 h-48 Z M-21,3 L-17,44 M21,3 L17,44" fill="none" stroke="#3e3428" stroke-width="1.3" stroke-linejoin="round"/>'
+    + '</g>';
+}
+
+// town_3's pool, seen close: rings spreading where the two sheets strike the
+// water, coins on the bottom, and a leaf afloat. Drawn after the pool and
+// before the pillar, so the plinth stands in front of the rings.
+function townPoolLife() {
+  function ring(x, y, dur, begin) {
+    return '<g transform="translate(' + x + ' ' + y + ')"><ellipse cx="0" cy="0" rx="9" ry="2.4" fill="none" stroke="#dff0fa" stroke-width="0.7" opacity="0">'
+      + townEase('opacity', '0;0.45;0', dur, begin, '0;0.25;1') + townMove('scale', '0.6 0.6;1.9 1.9', dur, begin) + '</ellipse></g>';
+  }
+  return '<g data-prop="town-pool-life">'
+    + '<path d="M146,206.4 q2.4,-1.2 4.8,0 q-2.4,1.2 -4.8,0 Z M338,209 q2.2,-1.1 4.4,0 q-2.2,1.1 -4.4,0 Z M192,211 q2.4,-1.2 4.8,0 q-2.4,1.2 -4.8,0 Z M372,203 q2,-1 4,0 q-2,1 -4,0 Z M302,212.6 q2.2,-1.1 4.4,0 q-2.2,1.1 -4.4,0 Z" fill="#8a6a28" opacity="0.4"/>'
+    + ring(222, 190.4, 3.7, 0) + ring(276, 191.4, 4.4, 1.6)
+    + '<g>' + townMove('translate', '0,0;7,1.4;0,0', 8.4)
+    + '<ellipse cx="331" cy="206.6" rx="5.4" ry="1.5" fill="none" stroke="#dff0fa" stroke-width="0.5" opacity="0.3"/>'
+    + '<path d="M327.6,206 q3.2,-3 6.8,-0.4 q-3.2,2.6 -6.8,0.4 Z" fill="#8a6a28"/>'
+    + '<path d="M328.4,205.9 q3,-0.6 5.4,-0.2" fill="none" stroke="#6b4a18" stroke-width="0.5"/></g>'
+    + '</g>';
+}
+
 // Scene 0: Town Square opens up, grand fountain, notice boards with coded messages
 STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
@@ -167,6 +640,8 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <filter id="townSoftGlow"><feGaussianBlur stdDeviation="2.5" result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter>
 </defs>
 <rect width="500" height="260" fill="url(#townSky)"/>
+<!-- levels pass: cloud, drifting -->
+` + townClouds() + `
 <!-- ====================================================================
      THE SQUARE. The buildings were flat rects with square window holes, three
      of them, in two greys. A cartoon town reads as a town because of its
@@ -184,6 +659,8 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M348,182 L348,106 L372,88 L396,106 L396,182 Z" fill="#7a8da3" opacity="0.42"/>
 <path d="M392,182 L392,88 L418,72 L444,88 L444,182 Z" fill="#8a9db3" opacity="0.36"/>
 <path d="M440,182 L440,100 L470,82 L500,100 L500,182 Z" fill="#7a8da3" opacity="0.4"/>
+<!-- levels pass: chimneys and dim windows on the far row -->
+` + townFarDress() + `
 
 <!-- Building plane: enlarge architecture around its pavement baseline. -->
 <g transform="translate(250 182) scale(1.5) translate(-250 -182)">
@@ -224,6 +701,7 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M302,132 h11 v14 h-11 Z M322,132 h11 v14 h-11 Z" fill="#ffeaa7" opacity="0.38"/>
 <path d="M310,156 h16 v26 h-16 Z" fill="#4a3a20"/>
 <circle cx="322" cy="170" r="1.5" fill="#ffd700" opacity="0.65"/>
+` + townHippedDress() + `
 
 <!-- ====================================================================
      TWO SHOPFRONTS flanking the square. A scalloped awning is the single most
@@ -241,8 +719,12 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M478,116 h12 M484,116 v10" stroke="#4a3a20" stroke-width="1.4"/>
 <path d="M476,126 h18 v12 h-18 Z" fill="#6b4a20"/>
 <path d="M480,130 h10 v2 h-10 Z M480,134 h6 v2 h-6 Z" fill="#ffd700" opacity="0.55"/>
+<!-- levels pass: tiles, panes, courses, doors and smoke on the row -->
+` + townBuildingDress() + `
 
 </g>
+<!-- levels pass: haze at the foot of the row -->
+` + townHaze(182) + `
 
 <!-- ====================================================================
      COBBLES. The ground was one brown rectangle with six faint ellipses on it.
@@ -272,11 +754,13 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- wear polished into the stone where feet cross the square -->
 <path d="M150,260 Q210,220 250,196 Q290,220 350,260 Z" fill="#8a765d" opacity="0.16"/>
 <path d="M0,258 Q120,236 250,198 Q380,236 500,258 L500,260 L0,260 Z" fill="#5c4d3b" opacity="0.12"/>
+<!-- levels pass: the paving's material, lamp pools, a puddle, fallen leaves -->
+` + townPaving('A', 182, { lamps: [[120, 181], [380, 181]], puddle: [316, 238, 19], leaves: [[176, 197, -20, 0], [196, 225, 35, 2], [338, 224, 10, 1], [48, 227, -40, 3], [192, 251, 25, 0], [282, 247, -15, 2]] }) + `
 
 <!-- the service grate, shut, flush in the cobbles at the basin's foot -->
 ` + townGrate(250,194,1.25) + `
 <!-- the fountain: the shared townFountain, town_3's design at mid-shot -->
-` + townFountain('town0',250,194,1.25) + `
+` + townFountain('town0',250,194,1.25) + townFountainDress(250, 194, 1.25) + `
 <!-- Street lamps, the shared townLamp -->
 ` + townLamp('town0lampL', 120, 181) + townLamp('town0lampR', 380, 181) + `
 <!-- Notice board left -->
@@ -295,6 +779,8 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </g>
 <!-- Fountain mist -->
 <ellipse cx="250" cy="165" rx="60" ry="25" fill="url(#fountainMist)"/>
+<!-- levels pass: goods stacked against the corner house -->
+` + townStack(12, 189, 1) + `
 <!-- Street furniture, set clear of the fountain and entrances. -->
 <g transform="translate(85 193)">
 <ellipse cx="24" cy="18" rx="29" ry="4" fill="#453e36" opacity=".25"/>
@@ -312,8 +798,12 @@ STORY_SCENES['town_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- THE TERMINAL, humming on the paving just right of the fountain: the
      shared townTerminal, placed from the fountain's own position -->
 ` + townTerminal(250, 194, 1.25) + `
+<!-- levels pass: two pigeons working the paving in front of the basin -->
+` + townPigeon(213, 232, 1, false, true) + townPigeon(239, 238, 1, true, false) + `
 <!-- Approved cast background appearance; story and clues are unchanged. -->
 ` + bcApprovedPlace('laurel','idle-folio',427,238,128,false) + `
+<!-- levels pass, the near plane: a tub at the bottom corner -->
+` + townTub(488, 246) + `
 </svg>`;
 
 // Scene 1: Terminal hums near fountain. Three paths lead outward.
@@ -371,6 +861,8 @@ STORY_SCENES['town_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <filter id="bellGlow"><feGaussianBlur stdDeviation="2" result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter>
 </defs>
 <rect width="500" height="260" fill="url(#townSky2)"/>
+<!-- levels pass: cloud, drifting -->
+${townClouds()}
 <!-- the same paving as town_0, at the nearer camera: setts about 2:1 with
      their corners knocked off, courses deepening as they come forward -->
 <path d="M0,176 L500,176 L500,260 L0,260 Z" fill="#6a5a48"/>
@@ -381,6 +873,8 @@ STORY_SCENES['town_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M-19.5,245.4 h43.2 q1,0 1,1 v23.2 q0,1 -1,1 h-43.2 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M26.7,244.6 h61.1 q1,0 1,1 v23.2 q0,1 -1,1 h-61.1 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M90.8,244.6 h49.7 q1,0 1,1 v23.2 q0,1 -1,1 h-49.7 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M143.5,245.4 h63.6 q1,0 1,1 v23.2 q0,1 -1,1 h-63.6 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M210.1,244.6 h42.3 q1,0 1,1 v23.2 q0,1 -1,1 h-42.3 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M255.4,245.4 h60.1 q1,0 1,1 v23.2 q0,1 -1,1 h-60.1 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M318.5,244.6 h56.2 q1,0 1,1 v23.2 q0,1 -1,1 h-56.2 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M377.7,245.4 h49.2 q1,0 1,1 v23.2 q0,1 -1,1 h-49.2 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M429.9,246.2 h56.6 q1,0 1,1 v23.2 q0,1 -1,1 h-56.6 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z M489.5,245.4 h68.5 q1,0 1,1 v23.2 q0,1 -1,1 h-68.5 q-1,0 -1,-1 v-23.2 q0,-1 1,-1 Z" fill="#71604a" opacity="0.46"/>
 <path d="M0,176 L500,176 L500,178.6 L0,178.6 Z" fill="#8a7a63" opacity="0.5"/>
 <path d="M0,258 Q120,236 250,196 Q380,236 500,258 L500,260 L0,260 Z" fill="#5c4d3b" opacity="0.12"/>
+<!-- levels pass: the paving's material, lamp pools, a puddle, fallen leaves -->
+${townPaving('B', 176, { lamps: [[83, 185], [398.5, 185]], puddle: [178, 238, 20], leaves: [[112, 216, 20, 0], [244, 226, -30, 2], [352, 236, 15, 1], [436, 206, 40, 3], [150, 250, -10, 0], [262, 250, 30, 2]] })}
 
 <!-- ====================================================================
      THE SAME SQUARE, one step closer. town_2 still carried the original four
@@ -399,9 +893,11 @@ STORY_SCENES['town_2'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- the fountain, behind the crier and off her head's axis: the shared
      townFountain, fully solid, set back on the left of the square -->
 ${townGrate(164,188,1.2)}
-${townFountain('town2',164,188,1.2)}
+${townFountain('town2',164,188,1.2)}${townFountainDress(164, 188, 1.2)}
 <!-- the terminal, where it always stands: just right of the fountain -->
 ${townTerminal(164,188,1.2)}
+<!-- levels pass: goods stacked against the corner house -->
+${townStack(14, 183, 1)}
 
 <!-- ====================================================================
      THE TOWN CRIER: Wren, from the shared cast (scenes/characters.js).
@@ -418,6 +914,10 @@ ${townTerminal(164,188,1.2)}
 ${bcMissionPlace('wren','work',306,238,94)}
 <!-- Street lamps (flanking), the shared townLamp -->
 ${townLamp('town2lampL', 83, 185)}${townLamp('town2lampR', 398.5, 185)}
+<!-- levels pass: two pigeons on the paving, then the near plane: a tub -->
+${townPigeon(384, 216, 1, true, true)}${townPigeon(399, 222, 1, false, false)}
+
+${townTub(470, 248)}
 </svg>`;
 
 // Scene 3: Fountain close-up with three cryptic clues carved on the rim
@@ -435,6 +935,8 @@ STORY_SCENES['town_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   <filter id="carvedGlow"><feGaussianBlur stdDeviation="1.2" result="blur"/><feComposite in="SourceGraphic" in2="blur" operator="over"/></filter>
 </defs>
 <rect width="500" height="260" fill="url(#townCloseupBg)"/>
+<!-- levels pass: cloud, drifting -->
+${townClouds()}
 
 <!-- ====================================================================
      THE SAME SQUARE AS town_0 AND town_2, at the closest camera of the
@@ -482,6 +984,9 @@ STORY_SCENES['town_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M460,90 h14 M467,90 v12" stroke="#4a3a20" stroke-width="1.6" opacity="0.5"/>
 <path d="M458,102 h22 v15 h-22 Z" fill="#6b4a20" opacity="0.55"/>
 
+<!-- levels pass: the row's tiles, panes and stripes, as faint as the row -->
+${townCloseDress()}
+
 <!-- the distance wash: at this camera the town is backdrop, so it is veiled
      toward the sky colour rather than merely drawn smaller -->
 <path d="M0,0 L500,0 L500,176 L0,176 Z" fill="#7a9ab3" opacity="0.24"/>
@@ -501,6 +1006,8 @@ STORY_SCENES['town_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M0,176 L500,176 L500,178.6 L0,178.6 Z" fill="#8a7a63" opacity="0.5"/>
 <!-- wear polished into the stone where feet come round the basin -->
 <path d="M0,258 Q120,238 250,204 Q380,238 500,258 L500,260 L0,260 Z" fill="#5c4d3b" opacity="0.12"/>
+<!-- levels pass: the paving's material where it shows round the basin -->
+${townPaving('D', 176, { leaves: [[20, 236, 25, 0], [478, 232, -30, 2], [44, 252, 10, 1]] })}
 
 <!-- ====================================================================
      THE FOUNTAIN. It was four concentric ellipses, which is a diagram of a
@@ -571,6 +1078,9 @@ STORY_SCENES['town_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- the inner edge of the near coping drops its shadow on the water -->
 <path d="M46,200 A204,18 0 0 0 454,200 L454,196 A204,18 0 0 1 46,196 Z" fill="#2f4a66" opacity="0.3"/>
 </g>
+<!-- levels pass: rings where the sheets strike, coins, a leaf afloat; a pigeon on the far coping -->
+${townPoolLife()}
+${townPigeon(388, 184.8, 1.25, true, false)}
 
 <!-- ====================================================================
      THE CLUES, CUT INTO THE NEAR COPING. Each runs along the curve of the
@@ -702,6 +1212,8 @@ STORY_SCENES['town_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#townGoldenSky)"/>
+<!-- levels pass: cloud, drifting -->
+${townClouds()}
 
 <!-- ====================================================================
      THE SAME SQUARE AS town_0, at the same camera, the moment all three
@@ -720,6 +1232,8 @@ STORY_SCENES['town_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M348,182 L348,106 L372,88 L396,106 L396,182 Z" fill="#7a8da3" opacity="0.42"/>
 <path d="M392,182 L392,88 L418,72 L444,88 L444,182 Z" fill="#8a9db3" opacity="0.36"/>
 <path d="M440,182 L440,100 L470,82 L500,100 L500,182 Z" fill="#7a8da3" opacity="0.4"/>
+<!-- levels pass: chimneys and dim windows on the far row -->
+${townFarDress()}
 
 <!-- mid row: the town proper, where the rooflines do the work -->
 <!-- a stepped gable, the most old-town roofline there is -->
@@ -758,6 +1272,7 @@ STORY_SCENES['town_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M302,132 h11 v14 h-11 Z M322,132 h11 v14 h-11 Z" fill="#ffeaa7" opacity="0.38"/>
 <path d="M310,156 h16 v26 h-16 Z" fill="#4a3a20"/>
 <circle cx="322" cy="170" r="1.5" fill="#ffd700" opacity="0.65"/>
+${townHippedDress()}
 
 <!-- ====================================================================
      TWO SHOPFRONTS flanking the square. A scalloped awning is the single most
@@ -775,6 +1290,9 @@ STORY_SCENES['town_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M478,116 h12 M484,116 v10" stroke="#4a3a20" stroke-width="1.4"/>
 <path d="M476,126 h18 v12 h-18 Z" fill="#6b4a20"/>
 <path d="M480,130 h10 v2 h-10 Z M480,134 h6 v2 h-6 Z" fill="#ffd700" opacity="0.55"/>
+<!-- levels pass: tiles, panes, courses, doors and smoke on the row, then haze at its foot -->
+${townBuildingDress({ vane: true })}
+${townHaze(182)}
 
 <path d="M0,182 L500,182 L500,260 L0,260 Z" fill="#6a5a48"/>
 <!-- ================================================================
@@ -799,6 +1317,8 @@ STORY_SCENES['town_4'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- wear polished into the stone where feet cross the square -->
 <path d="M150,260 Q210,220 250,196 Q290,220 350,260 Z" fill="#8a765d" opacity="0.16"/>
 <path d="M0,258 Q120,236 250,198 Q380,236 500,258 L500,260 L0,260 Z" fill="#5c4d3b" opacity="0.12"/>
+<!-- levels pass: the paving's material, lamp pools, a puddle, fallen leaves -->
+${townPaving('A', 182, { lamps: [[120, 182], [380, 182]], puddle: [306, 241, 15], leaves: [[146, 240, 20, 0], [330, 232, -25, 2], [388, 246, 10, 1], [60, 246, -40, 3], [286, 252, 30, 0], [436, 250, 15, 2]] })}
 <!-- the fountain's service grate, shut, under the gold that washes over it -->
 ${townGrate(250,190,1)}
 <!-- the gold from the fountain washing up the near paving -->
@@ -864,6 +1384,8 @@ ${bcArt.layer('bg', `<rect x="50" y="145" width="4" height="38" fill="#5a3a18"/>
 <path d="M4 2Q-2 -9 7 -7L11 0Q7 -17 15 -12L16 0Q23 -14 25 -5L21 3Z" fill="#577360"/>
 <path d="M8 0L6 -5 M15 1L15 -7 M20 2L23 -4" stroke="#839678" stroke-width="1"/>
 </g>`, 'town')}
+<!-- levels pass: goods stacked at the foot of the clock tower -->
+${townStack(134, 185, 0.58)}
 <!-- the bench, out on the paving in front of the lamp line, so it sits on
      the near plane: solid, town_0's colours, not veiled back with the
      boards behind it -->
@@ -880,7 +1402,7 @@ ${bcArt.layer('fg', `<g transform="translate(70 185) scale(0.85)">
      contact point (250,190) it is exactly the basin the surge below was
      drawn to, so the jet still leaves the bowl where it did.
      ==================================================================== -->
-${townFountain('town4',250,190,1,{gold:true})}
+${townFountain('town4',250,190,1,{gold:true})}${townFountainDress(250, 190, 1, true)}
 <!-- the terminal, where it always stands: just right of the fountain -->
 ${townTerminal(250,190,1)}
 
@@ -937,9 +1459,14 @@ ${townTerminal(250,190,1)}
      THE LANTERNS, town_0's pair: the shared townLamp.
      ==================================================================== -->
 ${townLamp('town4lampL', 120, 182)}${townLamp('town4lampR', 380, 182)}
+<!-- levels pass: two pigeons on the near paving -->
+${townPigeon(203, 244, 0.8, false, true)}${townPigeon(222, 249, 0.8, true, false)}
 <!-- Wren, ringing the bell that opens the paths: town_2's crier, standing
      back beside the fountain at this wider camera -->
 ${bcMissionPlace('wren','work',354,222,74)}
+<!-- levels pass, the near plane: a tub at the bottom edge -->
+
+${townTub(418, 251, 0.8)}
 </svg>`;
 
 // Scene 5 (complete): Three paths glow golden, and each now ends somewhere:
@@ -965,6 +1492,7 @@ STORY_SCENES['town_5'] = (function () {
 <g fill="#8f9bad"><path d="M296,120 h6 v56 h-6 Z M304,120 h5 v56 h-5 Z M327,120 h5 v56 h-5 Z M334,120 h6 v56 h-6 Z"/></g>
 <g fill="#a9b4c4" opacity="0.5"><path d="M296,120 h2 v56 h-2 Z M304,120 h1.6 v56 h-1.6 Z M327,120 h1.6 v56 h-1.6 Z M334,120 h2 v56 h-2 Z"/></g>
 <path d="M290,176 h56 v3 h-56 Z M286,179 h64 v3 h-64 Z" fill="#7d8798"/>
+${townLibraryDress()}
 
 `);
   // the centre ribbon, which ran out at the player's feet, now runs to the library steps
@@ -1022,5 +1550,6 @@ STORY_SCENES['town_5'] = (function () {
   <ellipse cx="489" cy="56" rx="9" ry="6.5" opacity="0.35"/>
   <ellipse cx="482" cy="42" rx="11" ry="8" opacity="0.22"/>
 </g>
+${townEndsDress()}
 <!-- Wren, ringing the bell`);
 })();

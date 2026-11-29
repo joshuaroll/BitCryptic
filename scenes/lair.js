@@ -98,6 +98,420 @@ function lairHoard(idp, o) {
 }
 
 // ======================================================================
+// THE CAVE. One rock, one air and one light for every lair scene, so the
+// passage, the chamber and the clue wall read as one place at one finish.
+// Everything here is dressing: it goes in BEHIND what a scene already draws
+// (bedding lines, cracks, soot, far stalactites, the far wall) or at a frame
+// edge in front (the near rock). No ids of their own except the two a scene
+// asks for by name (lrxTg = torch glow, lrxHz = smoke haze blur).
+//   lairPassage(part)   lair_0, the stair down
+//   lairCave(part, o)   the chamber: lair_1, 2, 4, 6, 8, 9
+//   lairNook(part, o)   the clue wall: lair_3, 5, 7
+// In a dim cave distance means darker, so far rock is the darkest rock.
+// ======================================================================
+function lairN(v) { return Math.round(v * 10) / 10; }
+function lairP(v) { return +v.toFixed(3); }
+function lairRng(seed) { var q = (seed || 1) >>> 0; return function () { q = (q * 1664525 + 1013904223) >>> 0; return q / 4294967296; }; }
+function lairSpl(n) { var a = [], i; for (i = 1; i < n; i++) a.push('0.42 0 0.58 1'); return a.join(';'); }
+function lairEase(attr, values, dur, begin, keyTimes) {
+  var n = values.split(';').length, kt = keyTimes, i;
+  if (!kt) { kt = []; for (i = 0; i < n; i++) kt.push(lairP(i / (n - 1))); kt = kt.join(';'); }
+  return '<animate attributeName="' + attr + '" values="' + values + '" keyTimes="' + kt + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') +
+    ' repeatCount="indefinite" calcMode="spline" keySplines="' + lairSpl(n) + '"/>';
+}
+function lairHit(av, x, y, x2, y2) {
+  if (!av) return false;
+  for (var i = 0; i < av.length; i++) {
+    var b = av[i];
+    if (Math.max(x, x2) > b[0] && Math.min(x, x2) < b[2] && Math.max(y, y2) > b[1] && Math.min(y, y2) < b[3]) return true;
+  }
+  return false;
+}
+
+// Bedding lines in the rock: short runs that share one dip and break where
+// the face steps. `avoid` boxes [x0,y0,x1,y1] keep them off what a beat is about.
+function lairStrata(o) {
+  var r = lairRng(o.seed), s = '', i, x, y, x2, y2, bow, w, op, col;
+  for (i = 0; i < o.ys.length; i++) {
+    x = o.x0 + r() * 20;
+    while (x < o.x1 - 14) {
+      x2 = Math.min(x + (o.run || 22) + r() * (o.run || 22) * 2, o.x1);
+      y = o.ys[i] + (x - o.x0) * o.dip + (r() - 0.5) * 6;
+      y2 = y + (x2 - x) * o.dip + (r() - 0.5) * 3;
+      bow = (r() - 0.5) * 5; w = 0.7 + r() * 0.7; op = o.op * (0.6 + r() * 0.5); col = r() < 0.55 ? o.col : o.col2;
+      if (!lairHit(o.avoid, x, y, x2, y2))
+        s += '<path d="M' + lairN(x) + ',' + lairN(y) + ' Q' + lairN((x + x2) / 2) + ',' + lairN((y + y2) / 2 + bow) + ' ' + lairN(x2) + ',' + lairN(y2) +
+          '" fill="none" stroke="' + col + '" stroke-width="' + lairN(w) + '" stroke-linecap="round" opacity="' + lairP(op) + '"/>';
+      x = x2 + 8 + r() * 26;
+    }
+  }
+  return s;
+}
+
+// A crack: a jagged run down the face with one branch. A dark line and a thin
+// lit lip beside it (the colours of the cracks in the seared wall, lair_7).
+function lairCrack(x, y, len, seed, op) {
+  var r = lairRng(seed), n = 3 + Math.floor(len / 14), px = x, py = y, d = 'M' + lairN(x) + ',' + lairN(y), bx = x, by = y, i;
+  for (i = 0; i < n; i++) {
+    px += (r() - 0.5) * 11; py += len / n * (0.7 + r() * 0.6);
+    d += ' L' + lairN(px) + ',' + lairN(py);
+    if (i === 1) { bx = px; by = py; }
+  }
+  d += ' M' + lairN(bx) + ',' + lairN(by) + ' l' + lairN((4 + r() * 5) * (r() < 0.5 ? -1 : 1)) + ',' + lairN(5 + r() * 5);
+  return '<path d="' + d + '" fill="none" stroke="#120606" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="' + op + '"/>' +
+    '<path d="' + d + '" fill="none" stroke="#5a3428" stroke-width="0.5" stroke-linejoin="round" opacity="' + lairP(op * 0.45) + '" transform="translate(-1.1 0.3)"/>';
+}
+
+// A stalactite in the idiom of the ones already on the chamber roof: a slow
+// taper to a needle, hanging from (x, y) down h. `lit` adds the pale core the
+// near ones carry; far ones are a bare dark shape. tri = the straight-sided
+// kind lair_9 draws.
+function lairTite(x, y, w, h, fill, op, lit, tri) {
+  var a = w / 2, o = op < 1 ? ' opacity="' + op + '"' : '';
+  if (tri) return '<path d="M' + lairN(x - a) + ',' + y + ' L' + lairN(x + a) + ',' + y + ' L' + lairN(x + a * 0.25) + ',' + lairN(y + h) + ' Z" fill="' + fill + '"' + o + '/>' +
+    (lit ? '<path d="M' + lairN(x - a * 0.5) + ',' + y + ' L' + lairN(x + a * 0.25) + ',' + y + ' L' + lairN(x + a * 0.1) + ',' + lairN(y + h * 0.74) + ' Z" fill="' + lit + '" opacity="0.3"/>' : '');
+  return '<path d="M' + lairN(x - a) + ',' + y + ' Q' + x + ',' + lairN(y - 2) + ' ' + lairN(x + a) + ',' + y + ' Q' + lairN(x + a * 0.6) + ',' + lairN(y + h * 0.5) + ' ' + x + ',' + lairN(y + h) +
+    ' Q' + lairN(x - a * 0.6) + ',' + lairN(y + h * 0.5) + ' ' + lairN(x - a) + ',' + y + ' Z" fill="' + fill + '"' + o + '/>' +
+    (lit ? '<path d="M' + lairN(x - a * 0.4) + ',' + lairN(y + 2) + ' Q' + x + ',' + lairN(y + 1) + ' ' + lairN(x + a * 0.4) + ',' + lairN(y + 2) + ' Q' + lairN(x + a * 0.2) + ',' + lairN(y + h * 0.5) + ' ' + x + ',' + lairN(y + h * 0.85) +
+      ' Q' + lairN(x - a * 0.2) + ',' + lairN(y + h * 0.5) + ' ' + lairN(x - a * 0.4) + ',' + lairN(y + 2) + ' Z" fill="' + lit + '" opacity="0.5"/>' : '');
+}
+
+// A stalagmite standing on (x, y), rising h: contact shadow, a lit left side
+// (the torch side) and a shaded right flank. Dark, pointed, never pale.
+function lairMite(x, y, w, h, fill, op, lit, shadow) {
+  var a = w / 2;
+  return (shadow ? '<ellipse cx="' + lairN(x + 1.2) + '" cy="' + lairN(y + 0.6) + '" rx="' + lairN(a * 1.4) + '" ry="' + lairN(Math.max(1.2, a * 0.3)) + '" fill="#0e0604" opacity="' + shadow + '"/>' : '') +
+    '<path d="M' + lairN(x - a) + ',' + y + ' Q' + lairN(x - a * 0.45) + ',' + lairN(y - h * 0.45) + ' ' + lairN(x - a * 0.1) + ',' + lairN(y - h) + ' Q' + lairN(x + a * 0.5) + ',' + lairN(y - h * 0.5) + ' ' + lairN(x + a) + ',' + y +
+    ' Q' + x + ',' + lairN(y + 1.4) + ' ' + lairN(x - a) + ',' + y + ' Z" fill="' + fill + '"' + (op < 1 ? ' opacity="' + op + '"' : '') + '/>' +
+    '<path d="M' + lairN(x - a * 0.1) + ',' + lairN(y - h) + ' Q' + lairN(x + a * 0.5) + ',' + lairN(y - h * 0.5) + ' ' + lairN(x + a) + ',' + y + ' L' + lairN(x + a * 0.3) + ',' + lairN(y + 0.6) + ' Q' + lairN(x + a * 0.2) + ',' + lairN(y - h * 0.5) + ' ' + lairN(x - a * 0.1) + ',' + lairN(y - h) + ' Z" fill="#0e0404" opacity="0.5"/>' +
+    (lit ? '<path d="M' + lairN(x - a * 0.72) + ',' + lairN(y - 1.5) + ' Q' + lairN(x - a * 0.4) + ',' + lairN(y - h * 0.45) + ' ' + lairN(x - a * 0.14) + ',' + lairN(y - h * 0.86) + '" fill="none" stroke="' + lit + '" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>' : '');
+}
+
+// A loose stone fallen from the roof: angular, dark, a lit top facet, a shaded
+// right face and a contact shadow. k < 0 mirrors it.
+function lairStone(x, y, k) {
+  var z = Math.abs(k);
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + (k < 0 ? -z : z) + ' ' + z + ')">' +
+    '<ellipse cx="0.8" cy="0.4" rx="7" ry="1.6" fill="#0e0604" opacity="0.45"/>' +
+    '<path d="M-6,0 L-5,-4.4 L-1,-6.6 L4,-5.4 L6.4,-2 L5.6,0 Z" fill="#2a1814"/>' +
+    '<path d="M-5,-4.4 L-1,-6.6 L4,-5.4 L1.4,-3.6 L-3,-3 Z" fill="#3e221c" opacity="0.7"/>' +
+    '<path d="M4,-5.4 L6.4,-2 L5.6,0 L2,0 L1.4,-3.6 Z" fill="#120606" opacity="0.6"/>' +
+    '</g>';
+}
+
+// Soot licked up the rock above a torch: (x, y) is the tip of the flame.
+function lairSoot(x, y, k) {
+  return '<g transform="translate(' + x + ' ' + y + ') scale(' + k + ')">' +
+    '<path d="M-8,4 Q-13,-12 -6,-26 Q-2,-36 0,-50 Q4,-36 8,-26 Q13,-12 8,4 Q0,7 -8,4 Z" fill="#0a0303" opacity="0.4"/>' +
+    '<path d="M-4,2 Q-7,-12 -2,-24 Q0,-30 1,-38 Q4,-26 5,-14 Q6,-6 4,2 Z" fill="#0a0303" opacity="0.35"/>' +
+    '</g>';
+}
+
+// Three gouges raked down the rock by a claw: a dark cut and a lit lip.
+function lairClaws(x, y, k, lean) {
+  return '<g transform="translate(' + x + ' ' + y + ') rotate(' + (lean || 0) + ') scale(' + k + ')">' +
+    '<path d="M-6,0 Q-7,14 -9,30 M0,-2 Q-1,14 -3,32 M6,0 Q5,14 3,29" fill="none" stroke="#120606" stroke-width="2" stroke-linecap="round" opacity="0.7"/>' +
+    '<path d="M-4.8,1 Q-5.8,14 -7.8,29 M1.2,-1 Q0.2,14 -1.8,31 M7.2,1 Q6.2,14 4.2,28" fill="none" stroke="#5a3428" stroke-width="0.6" stroke-linecap="round" opacity="0.4"/>' +
+    '</g>';
+}
+
+// The two ids a scene may ask for: the torch glow and the haze blur.
+function lairDefs(k) {
+  return '<defs><radialGradient id="lrxTg' + k + '" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#ff9a30" stop-opacity="0.26"/><stop offset="45%" stop-color="#ff6622" stop-opacity="0.1"/><stop offset="100%" stop-color="#ff6622" stop-opacity="0"/></radialGradient>' +
+    '<filter id="lrxHz' + k + '" x="-20%" y="-150%" width="140%" height="400%"><feGaussianBlur stdDeviation="5"/></filter></defs>';
+}
+// Torchlight on the rock behind a flame: it breathes with the flame, eased.
+function lairTorchGlow(k, x, y, r, dur, begin) {
+  return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="url(#lrxTg' + k + ')" opacity="0.8">' + lairEase('opacity', '0.6;1;0.7;0.95;0.6', dur, begin) + '</circle>';
+}
+// A thin band of smoke hanging in the air: b = [cx, cy, rx, ry, opacity, drift, dur, begin, fadeDur]
+function lairHaze(k, b) {
+  return '<g transform="translate(' + b[0] + ' ' + b[1] + ')"><ellipse cx="0" cy="0" rx="' + b[2] + '" ry="' + b[3] + '" fill="#4a3a34" opacity="' + b[4] + '" filter="url(#lrxHz' + k + ')">' +
+    '<animateTransform attributeName="transform" type="translate" additive="sum" values="0,0;' + b[5] + ',-2;0,0" keyTimes="0;0.5;1" dur="' + b[6] + 's"' + (b[7] ? ' begin="' + b[7] + 's"' : '') + ' repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>' +
+    lairEase('opacity', lairP(b[4] * 0.6) + ';' + b[4] + ';' + lairP(b[4] * 0.6), b[8], b[7]) + '</ellipse></g>';
+}
+// An ember: born dark at (x, y), climbs the wandering path d, cools and goes
+// out. One motion and one fade, both eased, the seam hidden by the fade.
+// e = [x, y, d, r, colour, opacity, dur, begin]
+function lairEmber(e) {
+  return '<circle cx="' + e[0] + '" cy="' + e[1] + '" r="' + e[3] + '" fill="' + e[4] + '" opacity="0">' +
+    '<animateMotion path="M0,0 ' + e[2] + '" dur="' + e[6] + 's"' + (e[7] ? ' begin="' + e[7] + 's"' : '') + ' repeatCount="indefinite" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.25 0.3 0.6 1"/>' +
+    lairEase('opacity', '0;' + e[5] + ';' + lairP(e[5] * 0.5) + ';0', e[6], e[7], '0;0.16;0.7;1') + '</circle>';
+}
+// A glint travelling over the gold: the hoard's own four-point twinkle, sliding
+// along a path that follows the crest of the coins and catching as it goes.
+function lairGlint(path, dur, begin, z) {
+  var q = lairN(z * 0.23);
+  return '<path d="M0,' + (-z) + ' L' + q + ',' + (-q) + ' L' + z + ',0 L' + q + ',' + q + ' L0,' + z + ' L' + (-q) + ',' + q + ' L' + (-z) + ',0 L' + (-q) + ',' + (-q) + ' Z" fill="#fff0b8" opacity="0">' +
+    '<animateMotion path="' + path + '" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite" calcMode="spline" keyPoints="0;1" keyTimes="0;1" keySplines="0.3 0 0.7 1"/>' +
+    lairEase('opacity', '0;0.9;0.1;0.8;0.1;0.9;0;0', dur, begin, '0;0.1;0.22;0.36;0.5;0.64;0.8;1') + '</path>';
+}
+// A cave moth worrying the torch: it loops the flame, hangs, and loops again.
+function lairMoth(x, y, dur, begin) {
+  return '<g transform="translate(' + x + ' ' + y + ')"><g>' +
+    '<animateMotion path="M10,3 C10,-7 2,-13 -5,-9 C-12,-5 -10,6 -2,7 C5,8 10,9 10,3 Z" dur="' + dur + 's"' + (begin ? ' begin="' + begin + 's"' : '') + ' repeatCount="indefinite" calcMode="spline" keyPoints="0;0.36;0.6;1" keyTimes="0;0.34;0.6;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>' +
+    '<path d="M0,0 L-2.6,-1.9 L-1.9,0.8 Z M0,0 L2.6,-1.9 L1.9,0.8 Z" fill="#9a8a80" opacity="0.9">' +
+    '<animateTransform attributeName="transform" type="scale" additive="sum" values="1 1;0.3 1;1 1" keyTimes="0;0.5;1" dur="1.3s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/></path>' +
+    '<ellipse cx="0" cy="-0.2" rx="0.55" ry="1.2" fill="#6a5e58"/>' +
+    '</g></g>';
+}
+
+// The near rock: a fallen block standing at a frame edge IN FRONT of the
+// floor, the one thing in a wide shot that is closer than the action. Its foot
+// is on the cave floor at y; the torch lights its top, the far flank is in
+// shade, and a few coins have rolled up against it. side 1 = left edge,
+// -1 = right edge (geometry mirrors, the lit top does not move).
+function lairNearRock(side, y, k) {
+  return '<g transform="translate(' + (side > 0 ? 0 : 500) + ' ' + y + ') scale(' + (side > 0 ? k : -k) + ' ' + k + ')">' +
+    '<ellipse cx="30" cy="0.6" rx="16" ry="2.4" fill="#0e0604" opacity="0.45"/>' +
+    '<path d="M-2,2 L-2,-52 L7,-58 L17,-51 L23,-36 L30,-17 L35,2 Z" fill="#1a0a08"/>' +
+    '<path d="M-2,-52 L7,-58 L17,-51 L12,-45 L3,-47 L-2,-43 Z" fill="#3e221c" opacity="0.6"/>' +
+    '<path d="M17,-51 L23,-36 L30,-17 L35,2 L22,2 L19,-18 L12,-45 Z" fill="#0e0404" opacity="0.6"/>' +
+    '<path d="M3,-47 L6,-28 L4,-8 M12,-45 L19,-18 L22,2" fill="none" stroke="#120606" stroke-width="1.1" stroke-linejoin="round" opacity="0.7"/>' +
+    '<path d="M9,-42 L11.6,-31 L8.4,-22 L11,-11 M11.6,-31 L15,-26" fill="none" stroke="#0e0404" stroke-width="0.9" stroke-linejoin="round" opacity="0.8"/>' +
+    '<path d="M-1,-31 Q8,-34 17,-30 M0,-14 Q12,-17.4 25,-12.6" fill="none" stroke="#0e0404" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>' +
+    '<path d="M-2,-52 L7,-58 L17,-51" fill="none" stroke="#5a3428" stroke-width="0.8" stroke-linejoin="round" opacity="0.6"/>' +
+    '<path d="M23,-36 L30,-17 L35,2" fill="none" stroke="#6c4230" stroke-width="0.7" stroke-linejoin="round" opacity="0.4"/>' +
+    '<ellipse cx="40" cy="0.2" rx="2.9" ry="1.1" fill="#c8922a" stroke="#5a360c" stroke-width="0.5"/>' +
+    '<ellipse cx="45.4" cy="-1.2" rx="2.5" ry="1" fill="#e8b844" stroke="#5a360c" stroke-width="0.5"/>' +
+    '<ellipse cx="36.4" cy="-1.6" rx="2.4" ry="0.9" fill="#c8922a" stroke="#5a360c" stroke-width="0.5"/>' +
+    '</g>';
+}
+
+// ----------------------------------------------------------------------
+// lair_0, the stair down. 'back' goes straight after the background (the
+// passage running on into the dark, the roof, the far wall), 'steps' after
+// the flight (courses, chips, grit, the far treads), 'walls' after the faceted
+// side walls and before the hoard (bedding, cracks, soot, torchlight), 'front'
+// last (heat, embers, the moth at the torch, the near rock).
+// ----------------------------------------------------------------------
+function lairPassage(part) {
+  var s = '';
+  if (part === 'back') {
+    s += lairDefs('0') +
+      // the far wall of the passage, either side of the way through
+      '<path d="M96,0 L250,0 L230,62 L198,78 L178,104 L168,138 L172,176 L120,196 L112,150 L92,100 L104,44 Z" fill="#2a1814" opacity="0.5"/>' +
+      '<path d="M250,0 L404,0 L396,44 L408,100 L388,150 L380,196 L328,176 L332,138 L322,102 L300,74 L268,60 L230,62 Z" fill="#2a1814" opacity="0.36"/>' +
+      // the way through: darker than everything round it
+      '<path d="M172,176 L168,138 L178,104 L198,78 L230,62 L268,60 L300,74 L322,102 L332,138 L328,176 Z" fill="#0a0404" opacity="0.7"/>' +
+      '<path d="M190,176 L188,142 L196,114 L212,92 L236,80 L264,78 L288,90 L304,112 L312,142 L310,176 Z" fill="#0a0303" opacity="0.6"/>' +
+      // the lip of the arch, lit on the torch side
+      '<path d="M168,138 L178,104 L198,78 L230,62 L268,60" fill="none" stroke="#3e221c" stroke-width="1.2" stroke-linejoin="round" opacity="0.5"/>' +
+      '<path d="M268,60 L300,74 L322,102 L332,138 L328,176" fill="none" stroke="#3e221c" stroke-width="0.9" stroke-linejoin="round" opacity="0.28"/>' +
+      '<path d="M198,78 L206,96 M230,62 L234,78 M300,74 L292,90 M322,102 L310,112" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.6"/>' +
+      // facets of the far wall
+      '<path d="M104,44 L140,58 L132,104 L92,100 Z" fill="#3e221c" opacity="0.16"/>' +
+      '<path d="M396,44 L362,60 L372,108 L408,100 Z" fill="#0e0404" opacity="0.26"/>' +
+      '<path d="M140,58 L132,104 L150,150 L120,196 M362,60 L372,108 L352,152 L380,196" fill="none" stroke="#120606" stroke-width="1" stroke-linejoin="round" opacity="0.5"/>' +
+      lairStrata({ seed: 7, x0: 100, x1: 400, ys: [24, 46, 70, 96, 124, 150, 172], dip: 0.012, col: '#3e221c', col2: '#0e0404', op: 0.34, avoid: [[164, 56, 336, 200]] }) +
+      lairCrack(148, 50, 38, 3, 0.6) + lairCrack(350, 22, 34, 6, 0.6) +
+      // more of his claw marks, further in
+      lairClaws(142, 108, 1, -6) + lairClaws(360, 112, 0.9, 8) +
+      // the roof has teeth here too: far ones first, darker
+      lairTite(138, 0, 6, 14, '#120606', 0.85) + lairTite(182, 0, 6, 18, '#120606', 0.85) + lairTite(226, 0, 5, 11, '#120606', 0.85) +
+      lairTite(272, 0, 6, 16, '#120606', 0.85) + lairTite(316, 0, 5, 12, '#120606', 0.85) + lairTite(362, 0, 6, 15, '#120606', 0.85) +
+      lairTite(120, 0, 9, 32, '#2a1814', 1, '#432420') + lairTite(158, 0, 7, 19, '#2a1814', 1) + lairTite(204, 0, 9, 27, '#2a1814', 1, '#432420') +
+      lairTite(248, 0, 6, 14, '#2a1814', 0.8) + lairTite(292, 0, 8, 23, '#2a1814', 1) + lairTite(338, 0, 9, 30, '#2a1814', 1, '#432420') + lairTite(380, 0, 7, 18, '#2a1814', 1) +
+      '<path d="M104,5 Q160,10 214,4 M262,6 Q320,11 396,5" fill="none" stroke="#120606" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>' +
+      // stalagmites at the foot of the far wall, either side of the stair head
+      lairMite(147, 194, 9, 20, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(138, 196, 6, 11, '#1a0a08', 1, '#3e221c', 0.4) +
+      lairMite(353, 194, 9, 18, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(362, 196, 6, 10, '#1a0a08', 1, '#3e221c', 0.4) +
+      // smoke hanging under the roof and in the mouth of the way through
+      lairHaze('0', [250, 38, 104, 8, 0.2, 14, 8.3, 0, 6.3]) + lairHaze('0', [250, 132, 66, 7, 0.15, -10, 9.1, 2.4, 7.3]);
+  } else if (part === 'steps') {
+    // the flight carries on up into the dark: two more treads, each dimmer
+    s += '<path d="M177,175 L323,175 L323,178 L177,178 Z" fill="#6b4a2e" opacity="0.3"/>' +
+      '<path d="M177,178 L323,178 L330,184 L170,184 Z" fill="#1f1510" opacity="0.7"/>' +
+      '<path d="M170,184 L330,184 L330,188 L170,188 Z" fill="#6b4a2e" opacity="0.55"/>' +
+      '<path d="M170,184 L330,184 L330,184.8 L170,184.8 Z" fill="#a8703a" opacity="0.35"/>' +
+      '<path d="M170,188 L330,188 L338,196 L162,196 Z" fill="#1f1510" opacity="0.9"/>' +
+      // the risers are laid in blocks: one joint line per block
+      '<path d="M196,197 L196,201 M232,197 L232,201 M262,197 L262,201 M300,197 L300,201 M322,197 L322,201" fill="none" stroke="#1f1510" stroke-width="0.8" opacity="0.6"/>' +
+      '<path d="M178,211 L178,216 M214,211 L214,216 M250,211 L250,216 M284,211 L284,216 M318,211 L318,216" fill="none" stroke="#1f1510" stroke-width="0.8" opacity="0.6"/>' +
+      '<path d="M170,226 L170,232 M204,226 L204,232 M236,226 L236,232 M272,226 L272,232 M306,226 L306,232 M336,226 L336,232" fill="none" stroke="#1f1510" stroke-width="0.9" opacity="0.6"/>' +
+      '<path d="M160,242 L160,249 M196,242 L196,249 M230,242 L230,249 M262,242 L262,249 M298,242 L298,249 M332,242 L332,249" fill="none" stroke="#1f1510" stroke-width="0.9" opacity="0.6"/>' +
+      // chips knocked out of the nosings
+      '<path d="M184,196 L188,196 L186.4,198.2 Z M306,196 L311,196 L309,198.6 Z" fill="#1f1510" opacity="0.8"/>' +
+      '<path d="M168,210 L173,210 L171,212.6 Z M326,210 L330,210 L328.4,212.2 Z" fill="#1f1510" opacity="0.8"/>' +
+      '<path d="M190,225 L196,225 L193.6,228 Z M318,225 L323,225 L321,227.6 Z" fill="#1f1510" opacity="0.8"/>' +
+      '<path d="M176,241 L182,241 L179.6,244 Z M328,241 L334,241 L332,243.8 Z" fill="#1f1510" opacity="0.8"/>' +
+      // the two ends of each riser catch the torches; the worn middle does not
+      '<path d="M162,196 L178,196 L178,201 L162,201 Z M156,210 L176,210 L176,216 L156,216 Z M155,225 L176,225 L176,232 L155,232 Z M155,241 L178,241 L178,249 L155,249 Z" fill="#a8703a" opacity="0.14"/>' +
+      '<path d="M338,196 L322,196 L322,201 L338,201 Z M344,210 L324,210 L324,216 L344,216 Z M345,225 L324,225 L324,232 L345,232 Z M345,241 L322,241 L322,249 L345,249 Z" fill="#a8703a" opacity="0.12"/>' +
+      // cracks across two treads, scorch on a third
+      '<path d="M222,202 L226,204.6 L224,207 L228.6,209.6 M226,204.6 L231,205.4 M300,217 L296,219.8 L299,222 L295,224.6 M286,233 L291,235.6 L288.4,238 L293,240.4 M291,235.6 L296,236.6" fill="none" stroke="#0a0303" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"/>' +
+      '<path d="M222,202 L226,204.6 L224,207 L228.6,209.6 M300,217 L296,219.8 L299,222 L295,224.6 M286,233 L291,235.6 L288.4,238 L293,240.4" fill="none" stroke="#a8703a" stroke-width="0.4" stroke-linejoin="round" opacity="0.3" transform="translate(-0.7 0.4)"/>' +
+      '<path d="M236,218 Q252,216 270,218.4 Q262,222.6 246,222 Q238,221 236,218 Z" fill="#0a0303" opacity="0.4"/>' +
+      '<path d="M190,250.6 Q206,249.4 220,251 Q212,255 198,254.4 Z" fill="#0a0303" opacity="0.35"/>' +
+      // grit and fallen stones in the corners of the treads
+      lairStone(166, 209.4, 0.5) + lairStone(337, 224.4, -0.55) + lairStone(164, 240.4, 0.6) + lairStone(336, 240.6, -0.5) + lairStone(331, 209.6, 0.36) +
+      lairStone(178, 194.6, 0.36) + lairStone(321, 194.6, -0.34);
+  } else if (part === 'walls') {
+    // bedding on the two faceted walls, dipping the way the stair falls
+    s += '<path d="M60,18 Q74,22 92,24 M58,40 Q76,45 100,46 M62,62 Q80,67 104,66 M76,94 Q86,98 100,98 M60,140 Q76,145 96,146 M56,162 Q78,168 104,170 M58,186 Q84,192 112,194 M60,212 Q84,217 118,220 M62,236 Q88,240 120,243" fill="none" stroke="#1f1510" stroke-width="1" stroke-linecap="round" opacity="0.55"/>' +
+      '<path d="M62,41.4 Q78,46.2 98,47.2 M66,63.4 Q82,68.2 102,67.4 M60,163.4 Q80,169.2 102,171.2 M64,213.4 Q86,218.2 114,221.2" fill="none" stroke="#6c4230" stroke-width="0.6" stroke-linecap="round" opacity="0.3"/>' +
+      '<path d="M440,18 Q426,22 408,24 M442,40 Q424,45 400,46 M438,62 Q420,67 396,66 M424,94 Q414,98 400,98 M440,140 Q424,145 404,146 M444,162 Q422,168 396,170 M442,186 Q416,192 388,194 M440,212 Q416,217 382,220 M438,236 Q412,240 380,243" fill="none" stroke="#1f1510" stroke-width="1" stroke-linecap="round" opacity="0.55"/>' +
+      '<path d="M438,41.4 Q422,46.2 402,47.2 M434,63.4 Q418,68.2 398,67.4 M440,163.4 Q420,169.2 398,171.2 M436,213.4 Q414,218.2 386,221.2" fill="none" stroke="#6c4230" stroke-width="0.6" stroke-linecap="round" opacity="0.22"/>' +
+      // and on the rough outer walls
+      '<path d="M4,30 Q18,34 34,33 M2,140 Q20,145 42,144 M4,200 Q20,204 36,203 M2,232 Q14,235 28,234" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.55"/>' +
+      '<path d="M496,30 Q482,34 466,33 M498,140 Q480,145 458,144 M496,200 Q480,204 464,203 M498,232 Q486,235 472,234" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.55"/>' +
+      lairCrack(86, 118, 30, 21, 0.7) + lairCrack(72, 196, 26, 24, 0.65) + lairCrack(414, 124, 30, 27, 0.7) + lairCrack(426, 190, 26, 29, 0.65) +
+      lairCrack(22, 150, 34, 33, 0.6) + lairCrack(480, 160, 30, 35, 0.6) +
+      // soot above each torch, and the torchlight on the rock
+      lairSoot(57, 88, 0.8) + lairSoot(443, 88, 0.8) +
+      lairTorchGlow('0', 57, 98, 40, 3.7, 0) + lairTorchGlow('0', 443, 98, 40, 4.3, 0.9) +
+      // stones at the foot of each wall
+      lairStone(376, 257.4, -0.9) + lairStone(63, 254, 1) + lairStone(450, 255, -1.1) + lairStone(438, 258, 0.6);
+  } else if (part === 'front') {
+    // heat coming up the stair: a low haze over the bottom treads
+    s += lairHaze('0', [250, 236, 84, 6, 0.14, 12, 7.9, 1.1, 6.7]) +
+      // embers carried up on it
+      lairEmber([214, 250, 'q6,-18 -1,-38 q-6,-18 3,-40', 1.3, '#ff6622', 0.55, 5.3, 0.4]) +
+      lairEmber([288, 246, 'q-5,-16 2,-34 q6,-16 -2,-36', 1.1, '#ff8844', 0.45, 6.9, 2.1]) +
+      lairEmber([250, 256, 'q4,-20 -2,-42 q-5,-18 2,-38', 1.4, '#ff6622', 0.5, 7.7, 3.6]) +
+      lairEmber([168, 252, 'q-4,-14 1,-30 q4,-14 -3,-30', 1, '#ff8844', 0.4, 4.9, 1.3]) +
+      // a glint running over each drift of gold
+      lairGlint('M74,246 Q94,236 114,246', 6.1, 1.2, 3) + lairGlint('M390,250.4 Q408,243 426,250.4', 7.9, 3.8, 2.6) +
+      // the one living thing: a moth at the left torch
+      lairMoth(57, 92, 5.9, 0.6) +
+      // the near rock at the foot of the left wall
+      lairNearRock(1, 258, 1.05);
+  }
+  return s;
+}
+
+// ----------------------------------------------------------------------
+// The chamber, lair_1 to lair_9. 'back' goes straight after the background
+// (the far wall in planes, bedding, the two buttresses the torches hang on,
+// far stalactites, smoke), 'walls' after the roof's own stalactites (more of
+// them, wall joints, cracks, claw marks, soot and torchlight), 'floor' after
+// the floor and before the hoard (stalagmites, stones, the lit back lip),
+// 'front' last (a glint over the gold, embers at the edges, the near rock).
+//   o.k        id suffix
+//   o.torches  [[x, flameTipY, glowY], ...] where the scene's torches are
+//   o.dy       how far this scene's floor sits from the chamber's (y 229-236)
+//   o.exit     lair_9: the right wall is the way out, so nothing is laid over it
+//   o.tri      lair_9 draws straight-sided stalactites
+//   o.wallL / o.wallR   the outer points of the near walls
+//   o.claws, o.lip, o.glint, o.embers   per-scene placements
+// ----------------------------------------------------------------------
+function lairCave(part, o) {
+  var k = o.k || '', dy = o.dy || 0, s = '', F = function (v) { return lairN(v + dy); };
+  if (part === 'back') {
+    s += lairDefs(k) +
+      // the far wall in big planes, so it is never one flat fill
+      '<path d="M64,0 L150,0 L170,52 L142,112 L164,176 L134,' + F(232) + ' L62,' + F(236) + ' L80,168 L60,108 L78,50 Z" fill="#2a1010" opacity="0.3"/>' +
+      '<path d="M150,0 L236,0 L226,38 L196,68 L170,52 Z" fill="#0e0404" opacity="0.3"/>' +
+      '<path d="M150,0 L170,52 L142,112 L164,176 L134,' + F(232) + '" fill="none" stroke="#3e221c" stroke-width="0.9" stroke-linejoin="round" opacity="0.3"/>';
+    if (!o.exit) {
+      s += '<path d="M348,0 L432,0 L440,56 L420,120 L442,184 L428,' + F(232) + ' L356,' + F(230) + ' L372,160 L346,98 L364,44 Z" fill="#2a1010" opacity="0.26"/>' +
+        '<path d="M262,0 L348,0 L364,44 L330,66 L288,42 Z" fill="#0e0404" opacity="0.28"/>' +
+        '<path d="M348,0 L364,44 L346,98 L372,160 L356,' + F(230) + '" fill="none" stroke="#3e221c" stroke-width="0.9" stroke-linejoin="round" opacity="0.22"/>';
+    } else {
+      s += '<path d="M262,0 L404,0 L414,48 L392,84 L348,66 L300,44 Z" fill="#0e0404" opacity="0.28"/>';
+    }
+    s += lairStrata({ seed: 31, x0: 72, x1: o.exit ? 404 : 436, ys: [20, 42, 68, 94, 122, 150, 178].concat(dy < 0 ? [] : [204]), dip: 0.012, col: '#3e221c', col2: '#0e0404', op: 0.32, avoid: o.avoid }) +
+      // the buttress each torch hangs on: a far plane behind the near wall
+      '<path d="M0,0 L58,0 L70,28 L60,62 L74,98 L62,138 L70,174 L52,' + F(210) + ' L44,' + F(238) + ' L0,' + F(240) + ' Z" fill="#2a1814" opacity="0.42"/>' +
+      '<path d="M58,0 L70,28 L60,62 L74,98 L66,101 L52,64 L62,30 L50,0 Z" fill="#3e221c" opacity="0.22"/>' +
+      '<path d="M74,98 L62,138 L70,174 L52,' + F(210) + ' L46,' + F(206) + ' L62,172 L54,138 L66,101 Z" fill="#0e0404" opacity="0.3"/>';
+    if (!o.exit) s += '<path d="M500,0 L442,0 L430,28 L440,62 L426,98 L438,138 L430,174 L448,' + F(210) + ' L456,' + F(238) + ' L500,' + F(240) + ' Z" fill="#2a1814" opacity="0.36"/>' +
+      '<path d="M442,0 L430,28 L440,62 L426,98 L434,101 L448,64 L438,30 L450,0 Z" fill="#0e0404" opacity="0.26"/>' +
+      '<path d="M426,98 L438,138 L430,174 L448,' + F(210) + '" fill="none" stroke="#3e221c" stroke-width="0.8" stroke-linejoin="round" opacity="0.22"/>';
+    // far stalactites: darker than the roof's own, because they are further off
+    (o.far || [[40, 6, 16], [112, 7, 22], [158, 6, 14], [212, 7, 20], [246, 6, 12], [270, 6, 17], [338, 6, 16], [392, 7, 22], [458, 6, 15]]).forEach(function (t) {
+      s += lairTite(t[0], 0, t[1], t[2], '#120606', 0.85, null, o.tri);
+    });
+    // smoke hanging under the roof, behind him
+    (o.haze || [[128, 36, 86, 8, 0.2, 14, 8.3, 0, 6.3], [376, 54, 78, 7, 0.16, -12, 9.1, 2.4, 7.3]]).forEach(function (b) { s += lairHaze(k, b); });
+  } else if (part === 'walls') {
+    (o.near || [[24, 5, 18], [112, 5, 16], [204, 6, 14], [338, 5, 17], [392, 6, 22], [470, 5, 19]]).forEach(function (t) {
+      s += lairTite(t[0], 0, t[1], t[2], o.tri ? '#3a2018' : '#2a1814', 1, o.tri ? '#3e221c' : '#432420', o.tri);
+    });
+    // bedding along the roof
+    s += '<path d="M20,5 Q70,10 126,4 M196,7 Q250,12 296,5 M330,4 Q400,10 478,5" fill="none" stroke="#120606" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>' +
+      '<path d="M60,2.5 Q130,6 204,2 M270,3 Q350,7 444,2.5" fill="none" stroke="#3e221c" stroke-width="0.7" stroke-linecap="round" opacity="0.35"/>';
+    // joints where the near walls step in and out
+    (o.wallL || [[22, 26], [26, 96], [28, 170], [30, 238]]).forEach(function (p) {
+      s += '<path d="M' + (p[0] - 1) + ',' + p[1] + ' L' + Math.max(1, p[0] - 16) + ',' + (p[1] + 7) + '" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.6"/>' +
+        '<path d="M' + (p[0] - 1) + ',' + (p[1] + 1.2) + ' L' + Math.max(1, p[0] - 12) + ',' + (p[1] + 6.6) + '" fill="none" stroke="#5a3428" stroke-width="0.5" stroke-linecap="round" opacity="0.3"/>';
+    });
+    (o.wallR || [[478, 26], [474, 96], [472, 170], [470, 238]]).forEach(function (p) {
+      s += '<path d="M' + (p[0] + 1) + ',' + p[1] + ' L' + Math.min(499, p[0] + 16) + ',' + (p[1] + 7) + '" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.6"/>';
+    });
+    s += lairCrack(11, 106, 24, 5, 0.7) + lairCrack(15, 182, 20, 9, 0.7) + (o.exit ? '' : lairCrack(489, 70, 24, 12, 0.7) + lairCrack(486, 178, 22, 15, 0.7));
+    (o.claws || []).forEach(function (c) { s += lairClaws(c[0], c[1], c[2], c[3]); });
+    // soot above each torch, and the torchlight breathing on the rock
+    o.torches.forEach(function (t, i) {
+      s += lairSoot(t[0], t[1], 0.6) + lairTorchGlow(k, t[0], t[2], 30, i ? 4.3 : 3.7, i ? 0.9 : 0);
+    });
+  } else if (part === 'floor') {
+    // the back lip of the floor catches the light; seams run across it
+    s += '<path d="' + (o.lip || 'M30,' + F(233.2) + ' Q78,' + F(229.6) + ' 128,' + F(232.5) + ' M258,' + F(229) + ' Q326,' + F(224.6) + ' 396,' + F(231.5)) + '" fill="none" stroke="#3e221c" stroke-width="0.8" stroke-linecap="round" opacity="0.45"/>' +
+      '<path d="M150,' + F(240) + ' Q200,' + F(244) + ' 246,' + F(238) + ' M318,' + F(236) + ' Q352,' + F(232) + ' 386,' + F(238) + ' M20,' + F(243) + ' Q60,' + F(239) + ' 100,' + F(242) + '" fill="none" stroke="#120606" stroke-width="1" stroke-linecap="round" opacity="0.6"/>' +
+      // stalagmites at the back of the floor, clear of where he lies
+      lairMite(138, F(234), 10, 26, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(151, F(235), 7, 14, '#1a0a08', 1, '#3e221c', 0.4);
+    if (!o.exit) s += lairMite(462, F(235), 9, 22, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(472, F(236), 6, 12, '#1a0a08', 1, '#3e221c', 0.4);
+    s += lairStone(30, F(239), 0.9) + (o.exit ? '' : lairStone(478, F(238), -1)) + lairStone(160, F(237.4), 0.5);
+  } else if (part === 'front') {
+    s += lairGlint(o.glint || 'M70,255 Q160,251.6 250,256 Q340,258.6 440,255.4', 7.9, 1.2, 3.2);
+    (o.embers || [[24, 244, 'q5,-16 -1,-34 q-5,-16 3,-36', 1.3, '#ff6622', 0.5, 5.3, 0.4], [88, 251, 'q-4,-14 2,-30 q5,-14 -2,-30', 1.1, '#ff8844', 0.4, 6.9, 2.1], [478, 245, 'q-5,-18 1,-36 q5,-16 -3,-34', 1.3, '#ff6622', 0.45, 7.1, 3.3]]).forEach(function (e) { s += lairEmber(e); });
+    s += lairNearRock(1, 258, 1);
+  }
+  return s;
+}
+
+// ----------------------------------------------------------------------
+// The clue wall, lair_3, 5 and 7: the same cave, soft behind the scroll (or
+// the seared slab). 'back' goes straight after the background and before the
+// sheet's shadow: the roof and its stalactites, a block of wall above and
+// below the dark gap his eyes watch from, the floor the hoard lies on, smoke,
+// and torchlight spilling in from the left. 'front' goes last: a glint over
+// each heap and an ember up each margin, kept below the eyes.
+// ----------------------------------------------------------------------
+function lairNook(part, o) {
+  var k = o.k, s = '';
+  if (part === 'back') {
+    s += lairDefs(k) +
+      // wall above and below the gap, left then right
+      '<path d="M0,0 L50,0 L60,30 L48,62 L58,96 L40,104 L0,100 Z" fill="#2a1814" opacity="0.34"/>' +
+      '<path d="M50,0 L60,30 L48,62 L58,96 L50,98 L40,64 L52,32 L42,0 Z" fill="#3e221c" opacity="0.22"/>' +
+      '<path d="M0,160 L38,156 L56,166 L62,198 L50,246 L0,250 Z" fill="#2a1814" opacity="0.3"/>' +
+      '<path d="M0,160 L38,156 L56,166 L46,170 L0,168 Z" fill="#3e221c" opacity="0.24"/>' +
+      '<path d="M500,0 L450,0 L440,30 L452,62 L442,96 L460,104 L500,100 Z" fill="#2a1814" opacity="0.3"/>' +
+      '<path d="M450,0 L440,30 L452,62 L442,96 L450,98 L460,64 L448,32 L458,0 Z" fill="#0e0404" opacity="0.26"/>' +
+      '<path d="M500,160 L462,156 L444,166 L438,198 L450,246 L500,250 Z" fill="#2a1814" opacity="0.26"/>' +
+      '<path d="M500,160 L462,156 L444,166 L454,170 L500,168 Z" fill="#3e221c" opacity="0.18"/>' +
+      lairStrata({ seed: o.seed, x0: 2, x1: 52, ys: [16, 38, 60, 84], dip: 0.04, col: '#3e221c', col2: '#0e0404', op: 0.36, run: 14 }) +
+      lairStrata({ seed: o.seed + 3, x0: 2, x1: 54, ys: [180, 200, 220], dip: 0.04, col: '#3e221c', col2: '#0e0404', op: 0.34, run: 14 }) +
+      lairStrata({ seed: o.seed + 5, x0: 448, x1: 498, ys: [18, 40, 62, 86], dip: -0.04, col: '#3e221c', col2: '#0e0404', op: 0.32, run: 14 }) +
+      lairStrata({ seed: o.seed + 8, x0: 446, x1: 498, ys: [182, 202, 222], dip: -0.04, col: '#3e221c', col2: '#0e0404', op: 0.3, run: 14 }) +
+      lairCrack(30, 30, 30, o.seed + 1, 0.65) + lairCrack(472, 36, 28, o.seed + 2, 0.6) + lairCrack(22, 176, 24, o.seed + 4, 0.6) + lairCrack(480, 178, 22, o.seed + 6, 0.55) +
+      // torchlight spilling in from a torch just out of frame on the left
+      lairTorchGlow(k, -4, 66, 62, 3.9, 0) +
+      // the roof: far teeth first, darker, then the roof's own
+      lairTite(46, 0, 5, 14, '#120606', 0.85) + lairTite(136, 0, 5, 12, '#120606', 0.85) + lairTite(166, 0, 6, 18, '#120606', 0.85) + lairTite(228, 0, 5, 12, '#120606', 0.85) +
+      lairTite(296, 0, 5, 14, '#120606', 0.85) + lairTite(360, 0, 6, 13, '#120606', 0.85) + lairTite(452, 0, 5, 15, '#120606', 0.85) +
+      lairTite(24, 0, 7, 24, '#2a1814', 1, '#432420') + lairTite(108, 0, 6, 20, '#2a1814', 1) + lairTite(196, 0, 6, 16, '#2a1814', 1, '#432420') + lairTite(262, 0, 7, 22, '#2a1814', 1) +
+      lairTite(330, 0, 6, 17, '#2a1814', 1, '#432420') + lairTite(388, 0, 7, 21, '#2a1814', 1) + lairTite(470, 0, 7, 26, '#2a1814', 1, '#432420') +
+      '<path d="M20,5 Q70,10 126,4 M196,7 Q250,12 296,5 M330,4 Q400,10 478,5" fill="none" stroke="#120606" stroke-width="1.1" stroke-linecap="round" opacity="0.55"/>' +
+      lairHaze(k, [150, 20, 110, 7, 0.2, 16, 8.7, 0, 6.3]) + lairHaze(k, [372, 24, 90, 6, 0.16, -12, 9.3, 3.1, 7.1]) +
+      // the floor the hoard lies on, its lit back lip, and what stands on it
+      '<path d="M0,244 Q60,239 128,242 Q200,245 250,240 Q320,237 396,241 Q452,244 500,240 L500,260 L0,260 Z" fill="#1a0a08"/>' +
+      '<path d="M0,253 Q100,249 200,252 Q300,255 400,250 Q456,253 500,250 L500,260 L0,260 Z" fill="#120606"/>' +
+      '<path d="M128,242.6 Q200,245.6 250,240.6 Q320,237.6 372,240.4" fill="none" stroke="#3e221c" stroke-width="0.8" stroke-linecap="round" opacity="0.4"/>' +
+      lairMite(14, 245, 10, 30, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(27, 246, 6, 13, '#1a0a08', 1, '#3e221c', 0.4) +
+      lairMite(485, 244, 9, 26, '#1a0a08', 1, '#3e221c', 0.4) + lairMite(473, 245, 6, 12, '#1a0a08', 1, '#3e221c', 0.4) +
+      lairStone(160, 247, 0.8) + lairStone(346, 245.4, -0.7) + lairStone(250, 249, 0.5);
+  } else if (part === 'front') {
+    s += lairGlint('M6,250 Q28,236 58,250 Q88,258 118,255', 7.3, 0.8, 3) + lairGlint('M494,250 Q474,237 444,250 Q412,258 390,255', 8.9, 3.4, 3) +
+      lairEmber([22, 236, 'q4,-18 -1,-38 q-4,-16 2,-34', 1.2, '#ff8844', 0.4, 6.9, 2.4]) +
+      lairEmber([476, 238, 'q-4,-18 1,-38 q4,-16 -2,-34', 1.2, '#ff6622', 0.4, 5.7, 3.6]);
+  }
+  return s;
+}
+
+// ======================================================================
 // LIAM. One dragon, every lair scene. The geometry is lair_6's reviewed
 // profile dragon (wedge skull, swept horns, finger-boned wings, clawed
 // forefoot, ox-blood hide), lifted into a helper so the chamber, the bow
@@ -310,6 +724,7 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <rect width="500" height="260" fill="url(#lairDesc)"/>
 <!-- Lava glow from below -->
 <rect x="0" y="180" width="500" height="80" fill="url(#lairLavaG0)"/>
+` + lairPassage('back') + `
 <!-- Rough cave walls -->
 <path d="M0,0 L0,260 L30,250 Q50,220 40,180 Q60,150 45,120 Q55,80 40,50 Q50,20 35,0 Z" fill="#2a1a14"/>
 <path d="M500,0 L500,260 L470,250 Q450,220 460,180 Q440,150 455,120 Q445,80 460,50 Q450,20 465,0 Z" fill="#2a1a14"/>
@@ -344,6 +759,7 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M135,241 L365,241 L365,249 L135,249 Z" fill="#6b4a2e"/>
 <path d="M135,241 L365,241 L365,242 L135,242 Z" fill="#a8703a" opacity="0.75"/>
 <path d="M198,242 Q250,248 301,242 Q250,244 198,242 Z" fill="#1f1510" opacity="0.35"/>
+` + lairPassage('steps') + `
 <!-- the walls closing in on either side of the stair -->
 <path d="M120,190 Q142,214 124,260 L162,260 Q152,216 162,192 Z" fill="#2a1a12" opacity="0.9"/>
 <path d="M380,190 Q358,214 376,260 L338,260 Q348,216 338,192 Z" fill="#2a1a12" opacity="0.9"/>
@@ -351,21 +767,21 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 
 <!-- Red glow from depth -->
 <ellipse cx="250" cy="260" rx="100" ry="30" fill="#ff2200" opacity="0.08">
-  <animate attributeName="opacity" values="0.06;0.12;0.06" dur="4s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.06;0.12;0.06" dur="4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </ellipse>
 <!-- Smoke wisps rising -->
 <g opacity="0.3">
   <circle cx="200" cy="220" r="6" fill="#444">
-    <animate attributeName="cy" values="220;180;140" dur="6s" repeatCount="indefinite"/>
-    <animate attributeName="opacity" values="0.3;0.15;0" dur="6s" repeatCount="indefinite"/>
+    <animate attributeName="cy" values="220;180;140" dur="6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
+    <animate attributeName="opacity" values="0.3;0.15;0" dur="6s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
   </circle>
   <circle cx="300" cy="230" r="5" fill="#444">
-    <animate attributeName="cy" values="230;190;150" dur="5s" repeatCount="indefinite" begin="1s"/>
-    <animate attributeName="opacity" values="0.25;0.12;0" dur="5s" repeatCount="indefinite" begin="1s"/>
+    <animate attributeName="cy" values="230;190;150" dur="5s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
+    <animate attributeName="opacity" values="0.25;0.12;0" dur="5s" repeatCount="indefinite" begin="1s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
   </circle>
   <circle cx="250" cy="240" r="7" fill="#555">
-    <animate attributeName="cy" values="240;195;150" dur="7s" repeatCount="indefinite" begin="2s"/>
-    <animate attributeName="opacity" values="0.2;0.1;0" dur="7s" repeatCount="indefinite" begin="2s"/>
+    <animate attributeName="cy" values="240;195;150" dur="7s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
+    <animate attributeName="opacity" values="0.2;0.1;0" dur="7s" repeatCount="indefinite" begin="2s" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
   </circle>
 </g>
 <!-- Faceted side walls retain a clear central descent. -->
@@ -374,6 +790,7 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M71 28L85 78L72 125L92 172 M427 26L411 74L430 119L407 174" fill="none" stroke="#6c4230" stroke-width="1.3" opacity=".32"/>
 <path d="M55 113L68 116V104 M441 113L431 116V104" fill="none" stroke="#77604a" stroke-width="2"/>
 <path d="M67 101V119 M430 101V119" stroke="#45382d" stroke-width="3"/>
+` + lairPassage('walls') + `
 <!-- the hoard starts here: gold drifted to the foot of each wall and onto the
      lowest tread, the same lairHoard() gold as the chamber below -->
 ` + lairHoard('lairH0', {
@@ -399,6 +816,7 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <ellipse cx="443" cy="95" rx="3" ry="5" fill="#ffaa44" opacity="0.5">
   <animate attributeName="ry" values="4;6;5;7;4" dur="1.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.25;0.5;0.75;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1;0.42 0 0.58 1"/>
 </ellipse>
+` + lairPassage('front') + `
 </svg>`;
 
 // Scene 1: The Dragon's Chamber — vast cavern, dragon silhouette, glowing red eyes
@@ -406,6 +824,7 @@ STORY_SCENES['lair_0'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 // k suffixes the ids, liam poses the dragon, warm (step 8) lifts the
 // cavern from a red glare to a brighter hearth glow.
 function lairChamber(k, liam, warm) {
+  var cave = { k: k, torches: [[52, 88, 100], [448, 88, 100]], claws: [[42, 150, 0.9, -6], [462, 148, 0.9, 8]] };
   return `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
 <defs>
   <linearGradient id="lairChamber` + k + `" x1="0" y1="0" x2="0" y2="1">
@@ -425,6 +844,7 @@ function lairChamber(k, liam, warm) {
   <animate attributeName="opacity" values="0.8;1;0.8" keyTimes="0;0.4;1" dur="5.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </rect>` : '') + `
 
+` + lairCave('back', cave) + `
 <!-- ====================================================================
      CAVERN WALLS. Rock breaks in flat planes, so the walls step in and
      out rather than sweeping in one smooth curve.
@@ -442,6 +862,7 @@ function lairChamber(k, liam, warm) {
 <path d="M420,0 Q424,-2 428,0 Q426,20 424,38 Q422,20 420,0 Z" fill="#2a1814"/>
 <path d="M132,0 Q135,-1 138,0 Q137,14 135,26 Q134,14 132,0 Z" fill="#2a1814" opacity="0.7"/>
 <path d="M360,0 Q363,-1 366,0 Q365,12 363,24 Q362,12 360,0 Z" fill="#2a1814" opacity="0.7"/>
+` + lairCave('walls', cave) + `
 
 <!-- Cryptic clue carvings scratched into the rock -->
 <text x="30" y="50" fill="#ff4422" font-family="Georgia,serif" font-size="6" opacity="0.3" transform="rotate(-5,30,50)">8 down</text>
@@ -454,6 +875,7 @@ function lairChamber(k, liam, warm) {
      ==================================================================== -->
 <path d="M0,236 Q60,228 128,232 Q200,236 250,229 Q320,224 396,231 Q452,236 500,230 L500,260 L0,260 Z" fill="#1a0a08"/>
 <path d="M0,248 Q100,242 200,246 Q300,250 400,244 Q456,248 500,244 L500,260 L0,260 Z" fill="#120606"/>
+` + lairCave('floor', cave) + `
 
 <!-- THE HOARD: shared lairHoard() floor, gold under and around him -->
 ` + lairHoard('lairH1' + k, {
@@ -491,7 +913,8 @@ function lairChamber(k, liam, warm) {
 </path>
 <!-- pools of torchlight on the wall behind each bracket -->
 <path d="M38,90 Q52,80 66,90 Q68,108 52,118 Q36,108 38,90 Z" fill="#ff6622" opacity="0.05"/>
-<path d="M434,90 Q448,80 462,90 Q464,108 448,118 Q432,108 434,90 Z" fill="#ff6622" opacity="0.05"/>` + (warm ? `
+<path d="M434,90 Q448,80 462,90 Q464,108 448,118 Q432,108 434,90 Z" fill="#ff6622" opacity="0.05"/>
+` + lairCave('front', cave) + (warm ? `
 <!-- the lift in the light reaches the near plane too, gently -->
 <rect width="500" height="260" fill="url(#lairWarm` + k + `)" opacity="0.26">
   <animate attributeName="opacity" values="0.2;0.32;0.2" keyTimes="0;0.4;1" dur="5.2s" repeatCount="indefinite" calcMode="spline" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
@@ -524,6 +947,7 @@ STORY_SCENES['lair_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </defs>
 <rect width="500" height="260" fill="url(#lairScroll1)"/>
 <rect x="0" y="0" width="500" height="260" fill="url(#lairScrGlow1)"/>
+` + lairNook('back', { k: '3', seed: 41 }) + `
 
 <!-- ====================================================================
      THE SCROLL. A rounded rect is a sheet of paper, not a scroll. Vellum
@@ -609,16 +1033,17 @@ STORY_SCENES['lair_3'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- Embers drifting up out of the dark -->
 <circle cx="40" cy="200" r="1.5" fill="#ff6622" opacity="0.4">
   <animate attributeName="cy" values="200;170;140" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="460" cy="210" r="1.5" fill="#ff6622" opacity="0.35">
   <animate attributeName="cy" values="210;175;140" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="26" cy="176" r="1.1" fill="#ff8844" opacity="0.28">
   <animate attributeName="cy" values="176;148;120" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.28;0.12;0" dur="6.2s" begin="0.7s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.28;0.12;0" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
+` + lairNook('front', { k: '3' }) + `
 </svg>`;
 
 // Scene 4: Dragon responds, impressed — reuse dragon chamber scene
@@ -642,6 +1067,7 @@ STORY_SCENES['lair_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </defs>
 <rect width="500" height="260" fill="url(#lairScroll2)"/>
 <rect x="0" y="0" width="500" height="260" fill="url(#lairScrGlow2)"/>
+` + lairNook('back', { k: '5', seed: 53 }) + `
 
 <!-- ====================================================================
      THE SCROLL. A rounded rect is a sheet of paper, not a scroll. Vellum
@@ -739,17 +1165,22 @@ STORY_SCENES['lair_5'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- Embers drifting up out of the dark -->
 <circle cx="40" cy="200" r="1.5" fill="#ff6622" opacity="0.4">
   <animate attributeName="cy" values="200;170;140" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="460" cy="210" r="1.5" fill="#ff6622" opacity="0.35">
   <animate attributeName="cy" values="210;175;140" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="250" cy="250" r="1.5" fill="#ff8844" opacity="0.32">
   <animate attributeName="cy" values="250;214;178" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.32;0.14;0" dur="6.2s" begin="0.7s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.32;0.14;0" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
+` + lairNook('front', { k: '5' }) + `
 </svg>`;
+
+// lair_6 is the chamber with its floor 3 lower and its torches lower on the
+// walls, so the shared cave dressing is told where they are.
+var lairCave6 = { k: '6', dy: 3, torches: [[32, 136, 150], [468, 136, 150]], claws: [[52, 186, 0.8, -6], [450, 184, 0.8, 6]] };
 
 // Scene 6: Dragon prepares final challenge — dragon risen, wings spread
 STORY_SCENES['lair_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
@@ -777,6 +1208,7 @@ STORY_SCENES['lair_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
   </linearGradient>
 </defs>
 <rect width="500" height="260" fill="url(#lairRise)"/>
+` + lairCave('back', lairCave6) + `
 
 <!-- Cavern walls: faceted planes -->
 <path d="M0,0 L22,26 L8,62 L26,96 L10,134 L28,170 L12,204 L30,238 L16,260 L0,260 Z" fill="#2a1814"/>
@@ -790,10 +1222,11 @@ STORY_SCENES['lair_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M300,0 Q305,-2 310,0 Q308,24 305,46 Q303,24 300,0 Z" fill="#2a1814"/>
 <path d="M303,2 Q305,1 307,2 Q306,24 305,40 Q304,24 303,2 Z" fill="#432420" opacity="0.5"/>
 <path d="M420,0 Q424,-2 428,0 Q426,20 424,38 Q422,20 420,0 Z" fill="#2a1814"/>
-
+` + lairCave('walls', lairCave6) + `
 <!-- Floor -->
 <path d="M0,238 Q60,231 128,235 Q200,239 250,232 Q320,227 396,234 Q452,238 500,233 L500,260 L0,260 Z" fill="#1a0a08"/>
 <path d="M0,249 Q100,243 200,247 Q300,251 400,245 Q456,249 500,245 L500,260 L0,260 Z" fill="#120606"/>
+` + lairCave('floor', lairCave6) + `
 <!-- THE HOARD: shared lairHoard() floor, the same gold he guards in the chamber -->
 ` + lairHoard('lairH6', {
   seed: 17,
@@ -933,25 +1366,25 @@ STORY_SCENES['lair_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </path>
 <!-- sparks torn off the flame front and thrown on -->
 <circle cx="396" cy="90" r="1.6" fill="#ffcc66" opacity="0.6">
-  <animate attributeName="cx" values="396;438;466" dur="1.4s" repeatCount="indefinite"/>
-  <animate attributeName="cy" values="90;66;50" dur="1.4s" repeatCount="indefinite"/>
-  <animate attributeName="opacity" values="0.6;0.3;0" dur="1.4s" repeatCount="indefinite"/>
+  <animate attributeName="cx" values="396;438;466" dur="1.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="cy" values="90;66;50" dur="1.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="opacity" values="0.6;0.3;0" dur="1.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
 </circle>
 <circle cx="372" cy="102" r="1.3" fill="#ffaa44" opacity="0.55">
-  <animate attributeName="cx" values="372;424;458" dur="1.9s" begin="0.4s" repeatCount="indefinite"/>
-  <animate attributeName="cy" values="102;74;54" dur="1.9s" begin="0.4s" repeatCount="indefinite"/>
-  <animate attributeName="opacity" values="0.55;0.25;0" dur="1.9s" begin="0.4s" repeatCount="indefinite"/>
+  <animate attributeName="cx" values="372;424;458" dur="1.9s" begin="0.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="cy" values="102;74;54" dur="1.9s" begin="0.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="opacity" values="0.55;0.25;0" dur="1.9s" begin="0.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
 </circle>
 <circle cx="386" cy="112" r="1.1" fill="#ff8844" opacity="0.45">
-  <animate attributeName="cx" values="386;430;452" dur="2.3s" begin="0.9s" repeatCount="indefinite"/>
-  <animate attributeName="cy" values="112;88;72" dur="2.3s" begin="0.9s" repeatCount="indefinite"/>
-  <animate attributeName="opacity" values="0.45;0.2;0" dur="2.3s" begin="0.9s" repeatCount="indefinite"/>
+  <animate attributeName="cx" values="386;430;452" dur="2.3s" begin="0.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="cy" values="112;88;72" dur="2.3s" begin="0.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="opacity" values="0.45;0.2;0" dur="2.3s" begin="0.9s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
 </circle>
 <!-- smoke peeling off the cooling tail of the plume -->
 <circle cx="424" cy="96" r="5" fill="#4a3a34" opacity="0.16">
-  <animate attributeName="cx" values="424;446;464" dur="3.4s" repeatCount="indefinite"/>
-  <animate attributeName="cy" values="96;74;56" dur="3.4s" repeatCount="indefinite"/>
-  <animate attributeName="opacity" values="0.16;0.08;0" dur="3.4s" repeatCount="indefinite"/>
+  <animate attributeName="cx" values="424;446;464" dur="3.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="cy" values="96;74;56" dur="3.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.15 0.35 0.6 0.85;0.3 0.2 0.6 1"/>
+  <animate attributeName="opacity" values="0.16;0.08;0" dur="3.4s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.75 0.75;0.25 0.25 0.58 1"/>
 </circle>
 <!-- the wall glowing where the fire washes it -->
 <path d="M448,42 Q472,32 492,48 Q490,76 464,88 Q442,74 448,42 Z" fill="#ff6622" opacity="0.11">
@@ -981,6 +1414,7 @@ STORY_SCENES['lair_6'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M0,260 L0,254 Q120,246 250,249 Q380,252 500,254 L500,260 Z" fill="#ff2200" opacity="0.08" filter="url(#lairFireGlow6)">
   <animate attributeName="opacity" values="0.05;0.12;0.05" dur="3s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </path>
+` + lairCave('front', lairCave6) + `
 </svg>`;
 
 // Scene 7: Puzzle — "Riches make one strangely austerer (8)" TREASURE on scorched scroll
@@ -995,6 +1429,7 @@ STORY_SCENES['lair_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </defs>
 <rect width="500" height="260" fill="url(#lairScroll3)"/>
 <rect x="0" y="0" width="500" height="260" fill="url(#lairScrGlow3)"/>
+` + lairNook('back', { k: '7', seed: 67 }) + `
 
 <!-- ====================================================================
      THE SEARED WALL. The FINAL clue is not on a scroll: he sears it straight into the rock
@@ -1095,22 +1530,37 @@ STORY_SCENES['lair_7'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- Embers drifting up out of the dark -->
 <circle cx="40" cy="200" r="1.5" fill="#ff6622" opacity="0.4">
   <animate attributeName="cy" values="200;170;140" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.4;0.2;0" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="460" cy="210" r="1.5" fill="#ff6622" opacity="0.35">
   <animate attributeName="cy" values="210;175;140" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.35;0.15;0" dur="4.5s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="250" cy="250" r="1.5" fill="#ff8844" opacity="0.32">
   <animate attributeName="cy" values="250;214;178" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.32;0.14;0" dur="6.2s" begin="0.7s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.32;0.14;0" dur="6.2s" begin="0.7s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
+` + lairNook('front', { k: '7' }) + `
 </svg>`;
 
 // Scene 8: Dragon shows respect. The same chamber and the same dragon, but
 // he lowers his head and lets out a long slow breath, and the cavern glows
 // brighter around him.
 STORY_SCENES['lair_8'] = lairChamber('8', { wings: 'folded', neck: 28, head: 22, jaw: 'closed', eye: 'red', lid: true, breath: true }, true);
+
+// lair_9 looks toward the way out: its floor sits 14 higher, the right wall
+// is the exit (nothing is laid over it), and its stalactites are straight-sided.
+var lairCave9 = {
+  k: '9', dy: -14, exit: true, tri: true, torches: [[48, 78, 90], [364, 87, 98]], claws: [[40, 150, 0.9, -6]],
+  avoid: [[410, 70, 500, 210]],
+  far: [[30, 5, 12], [76, 6, 16], [176, 5, 13], [214, 6, 18], [262, 5, 12], [292, 6, 15], [344, 5, 12], [398, 6, 16], [446, 5, 13], [470, 5, 10]],
+  near: [[24, 6, 18], [124, 6, 18], [200, 7, 14], [238, 5, 10], [346, 6, 16], [452, 7, 20]],
+  wallL: [[18, 32], [20, 112], [22, 196]], wallR: [[484, 32]],
+  haze: [[128, 36, 86, 8, 0.2, 14, 8.3, 0, 6.3], [300, 30, 70, 7, 0.16, -12, 9.1, 2.4, 7.3]],
+  lip: 'M30,219.2 Q78,215.5 132,218.5 M318,213.8 Q374,211.4 428,217.4',
+  glint: 'M118,245 Q150,238 184,243 Q240,250 300,244',
+  embers: [[26, 240, 'q5,-16 -1,-34 q-5,-16 3,-36', 1.3, '#ff6622', 0.5, 5.3, 0.4], [132, 236, 'q-4,-14 2,-30 q5,-14 -2,-30', 1.1, '#ff8844', 0.4, 6.9, 2.1], [446, 236, 'q-5,-18 1,-36 q5,-16 -3,-34', 1.3, '#ff6622', 0.45, 7.1, 3.3]]
+};
 
 // Scene 9: Complete — dragon bows, exit opens, warm golden glow
 STORY_SCENES['lair_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://www.w3.org/2000/svg">
@@ -1142,6 +1592,7 @@ STORY_SCENES['lair_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 </defs>
 <rect width="500" height="260" fill="url(#lairVictory)"/>
 <rect x="0" y="0" width="500" height="260" fill="url(#lairWarmGlow)"/>
+` + lairCave('back', lairCave9) + `
 
 <!-- Cave walls: faceted planes -->
 <path d="M0,0 L18,32 L4,72 L20,112 L6,154 L22,196 L8,236 L0,260 Z" fill="#2a1814"/>
@@ -1158,6 +1609,7 @@ STORY_SCENES['lair_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <path d="M414,0 L426,0 L420,48 Z" fill="#42251c"/>
 <path d="M94,0 L100,0 L98,40 Z" fill="#3e221c" opacity="0.3"/>
 <path d="M416,0 L421,0 L419,36 Z" fill="#3e221c" opacity="0.28"/>
+` + lairCave('walls', lairCave9) + `
 
 <!-- ====================================================================
      THE EXIT. A hole in rock reads by its RIM: the far wall of the tunnel
@@ -1186,6 +1638,7 @@ STORY_SCENES['lair_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
      than on top. Shared lairHoard() floor, same gold as the chamber.
      ==================================================================== -->
 <path d="M0,222 Q60,214 132,218 Q214,224 280,216 Q356,209 428,217 Q468,221 500,216 L500,260 L0,260 Z" fill="#1a0a08"/>
+` + lairCave('floor', lairCave9) + `
 ` + lairHoard('lairH9', {
   seed: 29,
   spill: [[30, 480, 228, 256, 44]],
@@ -1242,23 +1695,24 @@ STORY_SCENES['lair_9'] = `<svg width="100%" viewBox="0 0 500 260" xmlns="http://
 <!-- Golden motes drifting up through the warm air -->
 <circle cx="150" cy="100" r="2" fill="#ffd700" opacity="0.4">
   <animate attributeName="cy" values="100;80;60" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.4;0.6;0" dur="5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.4;0.6;0" dur="5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="250" cy="85" r="2.5" fill="#ffd700" opacity="0.3">
   <animate attributeName="cy" values="85;60;35" dur="6s" begin="1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.3;0.5;0" dur="6s" begin="1s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.3;0.5;0" dur="6s" begin="1s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="350" cy="95" r="2" fill="#ffd700" opacity="0.35">
   <animate attributeName="cy" values="95;70;45" dur="4.6s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.35;0.55;0" dur="4.6s" begin="2s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.35;0.55;0" dur="4.6s" begin="2s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="200" cy="110" r="1.5" fill="#ffd700" opacity="0.3">
   <animate attributeName="cy" values="110;85;60" dur="5.6s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.3;0.5;0" dur="5.6s" begin="0.5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.3;0.5;0" dur="5.6s" begin="0.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 <circle cx="300" cy="105" r="2" fill="#ffcc00" opacity="0.25">
   <animate attributeName="cy" values="105;78;50" dur="6.4s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
-  <animate attributeName="opacity" values="0.25;0.45;0" dur="6.4s" begin="1.5s" repeatCount="indefinite"/>
+  <animate attributeName="opacity" values="0.25;0.45;0" dur="6.4s" begin="1.5s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines="0.42 0 0.58 1;0.42 0 0.58 1"/>
 </circle>
 
+` + lairCave('front', lairCave9) + `
 </svg>`;

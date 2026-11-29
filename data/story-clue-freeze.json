@@ -1,8 +1,8 @@
 {
   "_comment": "Story and lesson clue freeze. Holds every answer: never deploy (data/ is in .vercelignore). Regenerate ONLY after Joshua signs off on a clue, hint or wrong-answer reply: node scripts/ci/check-clues.mjs --update-stories",
-  "generated": "2026-11-17",
+  "generated": "2026-11-29",
   "count": 39,
-  "digest": "941c8ec0160098891292e7ebe7528e76565441f5a7cf26789eed17dbb607857f",
+  "digest": "6d9c110467925e41042835d8885d20c11618ab512c6d503f24e2661125ef1276",
   "clues": [
     {
       "key": "STORIES.hidden/1",
@@ -355,17 +355,6 @@
     },
     {
       "key": "TUTORIALS.docks/1",
-      "clue": "Vermin returning as a celestial body (4)",
-      "answer": "STAR",
-      "hint": "\"Returning\" tells you to reverse a word. \"Vermin\" = RATS. Reverse it.",
-      "wrongReactions": [
-        "RATS is vermin. Read it backwards.",
-        "R-A-T-S backwards is S-T-A-R. A celestial body."
-      ],
-      "hash": "d14518e20f490912"
-    },
-    {
-      "key": "TUTORIALS.forest/1",
       "clue": "Page found in maple aftermath (4)",
       "answer": "LEAF",
       "hint": "\"Found in\" is the indicator. Read across \"maple aftermath\": m-a-p-l-e-a-f-t-e-r-m-a-t-h. What page do you see spanning both words?",
@@ -374,6 +363,17 @@
         "map-L-E-A-F-termath. Four letters spanning the gap. A page."
       ],
       "hash": "7ac9a80754d48cde"
+    },
+    {
+      "key": "TUTORIALS.forest/1",
+      "clue": "Steal, somehow, these stories (5)",
+      "answer": "TALES",
+      "hint": "Rearrange S-T-E-A-L. What five-letter word meaning \"stories\" can you spell?",
+      "wrongReactions": [
+        "\"The letters are S, T, E, A, L. Jumble them into stories.\"",
+        "\"T-A-L-E-S. Stories told around a campfire.\""
+      ],
+      "hash": "b1872b29b79deeb1"
     },
     {
       "key": "TUTORIALS.cafe/1",
@@ -388,14 +388,14 @@
     },
     {
       "key": "TUTORIALS.town/1",
-      "clue": "Steal, somehow, these stories (5)",
-      "answer": "TALES",
-      "hint": "Rearrange S-T-E-A-L. What five-letter word meaning \"stories\" can you spell?",
+      "clue": "Vermin returning as a celestial body (4)",
+      "answer": "STAR",
+      "hint": "\"Returning\" tells you to reverse a word. \"Vermin\" = RATS. Reverse it.",
       "wrongReactions": [
-        "\"The letters are S, T, E, A, L. Jumble them into stories.\"",
-        "\"T-A-L-E-S. Stories told around a campfire.\""
+        "RATS is vermin. Read it backwards.",
+        "R-A-T-S backwards is S-T-A-R. A celestial body."
       ],
-      "hash": "b1872b29b79deeb1"
+      "hash": "d14518e20f490912"
     },
     {
       "key": "TUTORIALS.adventure/1",
